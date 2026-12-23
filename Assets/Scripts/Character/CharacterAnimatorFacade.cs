@@ -11,6 +11,8 @@ public class CharacterAnimatorFacade : MonoBehaviour
     // Events
     public event Action OnMeleeEquiped;
     public event Action OnMeleeDisarm;
+    public event Action OnRangedEquiped;
+    public event Action OnRangedDisarm;
     public event Action OnMeleeAttackHit;
     public event Action OnMeleeAttackEnd;
 
@@ -59,6 +61,9 @@ public class CharacterAnimatorFacade : MonoBehaviour
 
     private bool isAiming = false;
     private bool isRifleIdle = false;
+
+    // ta sama animacja wyciagania/chowania sluzy broni bialej i palnej
+    private bool handAnimationIsRanged = false;
 
     public bool IsAiming => isAiming;
 
@@ -211,6 +216,7 @@ public class CharacterAnimatorFacade : MonoBehaviour
     {
         if (!animator) return;
 
+        handAnimationIsRanged = false;
         animator.SetTrigger(meleeEquipHash);
     }
 
@@ -228,19 +234,38 @@ public class CharacterAnimatorFacade : MonoBehaviour
     {
         if (!animator) return;
 
+        handAnimationIsRanged = false;
+        animator.SetTrigger(meleeDisarmHash);
+    }
+
+    public void PlayRangedEquip()
+    {
+        if (!animator) return;
+
+        handAnimationIsRanged = true;
+        animator.SetTrigger(meleeEquipHash);
+    }
+
+    public void PlayRangedDisarm()
+    {
+        if (!animator) return;
+
+        handAnimationIsRanged = true;
         animator.SetTrigger(meleeDisarmHash);
     }
 
     public void MeleeEquippedOverShoulder()
     {
         Debug.Log("Animator Facade: MeleeEquippedOverShoulder");
-        OnMeleeEquiped?.Invoke();
+        if (handAnimationIsRanged) OnRangedEquiped?.Invoke();
+        else OnMeleeEquiped?.Invoke();
     }
 
     public void MeleeDisarmOverShoulder()
     {
         Debug.Log("Animator Facade: MeleeDisarmOverShoulder");
-        OnMeleeDisarm?.Invoke();
+        if (handAnimationIsRanged) OnRangedDisarm?.Invoke();
+        else OnMeleeDisarm?.Invoke();
     }
 
     public void MeleeAttackHit()

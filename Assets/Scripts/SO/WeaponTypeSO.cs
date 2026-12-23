@@ -32,6 +32,19 @@ public class WeaponTypeSO : ScriptableObject
     [Tooltip("Seconds between shots")]
     [Min(0f)] public float shootCooldown = 0.2f;
 
+    [Header("Recoil (stopnie, tylko gdy strzela gracz)")]
+    [Tooltip("O ile jeden strzal podbija celownik w gore")]
+    [Min(0f)] public float recoilUp = 1f;
+
+    [Tooltip("O ile najwyzej jeden strzal rzuca celownik w bok, losowo w lewo albo w prawo")]
+    [Min(0f)] public float recoilSide = 0.5f;
+
+    [Tooltip("Losowosc odrzutu w gore: 0 = zawsze tyle samo, 1 = od zera do dwa razy tyle, powyzej 1 czasem szarpnie w dol")]
+    [Range(0f, 2f)] public float recoilRandomness = 0.3f;
+
+    [Tooltip("Jak szybko celownik wraca po serii (stopnie na sekunde)")]
+    [Min(0f)] public float recoilRecovery = 10f;
+
     [Header("Shot cooldown audio")]
     public AudioClip shotCooldownClip;
     [Range(0f, 1f)] public float shotCooldownVolume = 1f;

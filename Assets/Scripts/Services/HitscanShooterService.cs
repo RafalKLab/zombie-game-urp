@@ -1,9 +1,11 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public sealed class HitscanShooterService
 {
     private readonly RaycastHit[] _buffer;
     private readonly int _envLayer;
+    private readonly HashSet<Health> _alreadyHit = new();
 
     public HitscanShooterService(int bufferSize, int envLayer)
     {
@@ -18,7 +20,8 @@ public sealed class HitscanShooterService
         Transform ignoreRoot,
         AiTarget activeTarget,
         bool debugDraw = false,
-        float debugDuration = 0.1f)
+        float debugDuration = 0.1f,
+        bool useHitZones = false)
     {
         var result = new ShotResult
         {
@@ -43,6 +46,7 @@ public sealed class HitscanShooterService
         SortByDistance(hitCount);
 
         int penetrationsDone = 0;
+        _alreadyHit.Clear();
 
         for (int i = 0; i < hitCount; i++)
         {
@@ -63,6 +67,9 @@ public sealed class HitscanShooterService
             var target = hit.collider.GetComponentInParent<AiTarget>();
             if (target == null) continue;
 
+            // postac ma kilka hitboxow, a jeden pocisk rani ja tylko raz (liczy sie pierwszy trafiony)
+            if (!_alreadyHit.Add(health)) continue;
+
             result.EndPoint = hit.point;
             result.DidHitSomething = true;
 
@@ -72,7 +79,11 @@ public sealed class HitscanShooterService
             float distance = hit.distance;
             float delay = (speed > 0f) ? (distance / speed) : 0f;
 
-            health.TakeDamage(weaponType.damage, delay, weaponType);
+            float damage = weaponType.damage;
+            if (useHitZones && hit.collider.TryGetComponent(out HitZone hitZone))
+                damage *= hitZone.DamageMultiplier;
+
+            health.TakeDamage(damage, delay, weaponType);
 
             penetrationsDone++;
 

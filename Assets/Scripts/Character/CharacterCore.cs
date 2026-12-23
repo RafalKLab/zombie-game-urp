@@ -8,7 +8,7 @@ using static Health;
 
 [RequireComponent(typeof(NavMeshAgent))]
 [RequireComponent(typeof(Health))]
-public class CharacterCore : MonoBehaviour, IMoveModeProvider
+public partial class CharacterCore : MonoBehaviour, IMoveModeProvider
 {
     // Events
     public event EventHandler OnKilled;
@@ -104,7 +104,7 @@ public class CharacterCore : MonoBehaviour, IMoveModeProvider
     // ==============================
     // Raycast / physics helpers
     // ==============================
-    private const int raycastBufferSize = 16;
+    private const int raycastBufferSize = 64;
     private RaycastHit[] raycastHits;
 
     // ==============================
@@ -180,6 +180,10 @@ public class CharacterCore : MonoBehaviour, IMoveModeProvider
 
         characterMoveHandler.AutoRevertRunToWalkIfStopped();
         characterWeaponHandler.TickWeaponCooldown(Time.deltaTime);
+
+        // gracz steruje sam (WASD) -> automatyczna walka nizej jest tylko dla AI
+        if (IsDirectControl) return;
+
         characterMeleeWeaponHandler.Tick();
 
         bool hasTarget = aiTarget != null;

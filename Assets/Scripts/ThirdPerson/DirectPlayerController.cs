@@ -1,0 +1,550 @@
+using System;
+using Unity.Cinemachine;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+/// <summary>
+/// Bezposrednie sterowanie wybrana postacia: WASD, kamera third person, celownik, bron pod 1/2/3.
+/// Stare sterowanie kliknieciem (MovementHandler, AttackHandler) zostaje w projekcie.
+/// Zeby do niego wrocic, wylacz ten komponent, a tamte dwa wlacz.
+/// </summary>
+public class DirectPlayerController : MonoBehaviour
+{
+    private enum Held { None, Pistol, Rifle, Melee }
+
+    [Header("References")]
+    [SerializeField] private CinemachineCamera thirdPersonCamera;
+    [SerializeField] private CinemachineThirdPersonFollow thirdPersonFollow;
+    [SerializeField] private Transform cameraPivot;
+    [SerializeField] private GameObject crosshair;
+    [Tooltip("Okno ekwipunku. Gdy jest otwarte, kursor jest wolny, a postac stoi.")]
+    [SerializeField] private GameObject inventoryPanel;
+
+    [Header("Movement")]
+    [SerializeField] private float moveSpeed = 3.5f;
+    [SerializeField] private float aimMoveSpeed = 2f;
+    [SerializeField] private float acceleration = 20f;
+    [SerializeField] private float turnSpeed = 720f;
+
+    [Header("Camera")]
+    [SerializeField] private float mouseSensitivity = 0.12f;
+    [SerializeField] private float aimSensitivityMultiplier = 0.6f;
+    [SerializeField] private float minPitch = -35f;
+    [SerializeField] private float maxPitch = 65f;
+    [SerializeField] private float pivotHeight = 1.5f;
+    [SerializeField] private float normalDistance = 3.6f;
+    [SerializeField] private float armedDistance = 2.6f;
+    [SerializeField] private float aimDistance = 1.5f;
+    [SerializeField] private float normalFov = 60f;
+    [SerializeField] private float aimFov = 45f;
+    [SerializeField] private float cameraBlendSpeed = 8f;
+    [SerializeField] private int activeCameraPriority = 50;
+
+    [Header("Shooting")]
+    [Tooltip("Mnoznik rozrzutu przy strzelaniu bez celowania.")]
+    [SerializeField] private float hipFireSpread = 2.5f;
+    [Tooltip("Mnoznik rozrzutu przy celowaniu prawym przyciskiem.")]
+    [SerializeField] private float aimedSpread = 0.5f;
+    [Tooltip("Jak dlugo po strzale postac trzyma bron w gorze.")]
+    [SerializeField] private float keepAimAfterShot = 0.8f;
+
+    [Header("Recoil")]
+    [Tooltip("Mnoznik odrzutu przy celowaniu. Sila odrzutu kazdej broni jest w jej WeaponTypeSO.")]
+    [SerializeField] private float aimedRecoil = 0.7f;
+    [Tooltip("Ile po ostatnim strzale celownik zaczyna wracac.")]
+    [SerializeField] private float recoilRecoveryDelay = 0.15f;
+
+    private const float RecoilKickSpeed = 30f;
+    private const float RaiseWeaponTime = 0.15f;
+    private const float AnimationTimeout = 2f;
+    // po chwycie broni animacja jeszcze chwile opuszcza reke
+    private const float FinishDrawTime = 0.3f;
+
+    private PlayableCharacter character;
+    private CharacterCore core;
+    private Interactor interactor;
+    private CharacterAnimatorFacade animatorFacade;
+
+    private float yaw;
+    private float pitch;
+    private Vector3 velocity;
+
+    // odrzut: x = w bok, y = w gore
+    private Vector2 recoil;
+    private Vector2 pendingRecoil;
+    private float recoilRecovery;
+    private float lastShotTime;
+
+    private float ViewYaw => yaw + recoil.x;
+    private float ViewPitch => Mathf.Clamp(pitch - recoil.y, minPitch - 10f, maxPitch);
+
+    private Held wanted = Held.None;
+    private bool weaponRaised;
+    private float raisedSince;
+    private float keepRaisedUntil;
+    private float handChangeStarted = -1f;
+    private bool drawingRanged;
+    private WeaponItemSO lastRanged;
+
+    private bool meleeAttacking;
+    private float meleeAttackStarted;
+    private float nextMeleeTime;
+
+    private bool cursorLockedByMe;
+
+    private void Start()
+    {
+        ActiveCharacterManager.Instance.OnActiveCharacterChanged += OnActiveCharacterChanged;
+        ReleaseCamera();
+    }
+
+    private void OnDestroy()
+    {
+        if (ActiveCharacterManager.Instance != null)
+            ActiveCharacterManager.Instance.OnActiveCharacterChanged -= OnActiveCharacterChanged;
+
+        Release();
+    }
+
+    private void OnActiveCharacterChanged(object sender, ActiveCharacterManager.OnActiveCharacterChangedEventArgs e)
+    {
+        Release();
+        if (e.playableCharacter != null) Take(e.playableCharacter);
+    }
+
+    private void Take(PlayableCharacter newCharacter)
+    {
+        character = newCharacter;
+        core = character.GetCharacterCore();
+        interactor = character.GetComponent<Interactor>();
+        animatorFacade = character.GetComponent<CharacterAnimatorFacade>();
+
+        core.OnKilled += Core_OnKilled;
+        animatorFacade.OnMeleeAttackHit += MeleeAttackHit;
+        animatorFacade.OnMeleeAttackEnd += MeleeAttackEnd;
+        core.SetDirectControl(true);
+
+        wanted = core.IsMeleeInHand ? Held.Melee : Held.None;
+        weaponRaised = false;
+        drawingRanged = false;
+        handChangeStarted = -1f;
+        lastRanged = core.GetWeaponItemSO();
+        meleeAttacking = false;
+        velocity = Vector3.zero;
+        yaw = character.transform.eulerAngles.y;
+        pitch = 12f;
+        recoil = pendingRecoil = Vector2.zero;
+
+        thirdPersonFollow.CameraDistance = normalDistance;
+        UpdateCameraPivot();
+        // kamera od razu wskakuje za plecy, bez lotu z poprzedniego miejsca
+        thirdPersonCamera.PreviousStateIsValid = false;
+    }
+
+    private void Release()
+    {
+        if (core != null)
+        {
+            core.OnKilled -= Core_OnKilled;
+            animatorFacade.OnMeleeAttackHit -= MeleeAttackHit;
+            animatorFacade.OnMeleeAttackEnd -= MeleeAttackEnd;
+            core.SetDirectControl(false);
+        }
+
+        character = null;
+        core = null;
+        ReleaseCamera();
+    }
+
+    private void ReleaseCamera()
+    {
+        if (thirdPersonCamera != null) thirdPersonCamera.Priority = 0;
+        if (crosshair != null) crosshair.SetActive(false);
+        SetCursorLocked(false);
+    }
+
+    private void Core_OnKilled(object sender, EventArgs e)
+    {
+        // kamera zostaje przy postaci, a kursor sie zwalnia, zeby mozna bylo wejsc w menu
+        crosshair.SetActive(false);
+        SetCursorLocked(false);
+    }
+
+    private void Update()
+    {
+        if (core == null) return;
+
+        bool gameplay = UiEventsManager.Instance.IsGameplayUi();
+        thirdPersonCamera.Priority = gameplay ? activeCameraPriority : 0;
+
+        if (core.IsDead)
+        {
+            UpdateCameraPivot();
+            return;
+        }
+
+        bool inventoryOpen = inventoryPanel != null && inventoryPanel.activeInHierarchy;
+        bool playing = gameplay && !inventoryOpen;
+        // aktywna postac jest ustawiana dopiero po przelocie kamery z menu
+        bool canControl = playing && !IsCameraBlending()
+            && ActiveCharacterManager.Instance.GetActivePlayableCharacter() == character;
+
+        SetCursorLocked(playing);
+
+        Keyboard keyboard = Keyboard.current;
+        Mouse mouse = Mouse.current;
+        if (keyboard == null || mouse == null) canControl = false;
+
+        if (canControl)
+        {
+            HandleWeaponKeys(keyboard);
+            if (keyboard.fKey.wasPressedThisFrame) character.TryInteract();
+        }
+
+        UpdateHeldWeapon();
+
+        bool rangedReady = core.IsRangedInHand && !core.IsRangedChanging;
+        bool aiming = canControl && rangedReady && mouse.rightButton.isPressed;
+        bool attackHeld = canControl && mouse.leftButton.isPressed;
+
+        if (canControl) Look(mouse, aiming);
+        UpdateRecoil();
+        UpdateMeleeAttack(attackHeld);
+
+        if (rangedReady && attackHeld) keepRaisedUntil = Time.time + keepAimAfterShot;
+        bool faceCamera = rangedReady && (aiming || Time.time < keepRaisedUntil);
+
+        Move(canControl ? ReadMove(keyboard) : Vector2.zero, faceCamera);
+        UpdateWeaponPose(rangedReady, faceCamera);
+
+        if (rangedReady && attackHeld) TryShoot(aiming);
+
+        crosshair.SetActive(playing && rangedReady);
+        UpdateCameraPivot();
+        UpdateCameraZoom(rangedReady, aiming);
+    }
+
+    // ===== Kamera =====
+
+    private static bool IsCameraBlending()
+    {
+        CinemachineBrain brain = CinemachineBrain.ActiveBrainCount > 0 ? CinemachineBrain.GetActiveBrain(0) : null;
+        return brain != null && brain.IsBlending;
+    }
+
+    private void Look(Mouse mouse, bool aiming)
+    {
+        Vector2 delta = mouse.delta.ReadValue() * mouseSensitivity;
+        if (aiming) delta *= aimSensitivityMultiplier;
+
+        // sciaganie myszy w dol najpierw zbija odrzut, zeby celownik nie opadl potem za nisko
+        if (delta.y < 0f && recoil.y > 0f)
+        {
+            float countered = Mathf.Min(recoil.y, -delta.y);
+            recoil.y -= countered;
+            delta.y += countered;
+        }
+
+        yaw += delta.x;
+        pitch = Mathf.Clamp(pitch - delta.y, minPitch, maxPitch);
+    }
+
+    private void UpdateCameraPivot()
+    {
+        cameraPivot.SetPositionAndRotation(
+            character.transform.position + Vector3.up * pivotHeight,
+            Quaternion.Euler(ViewPitch, ViewYaw, 0f));
+    }
+
+    private void UpdateCameraZoom(bool armed, bool aiming)
+    {
+        float t = 1f - Mathf.Exp(-cameraBlendSpeed * Time.deltaTime);
+        float distance = aiming ? aimDistance : armed ? armedDistance : normalDistance;
+
+        thirdPersonFollow.CameraDistance = Mathf.Lerp(thirdPersonFollow.CameraDistance, distance, t);
+        thirdPersonCamera.Lens.FieldOfView =
+            Mathf.Lerp(thirdPersonCamera.Lens.FieldOfView, aiming ? aimFov : normalFov, t);
+    }
+
+    private void SetCursorLocked(bool locked)
+    {
+        if (locked)
+        {
+            if (Cursor.lockState != CursorLockMode.Locked) Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+            cursorLockedByMe = true;
+        }
+        else if (cursorLockedByMe)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            cursorLockedByMe = false;
+        }
+    }
+
+    // ===== Ruch =====
+
+    private static Vector2 ReadMove(Keyboard keyboard)
+    {
+        Vector2 input = Vector2.zero;
+        if (keyboard.wKey.isPressed) input.y += 1f;
+        if (keyboard.sKey.isPressed) input.y -= 1f;
+        if (keyboard.dKey.isPressed) input.x += 1f;
+        if (keyboard.aKey.isPressed) input.x -= 1f;
+        return Vector2.ClampMagnitude(input, 1f);
+    }
+
+    private void Move(Vector2 input, bool faceCamera)
+    {
+        Quaternion cameraYaw = Quaternion.Euler(0f, ViewYaw, 0f);
+        Vector3 direction = cameraYaw * new Vector3(input.x, 0f, input.y);
+
+        float speed = faceCamera ? aimMoveSpeed : moveSpeed;
+        if (meleeAttacking) speed *= 0.4f;
+
+        velocity = Vector3.MoveTowards(velocity, direction * speed, acceleration * Time.deltaTime);
+        core.DirectMove(velocity);
+
+        Quaternion? facing = null;
+        if (faceCamera || meleeAttacking) facing = cameraYaw;
+        else if (direction.sqrMagnitude > 0.01f) facing = Quaternion.LookRotation(direction);
+
+        if (facing.HasValue)
+        {
+            core.transform.rotation = Quaternion.RotateTowards(
+                core.transform.rotation, facing.Value, turnSpeed * Time.deltaTime);
+        }
+    }
+
+    // ===== Wybor broni =====
+
+    private void HandleWeaponKeys(Keyboard keyboard)
+    {
+        int index = -1;
+        for (int i = 0; i < 9; i++)
+        {
+            if (keyboard[Key.Digit1 + i].wasPressedThisFrame || keyboard[Key.Numpad1 + i].wasPressedThisFrame)
+                index = i;
+        }
+
+        // otwarta lista akcji (np. skrzynia z bronia) ma pierwszenstwo przed zmiana broni
+        if (index >= 0 && interactor.IsChoosing && interactor.GetCurrentInteractable() != null)
+        {
+            character.TryInteractAction(index);
+            return;
+        }
+
+        if (index == 0) Toggle(Held.Pistol);
+        else if (index == 1) Toggle(Held.Rifle);
+        else if (index == 2) Toggle(Held.Melee);
+
+        if (keyboard.rKey.wasPressedThisFrame && core.IsRangedInHand && !core.IsRangedChanging) core.Reload();
+    }
+
+    private void Toggle(Held weapon)
+    {
+        if (wanted == weapon)
+        {
+            wanted = Held.None;
+            return;
+        }
+
+        bool available = weapon switch
+        {
+            Held.Pistol => core.HasOrCarriesRangedOfType(WeaponType.Pistol),
+            Held.Rifle => core.HasOrCarriesRangedOfType(WeaponType.Rifle),
+            _ => core.TryEquipAnyMelee(),
+        };
+
+        if (available) wanted = weapon;
+    }
+
+    private static WeaponType RangedTypeOf(Held weapon)
+    {
+        return weapon == Held.Pistol ? WeaponType.Pistol : WeaponType.Rifle;
+    }
+
+    /// <summary>
+    /// Doprowadza to, co postac trzyma w rece, do tego, co wybral gracz.
+    /// Zmiana broni idzie po kolei: schowaj stara, zaloz nowa, wyciagnij nowa.
+    /// </summary>
+    private void UpdateHeldWeapon()
+    {
+        bool wantsRanged = wanted == Held.Pistol || wanted == Held.Rifle;
+
+        // gracz zalozyl inna bron palna w ekwipunku (I): trzymamy te nowa
+        WeaponItemSO ranged = core.GetWeaponItemSO();
+        if (ranged != lastRanged)
+        {
+            lastRanged = ranged;
+            if (wantsRanged && ranged != null)
+                wanted = core.HasRangedOfType(WeaponType.Pistol) ? Held.Pistol : Held.Rifle;
+        }
+
+        if (wanted == Held.Melee && !core.HasMeleeWeapon()) wanted = Held.None;
+
+        if (core.IsMeleeChanging || core.IsRangedChanging)
+        {
+            if (handChangeStarted < 0f) handChangeStarted = Time.time;
+            else if (Time.time - handChangeStarted > AnimationTimeout)
+            {
+                if (core.IsMeleeChanging) core.ForceFinishMeleeChange(wanted == Held.Melee);
+                else core.FinishRangedChange(drawingRanged);
+            }
+            return;
+        }
+        handChangeStarted = -1f;
+
+        if (drawingRanged && core.IsRangedInHand)
+        {
+            drawingRanged = false;
+            weaponRaised = true;
+            raisedSince = Time.time + FinishDrawTime;
+        }
+
+        if (core.IsRangedInHand)
+        {
+            if (wantsRanged && core.HasRangedOfType(RangedTypeOf(wanted))) return;
+
+            drawingRanged = false;
+            weaponRaised = false;
+            core.HideRanged();
+            return;
+        }
+
+        if (core.IsMeleeInHand)
+        {
+            if (wanted == Held.Melee) return;
+
+            meleeAttacking = false;
+            core.HideMelee();
+            return;
+        }
+
+        if (wantsRanged)
+        {
+            if (!core.TryEquipRangedOfType(RangedTypeOf(wanted)))
+            {
+                wanted = Held.None;
+                return;
+            }
+
+            lastRanged = core.GetWeaponItemSO();
+            drawingRanged = true;
+            core.DrawRanged();
+        }
+        else if (wanted == Held.Melee)
+        {
+            core.DrawMelee();
+        }
+    }
+
+    /// <summary>Bron w gorze przy celowaniu i strzelaniu. Karabin takze w biegu, bo trzyma sie go oburacz.</summary>
+    private void UpdateWeaponPose(bool rangedReady, bool faceCamera)
+    {
+        if (!rangedReady) return;
+
+        bool rifle = wanted == Held.Rifle;
+        bool raise = faceCamera || (rifle && velocity.sqrMagnitude > 0.05f);
+        if (raise == weaponRaised) return;
+
+        weaponRaised = raise;
+        if (raise)
+        {
+            raisedSince = Time.time;
+            core.DisableRifleIdle();
+            core.EnableAim();
+        }
+        else
+        {
+            core.DisableAim();
+            core.EnableRifleIdle();
+        }
+    }
+
+    // ===== Strzelanie =====
+
+    private void TryShoot(bool aiming)
+    {
+        if (!weaponRaised || Time.time - raisedSince < RaiseWeaponTime) return;
+        if (Mathf.Abs(Mathf.DeltaAngle(core.transform.eulerAngles.y, ViewYaw)) > 10f) return;
+
+        if (core.DirectShoot(GetAimPoint(), aiming ? aimedSpread : hipFireSpread))
+            AddRecoil(core.RangedType, aiming ? aimedRecoil : 1f);
+    }
+
+    private void AddRecoil(WeaponTypeSO weapon, float multiplier)
+    {
+        float randomness = weapon.recoilRandomness;
+        float up = weapon.recoilUp * UnityEngine.Random.Range(1f - randomness, 1f + randomness);
+        float side = UnityEngine.Random.Range(-weapon.recoilSide, weapon.recoilSide);
+
+        pendingRecoil += new Vector2(side, up) * multiplier;
+        recoilRecovery = weapon.recoilRecovery;
+        lastShotTime = Time.time;
+    }
+
+    private void UpdateRecoil()
+    {
+        // szybkie, ale plynne szarpniecie
+        Vector2 kick = pendingRecoil * (1f - Mathf.Exp(-RecoilKickSpeed * Time.deltaTime));
+        recoil += kick;
+        pendingRecoil -= kick;
+
+        if (Time.time - lastShotTime > recoilRecoveryDelay)
+            recoil = Vector2.MoveTowards(recoil, Vector2.zero, recoilRecovery * Time.deltaTime);
+    }
+
+    private Vector3 GetAimPoint()
+    {
+        Transform cam = Camera.main.transform;
+        Ray ray = new Ray(cam.position, cam.forward);
+
+        // pomija wszystko, co jest miedzy kamera a postacia
+        float skip = Mathf.Max(0f, Vector3.Dot(cameraPivot.position - cam.position, cam.forward));
+        ray.origin += ray.direction * skip;
+
+        RaycastHit[] hits = Physics.RaycastAll(ray, 200f, core.RangedLayerMask, QueryTriggerInteraction.Ignore);
+        Vector3 point = ray.GetPoint(100f);
+        float best = float.MaxValue;
+
+        for (int i = 0; i < hits.Length; i++)
+        {
+            if (hits[i].distance >= best || hits[i].transform.root == core.transform.root) continue;
+            Health target = hits[i].collider.GetComponentInParent<Health>();
+            if (target != null && target.IsDead) continue;
+
+            best = hits[i].distance;
+            point = hits[i].point;
+        }
+
+        return point;
+    }
+
+    // ===== Walka wrecz =====
+
+    private void UpdateMeleeAttack(bool attackHeld)
+    {
+        if (meleeAttacking && Time.time - meleeAttackStarted > AnimationTimeout) MeleeAttackEnd();
+
+        if (!attackHeld || meleeAttacking || Time.time < nextMeleeTime) return;
+        if (!core.IsMeleeInHand || core.IsMeleeChanging) return;
+
+        meleeAttacking = true;
+        meleeAttackStarted = Time.time;
+        core.PlayMeleeAttackAnimation();
+    }
+
+    private void MeleeAttackHit()
+    {
+        if (core != null && meleeAttacking) core.DirectMeleeHit();
+    }
+
+    private void MeleeAttackEnd()
+    {
+        if (core == null || !meleeAttacking) return;
+
+        meleeAttacking = false;
+        nextMeleeTime = Time.time + core.MeleeCooldown;
+    }
+}

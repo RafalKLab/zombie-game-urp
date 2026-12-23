@@ -132,6 +132,13 @@ public class SelectCharacterStage : MonoBehaviour
             if (clickedSlot == null) return;
             if (!clickedSlot.HasCharacterAssigned()) return;
 
+            // klik w postac, na ktora juz patrzy kamera = wybor (tak jak F)
+            if (clickedSlot.NavigationIndex == currentSelectedNavigationIndex)
+            {
+                SelectCharacter();
+                return;
+            }
+
             FocusSlot(clickedSlot);
         }
     }
