@@ -17,7 +17,7 @@ public class DefenseSlotUI : MonoBehaviour
 
         this.assignCharacterMenu = assignCharacterMenu;
 
-        slotName.text = defenseAssignContext.defenseSpot.anchor.name;
+        slotName.text = defenseAssignContext.defenseSpot.displayName;
 
         PlayableCharacter assignedCharacter = defenseAssignContext.defenseSpot.assignedCharacter;
         if (assignedCharacter == null)

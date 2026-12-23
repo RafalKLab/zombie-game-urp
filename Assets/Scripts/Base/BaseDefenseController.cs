@@ -72,12 +72,69 @@ public class BaseDefenseController : MonoBehaviour
         defenseSpot.assignedCharacter = null;
         NotifyCharacterDefenseStateChanged();
     }
+
+    public void RegisterDefencePoint(BaseDefensePoint baseDefensePoint)
+    {
+        if (baseDefensePoint == null || baseDefensePoint.Anchor == null)
+            return;
+
+        // prevent duplicate registration
+        foreach (var spot in defenseSpotsForCharacters)
+        {
+            if (spot.baseDefensePoint == baseDefensePoint)
+                return;
+        }
+
+        DefenseSpot defenseSpot = new DefenseSpot
+        {
+            baseDefensePoint = baseDefensePoint,
+            anchor = baseDefensePoint.Anchor,
+            displayName = baseDefensePoint.PositionName
+        };
+
+        defenseSpotsForCharacters.Add(defenseSpot);
+
+        NotifyDefenseSpotsChanged();
+    }
+
+    public void UnregisterDefencePoint(BaseDefensePoint baseDefensePoint)
+    {
+        if (baseDefensePoint == null)
+            return;
+
+        DefenseSpot spotToRemove = null;
+
+        foreach (var spot in defenseSpotsForCharacters)
+        {
+            if (spot.baseDefensePoint == baseDefensePoint)
+            {
+                spotToRemove = spot;
+                break;
+            }
+        }
+
+        if (spotToRemove == null)
+            return;
+
+        // If someone is using this point, release them first
+        if (spotToRemove.assignedCharacter != null)
+        {
+            UnassignCharacterFromSpot(spotToRemove);
+        }
+
+        defenseSpotsForCharacters.Remove(spotToRemove);
+
+        NotifyDefenseSpotsChanged();
+    }
+
 }
 
 [System.Serializable]
 public class DefenseSpot
 {
+    public BaseDefensePoint baseDefensePoint;
     public Transform anchor;
+    public string displayName;
 
     [System.NonSerialized]
     public PlayableCharacter assignedCharacter;

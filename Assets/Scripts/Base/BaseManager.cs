@@ -21,6 +21,7 @@ public class BaseManager : MonoBehaviour
     private BaseRadar baseRadar;
     private BaseSupplyManager baseSupplyManager;
     private ResourceManager resourceManager;
+    private BaseDefenseController baseDefenseController;
 
     private BaseSlotService baseSlotService;
 
@@ -29,6 +30,7 @@ public class BaseManager : MonoBehaviour
         baseRadar = GetComponent<BaseRadar>();
         baseSupplyManager = GetComponent<BaseSupplyManager>();
         resourceManager = GetComponent<ResourceManager>();
+        baseDefenseController = GetComponent<BaseDefenseController>();
 
         baseSlotService = new BaseSlotService();
         InitializeSlots();
@@ -69,6 +71,8 @@ public class BaseManager : MonoBehaviour
     public BaseRadar GetBaseRadar() => baseRadar;
     public ResourceManager GetResourceManager() => resourceManager;
     public BaseSupplyManager GetBaseSupplyManager() => baseSupplyManager;
+
+    public BaseDefenseController GetBaseDefenseController() => baseDefenseController;
 
     public Vector3 GetCenter() => center != null ? center.position : transform.position;
     public float GetRadius() => baseRadius;
