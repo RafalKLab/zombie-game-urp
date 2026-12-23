@@ -51,6 +51,8 @@ public class InteractableActionTakeWeapon : MonoBehaviour, IInteractableAction
                 return false;
         }
 
+        ItemNotifications.Notify(character, weaponItemSO, 1);
+
         amount--;
 
         if (amount <= 0)

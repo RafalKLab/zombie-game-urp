@@ -56,8 +56,8 @@ public class InteractableActionDepositResources : MonoBehaviour, IInteractableAc
 
         bool depositedSomething = false;
 
-        depositedSomething |= DepositFromList(inventory, inventory.GetNormalSlots());
-        depositedSomething |= DepositFromList(inventory, inventory.GetHugeSlots());
+        depositedSomething |= DepositFromList(interactor, inventory.GetNormalSlots());
+        depositedSomething |= DepositFromList(interactor, inventory.GetHugeSlots());
 
         return depositedSomething;
     }
@@ -90,8 +90,9 @@ public class InteractableActionDepositResources : MonoBehaviour, IInteractableAc
         return false;
     }
 
-    private bool DepositFromList(Inventory inventory, System.Collections.Generic.IReadOnlyList<ItemStack> list)
+    private bool DepositFromList(Interactor interactor, System.Collections.Generic.IReadOnlyList<ItemStack> list)
     {
+        Inventory inventory = interactor.Inventory;
         bool didSomething = false;
 
         for (int i = 0; i < list.Count; i++)
@@ -108,7 +109,8 @@ public class InteractableActionDepositResources : MonoBehaviour, IInteractableAc
                     amount * resourceItem.resourceUnits
                 );
 
-                inventory.TryRemove(stack.definition, amount);
+                inventory.TryRemove(resourceItem, amount);
+                ItemNotifications.Notify(interactor.Character, resourceItem, amount, ItemNotificationType.StoredInBase);
                 didSomething = true;
             }
         }

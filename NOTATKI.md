@@ -111,5 +111,7 @@ Potem stop i granie. Jeśli wciąga, dokładamy resztę. Nowe pomysły trafiają
 - W sterowaniu WASD interakcja jest pod E, a F nadal działa.
 - Płot: 4 strony na systemie slotów (`BaseSlotPoint`, obiekt `Fence slots`). W widoku z góry klikasz stronę, potem Repair. Koszt i czas: `ScriptableObjects/BaseBuildings/Fence...`, pola Repair Cost i Repair Time (15 Materials, 20 s). Cancel oddaje koszt. Płot pojawia się dopiero po wciśnięciu Play.
 - Brama jest na razie zawsze otwarta.
+- Powiadomienia o przedmiotach: `ItemNotificationsUI` w Canvas, wyglad w prefabie `Prefab/UI/ItemNotificationEntry`. Nowe miejsce, ktore daje przedmiot, wola `ItemNotifications.Notify`.
+- Rozbijanie: mebel rozpada sie na swoje deski (`BreakIntoPieces`). Model musi miec w imporcie wlaczone Read/Write, inaczej poleca tylko drzazgi. Wstrzasy, drzazgi i start dzwieku ustawia sie w `InteractableActionDemolish`.
 - Następny krok: okna i dach tym samym systemem.
 - Na później: zadania rozdziału 1 (budowa płotu, wzmocnienie okien, naprawa dachu), widok z góry, magazyn na materiały.

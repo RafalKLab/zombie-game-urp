@@ -101,9 +101,20 @@ public class Interactable : MonoBehaviour, IInteractable
         if (exec.Count == 0) return InteractResult.None;
 
         if (useShortcutWhenOnlyOneExecutableAction && exec.Count == 1)
-            return exec[0].Execute(interactor) ? InteractResult.Executed : InteractResult.None;
+        {
+            if (!exec[0].Execute(interactor)) return InteractResult.None;
+
+            RemoveIfDepleted();
+            return InteractResult.Executed;
+        }
 
         return InteractResult.NeedsChoice;
+    }
+
+    /// <summary>Znika od razu po zabraniu, bez czekania na cleanupInterval.</summary>
+    public void RemoveIfDepleted()
+    {
+        if (destroyWhenAllActionsDepleted) CleanupAndMaybeDestroy();
     }
 
     private void CleanupAndMaybeDestroy()

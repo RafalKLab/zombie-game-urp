@@ -43,6 +43,8 @@ public class InteractableActionPickUpItem : MonoBehaviour, IInteractableAction
         if (added <= 0)
             return false;
 
+        ItemNotifications.Notify(interactor.Character, itemDefinitionSO, added);
+
         // aktualizacja amount
         if (isWeapon)
             amount -= 1;

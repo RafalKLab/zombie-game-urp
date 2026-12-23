@@ -52,6 +52,7 @@ public class InteractableWarehouseActionTakeAmmo : MonoBehaviour, IInteractableA
             return false;
 
         interactor.Inventory.TryAddReturnRemaining(ammoItemSO, withdrawn);
+        ItemNotifications.Notify(interactor.Character, ammoItemSO, withdrawn);
         return true;
     }
 

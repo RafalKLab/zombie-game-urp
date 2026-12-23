@@ -161,6 +161,7 @@ public class Interactor : MonoBehaviour
 
         if (ok)
         {
+            (interactableCurrent as Interactable)?.RemoveIfDepleted();
             IsChoosing = false;
             SetCurrentInteractable(null);
         }
@@ -175,6 +176,13 @@ public class Interactor : MonoBehaviour
         interactableCurrent = newInteractable;
         OnInteractableChange?.Invoke(this,
             new OnInteractableChangeEventArgs { interactable = newInteractable });
+    }
+
+    /// <summary>Chowa podpowiedz, gdy cel wlasnie zniknal.</summary>
+    public void ClearCurrentInteractable()
+    {
+        IsChoosing = false;
+        SetCurrentInteractable(null);
     }
 
     public IInteractable GetCurrentInteractable()

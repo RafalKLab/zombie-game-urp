@@ -1,5 +1,4 @@
 using UnityEngine;
-using static UnityEditor.Experimental.GraphView.Port;
 
 public class InteractableActionPickUpStack : MonoBehaviour, IInteractableAction
 {
@@ -32,10 +31,15 @@ public class InteractableActionPickUpStack : MonoBehaviour, IInteractableAction
         if (!CanExecute(interactor))
             return false;
 
+        ItemDefinitionSO item = itemStack.definition;
+        int itemAmount = itemStack.amount;
+
         bool success = TryApply(interactor);
 
         if (!success)
             return false;
+
+        ItemNotifications.Notify(interactor.Character, item, itemAmount);
 
         amount--;
         isDepleted = true;
