@@ -37,6 +37,15 @@ public class BaseSlotService
         return true;
     }
 
+    public bool TryCancelConstruction(BaseSlotData baseSlotData)
+    {
+        if (baseSlotData == null) return false;
+        if (baseSlotData.SlotState != BaseSlotState.UnderConstruction) return false;
+
+        baseSlotData.CancelConstruction();
+        return true;
+    }
+
     public bool TryFinishConstruction(BaseSlotData baseSlotData)
     {
         if (baseSlotData == null) return false;

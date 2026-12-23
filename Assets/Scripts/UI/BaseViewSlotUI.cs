@@ -10,7 +10,35 @@ public class BaseViewSlotUI : MonoBehaviour
     [SerializeField] private TextMeshProUGUI mainText;
     [SerializeField] private TextMeshProUGUI secText;
 
+    [Tooltip("Etykieta trzyma sie swojego miejsca w swiecie, zamiast stalej pozycji na ekranie.")]
+    [SerializeField] private bool placeOverSlot;
+
     private BaseManager baseManager;
+
+    private void LateUpdate()
+    {
+        UpdateVisual();
+        if (placeOverSlot) PlaceOverSlot();
+    }
+
+    private void PlaceOverSlot()
+    {
+        Camera cam = Camera.main;
+        if (cam == null || baseManager == null) return;
+        if (!baseManager.TryGetSlotById(mapSlotId, out BaseSlotRef baseSlotRef)) return;
+
+        Vector3 screenPoint = cam.WorldToScreenPoint(baseSlotRef.Point.transform.position);
+        RectTransform rect = (RectTransform)transform;
+        RectTransform parent = (RectTransform)rect.parent;
+        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screenPoint, null, out Vector2 local))
+        {
+            // etykieta nie wychodzi poza ekran
+            Vector2 limit = (parent.rect.size - rect.rect.size) * 0.5f - Vector2.one * 20f;
+            local.x = Mathf.Clamp(local.x, -limit.x, limit.x);
+            local.y = Mathf.Clamp(local.y, -limit.y, limit.y);
+            rect.localPosition = local;
+        }
+    }
 
     public void SetBaseManager(BaseManager baseManager)
     {
@@ -35,6 +63,8 @@ public class BaseViewSlotUI : MonoBehaviour
             {
                 mainText.text = "Empty slot";
             }
+
+            secText.text = BaseDetailSlotViewUI.GetStateLabel(baseSlotRef.Data);
         }
     }
 

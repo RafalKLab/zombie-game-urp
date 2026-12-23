@@ -77,7 +77,11 @@ public class InteractableActionDemolish : MonoBehaviour, IInteractableActionTwoS
 
         if (rewardItem != null && rewardAmount > 0)
         {
-            interactor.Character.inventory.TryAddReturnRemaining(rewardItem, rewardAmount);
+            int remaining = interactor.Character.inventory.TryAddReturnRemaining(rewardItem, rewardAmount);
+
+            // pelny ekwipunek: reszta lezy na ziemi, zamiast przepasc
+            if (remaining > 0 && ItemDropHandler.Instance != null)
+                ItemDropHandler.Instance.SpawnStack(new ItemStack(rewardItem, remaining), interactor.transform.position);
         }
 
         StartCoroutine(MarkDepletedAfterDelay());

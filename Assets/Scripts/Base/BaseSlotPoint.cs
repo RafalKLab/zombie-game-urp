@@ -143,7 +143,8 @@ public class BaseSlotPoint : MonoBehaviour
     {
         yield return null;
 
-        if (globalSurface.navMeshData != null)
+        // plot sam wycina sie z NavMesh (NavMeshObstacle), wiec nie potrzebuje tej powierzchni
+        if (globalSurface != null && globalSurface.navMeshData != null)
             globalSurface.UpdateNavMesh(globalSurface.navMeshData);
     }
 

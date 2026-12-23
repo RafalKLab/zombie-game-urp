@@ -24,7 +24,14 @@ public class MainOverviewUI : MonoBehaviour
     [Header("Base view Cameras")]
     [SerializeField] private BaseViewUiCameraController baseViewUiCameraController;
 
+    [Header("Keyboard shortcuts")]
+    [Tooltip("Czy klawisz otwiera menu wyboru postaci.")]
+    [SerializeField] private bool characterMenuEnabled = true;
+    [Tooltip("Czy klawisz otwiera widok bazy z gory. Kod moze go nadal otworzyc przez ShowBaseView.")]
+    [SerializeField] private bool baseViewEnabled = true;
+
     public bool IsGameplayUi { get; private set; }
+    public bool IsBaseViewOpen => baseViewUI.IsActive;
 
     private void Start()
     {
@@ -37,10 +44,12 @@ public class MainOverviewUI : MonoBehaviour
         switch (uiOverviewType)
         {
             case UiOverviewType.Characters:
+                if (!characterMenuEnabled) return;
                 ToggleCharacterSelection();
                 break;
 
             case UiOverviewType.BaseView:
+                if (!baseViewEnabled) return;
                 ToggleBaseView();
                 break;
         }
@@ -88,7 +97,8 @@ public class MainOverviewUI : MonoBehaviour
 
         baseViewUI.Show();
         baseViewUiCameraController.ShowDefaultCamera();
-        navigation.gameObject.SetActive(true);
+        // pasek z zakladkami tylko tam, gdzie dziala menu postaci
+        navigation.gameObject.SetActive(characterMenuEnabled);
         resourcesUI.gameObject.SetActive(true);
 
         SelectNavigationButton(UiOverviewType.BaseView);

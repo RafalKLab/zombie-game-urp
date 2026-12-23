@@ -86,6 +86,38 @@ public class BaseManager : MonoBehaviour
     public bool TryFinishConstruction(BaseSlotData baseSlotData) => baseSlotService.TryFinishConstruction(baseSlotData);
     public bool TryDemolish(BaseSlotData baseSlotData) => baseSlotService.TryDemolish(baseSlotData);
 
+    public bool CanAffordRepair(BaseSlotRef slotRef)
+    {
+        BuildingDefinitionSO building = slotRef.Point.GetAttachBuildingDefinition();
+        return building != null && building.canBeRepaired && resourceManager.CanAfford(building.repairCost);
+    }
+
+    /// <summary>Pobiera koszt z zasobow bazy i zaczyna naprawe.</summary>
+    public bool TryRepair(BaseSlotRef slotRef)
+    {
+        if (!CanAffordRepair(slotRef)) return false;
+
+        BuildingDefinitionSO building = slotRef.Point.GetAttachBuildingDefinition();
+        if (!baseSlotService.TryStartRepair(slotRef.Data, building.repairTime)) return false;
+
+        resourceManager.TrySpend(building.repairCost);
+        slotRef.Point.SyncVisual(slotRef.Data);
+        return true;
+    }
+
+    /// <summary>Przerywa prace i oddaje caly koszt.</summary>
+    public bool TryCancelConstruction(BaseSlotRef slotRef)
+    {
+        if (!baseSlotService.TryCancelConstruction(slotRef.Data)) return false;
+
+        BuildingDefinitionSO building = slotRef.Point.GetAttachBuildingDefinition();
+        if (building != null && slotRef.Data.SlotState == BaseSlotState.Ruined)
+            resourceManager.Refund(building.repairCost);
+
+        slotRef.Point.SyncVisual(slotRef.Data);
+        return true;
+    }
+
     [ContextMenu("Debug Repair on slot")]
     public void RepairSlot()
     {

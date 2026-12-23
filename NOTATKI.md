@@ -98,3 +98,18 @@ Potem stop i granie. Jeśli wciąga, dokładamy resztę. Nowe pomysły trafiają
 ## Znane błędy do naprawy
 - Build do .exe raczej się nie uda: `InteractableActionPickUpStack.cs` ma `using UnityEditor...` (nie robiliśmy jeszcze builda).
 - Po śmierci gracza kamera nie wraca: `ActiveCharacterManager` za wcześnie czyści aktywną postać.
+
+---
+
+# Scena StartingBase (pierwsza baza, rozdział 1)
+- Dom z piętrem, stodoła, chlew, las i polna droga. Bez zombie, jeden gracz (Zeke bez siekiery na start).
+- Siekiera jest wbita w pień obok domu. Stare meble rozbija się na deski: prefaby `Assets/Prefab/Demolishable/Demolishable_Old...`, pola Interactions To Demolish i Reward Amount.
+- Modele: `Assets/3Dmodels/StartingBase`, a źródło do Blendera: `BlenderSources/StartingBase.blend`.
+- Gra zaczyna się od razu w widoku 3. osoby (`StartInThirdPerson`). Menu postaci i widok z góry są wyłączone w tej scenie: `MainOverviewUI`, pola Character Menu Enabled i Base View Enabled.
+- Centrum dowodzenia: stolik z mapą w salonie. E pokazuje bazę z góry i zasoby, E, F albo Esc wraca. Poza stolikiem widoku z góry nie ma. Skrypt: `InteractableActionOpenCommandCenter`.
+- Skrzynia obok stolika: E oddaje z plecaka wszystkie surowce do bazy (`InteractableActionDepositResources`). Deski i złom idą do Materials, konserwa to 5 Food. Baza startuje od zera.
+- W sterowaniu WASD interakcja jest pod E, a F nadal działa.
+- Płot: 4 strony na systemie slotów (`BaseSlotPoint`, obiekt `Fence slots`). W widoku z góry klikasz stronę, potem Repair. Koszt i czas: `ScriptableObjects/BaseBuildings/Fence...`, pola Repair Cost i Repair Time (15 Materials, 20 s). Cancel oddaje koszt. Płot pojawia się dopiero po wciśnięciu Play.
+- Brama jest na razie zawsze otwarta.
+- Następny krok: okna i dach tym samym systemem.
+- Na później: zadania rozdziału 1 (budowa płotu, wzmocnienie okien, naprawa dachu), widok z góry, magazyn na materiały.

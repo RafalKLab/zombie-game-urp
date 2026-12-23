@@ -7,6 +7,7 @@ public class BaseSlotData
     public bool IsPredefined { get; private set; }
 
     public float BuildRemainingTime { get; private set; }
+    public BaseSlotState StateBeforeConstruction { get; private set; }
 
     public BaseSlotData(
         string slotId,
@@ -35,8 +36,15 @@ public class BaseSlotData
 
     public void StartConstruction(float buildTime)
     {
+        StateBeforeConstruction = SlotState;
         SlotState = BaseSlotState.UnderConstruction;
         BuildRemainingTime = buildTime;
+    }
+
+    public void CancelConstruction()
+    {
+        SlotState = StateBeforeConstruction;
+        BuildRemainingTime = 0f;
     }
 
     public void TickConstruction(float deltaTime)

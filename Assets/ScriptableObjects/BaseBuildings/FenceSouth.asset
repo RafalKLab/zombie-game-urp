@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 759b4356c23d04b47b238aedda5f4a99, type: 3}
+  m_Name: FenceSouth
+  m_EditorClassIdentifier: Assembly-CSharp::BuildingDefinitionSO
+  canBeBuilt: 0
+  canBeDemolished: 0
+  canBeRepaired: 1
+  buildingType: 6
+  displayName: South fence
+  ruinedPrefab: {fileID: 8657693274604634850, guid: e782054714c9fd546a0ec71fab82be49, type: 3}
+  finishedBuildingPrefab: {fileID: 7139600807829137500, guid: 5a1cea674ca8ff948801c1a46847fe9a, type: 3}
+  icon: {fileID: 21300000, guid: 7f619ef7678ffcb458c8d6fff9c1ddae, type: 3}
+  buildTime: 20
+  buildConstructionPrefab: {fileID: 7693252027307004212, guid: f4f79b3f67503d940a0edf9828406aff, type: 3}
+  repairTime: 20
+  repairCost:
+  - resourceType: {fileID: 11400000, guid: ed7cd3f6d441a734789cf47c23db611e, type: 2}
+    amount: 15
+  repairConstructionPrefab: {fileID: 7693252027307004212, guid: f4f79b3f67503d940a0edf9828406aff, type: 3}

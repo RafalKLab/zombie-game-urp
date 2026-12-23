@@ -14,6 +14,9 @@ public class Interactable : MonoBehaviour, IInteractable
     [SerializeField] private bool destroyWhenAllActionsDepleted = false;
     [SerializeField] private float cleanupInterval = 1f;
 
+    /// <summary>Klawisz pokazywany w podpowiedzi. Sterowanie WASD zmienia go na E.</summary>
+    public static string InteractKeyLabel { get; set; } = "F";
+
     private float cleanupTimer;
 
     private readonly List<IInteractableAction> actions = new();
@@ -87,9 +90,9 @@ public class Interactable : MonoBehaviour, IInteractable
         if (exec.Count == 0) return string.Empty;
 
         if (useShortcutWhenOnlyOneExecutableAction && exec.Count == 1)
-            return "F - " + exec[0].GetExecutePrompt(interactor);
+            return InteractKeyLabel + " - " + exec[0].GetExecutePrompt(interactor);
 
-        return defaultPromt;
+        return defaultPromt.StartsWith("F - ") ? InteractKeyLabel + defaultPromt.Substring(1) : defaultPromt;
     }
 
     public InteractResult Interact(Interactor interactor)

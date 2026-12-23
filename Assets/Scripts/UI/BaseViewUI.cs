@@ -138,7 +138,7 @@ public class BaseViewUI : MonoBehaviour
     {
         if (baseDetailSlotViewUI == null) return;
 
-        baseDetailSlotViewUI.Show(baseSlotRef, HideBaseDetailSlotViewUI);
+        baseDetailSlotViewUI.Show(baseSlotRef, HideBaseDetailSlotViewUI, baseManager);
     }
 
     private void HideBaseDetailSlotViewUI()

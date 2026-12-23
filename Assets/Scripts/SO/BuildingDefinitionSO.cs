@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 [CreateAssetMenu(menuName = "ScriptableObjects/Base/Building Definition")]
@@ -23,5 +25,14 @@ public class BuildingDefinitionSO : ScriptableObject
 
     [Header("Repair")]
     public float repairTime = 3f;
+    [Tooltip("Zasoby bazy pobierane przy rozpoczeciu naprawy. Pusta lista = za darmo.")]
+    public List<ResourceCost> repairCost = new();
     public GameObject repairConstructionPrefab;
+}
+
+[Serializable]
+public class ResourceCost
+{
+    public ResourceTypeSO resourceType;
+    public int amount;
 }

@@ -199,7 +199,34 @@ public partial class CharacterCore
         }
 
         if (hit.Count > 0) weapon.PlayHitFleshSound();
+        else DirectDemolishHit(type.range);
         return hit.Count;
+    }
+
+    /// <summary>Cios w stary mebel albo skrzynie (InteractableActionDemolish) przed postacia.</summary>
+    private void DirectDemolishHit(float range)
+    {
+        Vector3 center = transform.position + Vector3.up * 0.8f + transform.forward * (range * 0.5f);
+        int count = Physics.OverlapSphereNonAlloc(
+            center, range * 0.75f, directMeleeHits, LayerMask.GetMask("Interactable"), QueryTriggerInteraction.Collide);
+
+        InteractableActionDemolish best = null;
+        float bestDistance = float.MaxValue;
+        for (int i = 0; i < count; i++)
+        {
+            var target = directMeleeHits[i].GetComponentInParent<InteractableActionDemolish>();
+            if (target == null || !target.CanExecute(interactor)) continue;
+
+            Vector3 toTarget = directMeleeHits[i].bounds.ClosestPoint(transform.position) - transform.position;
+            toTarget.y = 0f;
+            if (toTarget.sqrMagnitude > 0.01f && Vector3.Angle(transform.forward, toTarget) > 75f) continue;
+            if (toTarget.sqrMagnitude >= bestDistance) continue;
+
+            bestDistance = toTarget.sqrMagnitude;
+            best = target;
+        }
+
+        if (best != null) best.FinalizeExecute(interactor);
     }
 
     public float MeleeCooldown => characterMeleeWeaponHandler.MeleeWeaponItemSO?.meleeWeaponTypeSO != null

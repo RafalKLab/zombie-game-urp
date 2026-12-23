@@ -11,16 +11,73 @@ public class BaseDetailSlotViewUI : MonoBehaviour
     [SerializeField] private TextMeshProUGUI actionButtonText;
     [SerializeField] private Button closeButton;
 
-    public void Show(BaseSlotRef baseSlotRef, Action closeAction)
+    [Tooltip("Koszt naprawy albo czas do konca prac. Moze byc puste.")]
+    [SerializeField] private TextMeshProUGUI costText;
+
+    private BaseManager baseManager;
+    private BaseSlotRef shownSlot;
+    private BaseSlotState shownState;
+
+    private void Update()
     {
+        if (shownSlot.Data == null) return;
+
+        // prace skonczyly sie, gdy panel jest otwarty
+        if (shownSlot.Data.SlotState != shownState) RefreshAll();
+        else RefreshCost();
+    }
+
+    private void RefreshAll()
+    {
+        shownState = shownSlot.Data.SlotState;
+        RefreshContent(shownSlot);
+        ShowActionButton(shownSlot);
+        RefreshCost();
+    }
+
+    private void RefreshCost()
+    {
+        bool ruined = shownSlot.Data.SlotState == BaseSlotState.Ruined;
+        actionButton.interactable = !ruined || (baseManager != null && baseManager.CanAffordRepair(shownSlot));
+
+        slotStateText.text = GetStateLabel(shownSlot.Data);
+        if (costText != null) costText.text = ruined ? GetRepairCostLabel() : string.Empty;
+    }
+
+    private string GetRepairCostLabel()
+    {
+        BuildingDefinitionSO building = shownSlot.Point.GetAttachBuildingDefinition();
+        if (building == null || building.repairCost == null || baseManager == null) return string.Empty;
+
+        string label = string.Empty;
+        foreach (ResourceCost cost in building.repairCost)
+        {
+            int owned = baseManager.GetResourceManager().GetResourceAmount(cost.resourceType);
+            label += $"{cost.resourceType.displayName}: {owned} / {cost.amount}\n";
+        }
+
+        return label;
+    }
+
+    public static string GetStateLabel(BaseSlotData data)
+    {
+        if (data.SlotState != BaseSlotState.UnderConstruction) return data.SlotState.ToString();
+
+        int seconds = Mathf.CeilToInt(data.BuildRemainingTime);
+        return $"Under construction {seconds / 60}:{seconds % 60:00}";
+    }
+
+    public void Show(BaseSlotRef baseSlotRef, Action closeAction, BaseManager manager)
+    {
+        baseManager = manager;
         if (baseSlotRef.Point == null) return;
         if (baseSlotRef.Data == null) return;
         if (displayNameText == null) return;
         if (slotStateText == null) return;
 
-        RefreshContent(baseSlotRef);
+        shownSlot = baseSlotRef;
         ShowCloseButton(closeAction);
-        ShowActionButton(baseSlotRef);
+        RefreshAll();
 
         gameObject.SetActive(true);
     }
@@ -28,6 +85,7 @@ public class BaseDetailSlotViewUI : MonoBehaviour
     public void Hide()
     {
         gameObject.SetActive(false);
+        shownSlot = default;
 
         HideCloseButton();
         HideActionButton();
@@ -67,8 +125,6 @@ public class BaseDetailSlotViewUI : MonoBehaviour
 
     private void ShowActionButton(BaseSlotRef baseSlotRef)
     {
-        Debug.Log($"Slot state {baseSlotRef.Data.SlotState}");
-
         switch (baseSlotRef.Data.SlotState)
         {
             case BaseSlotState.UnderConstruction:
@@ -145,12 +201,12 @@ public class BaseDetailSlotViewUI : MonoBehaviour
 
     private void CallRepair(BaseSlotRef baseSlotRef)
     {
-        Debug.Log("Repair action called");
+        if (baseManager.TryRepair(baseSlotRef)) RefreshAll();
     }
 
     private void CallCancel(BaseSlotRef baseSlotRef)
     {
-        Debug.Log("Cancel action called");
+        if (baseManager.TryCancelConstruction(baseSlotRef)) RefreshAll();
     }
 
     private void CallDemolish(BaseSlotRef baseSlotRef)

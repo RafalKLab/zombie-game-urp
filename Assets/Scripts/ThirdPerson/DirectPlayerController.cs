@@ -89,6 +89,8 @@ public class DirectPlayerController : MonoBehaviour
     private bool meleeAttacking;
     private float meleeAttackStarted;
     private float nextMeleeTime;
+    // F przy meblu do rozbicia: wyciagnij bron biala i uderz w niego
+    private Transform demolishTarget;
 
     private bool cursorLockedByMe;
 
@@ -123,6 +125,7 @@ public class DirectPlayerController : MonoBehaviour
         animatorFacade.OnMeleeAttackHit += MeleeAttackHit;
         animatorFacade.OnMeleeAttackEnd += MeleeAttackEnd;
         core.SetDirectControl(true);
+        Interactable.InteractKeyLabel = "E";
 
         wanted = core.IsMeleeInHand ? Held.Melee : Held.None;
         weaponRaised = false;
@@ -130,6 +133,7 @@ public class DirectPlayerController : MonoBehaviour
         handChangeStarted = -1f;
         lastRanged = core.GetWeaponItemSO();
         meleeAttacking = false;
+        demolishTarget = null;
         velocity = Vector3.zero;
         yaw = character.transform.eulerAngles.y;
         pitch = 12f;
@@ -149,6 +153,7 @@ public class DirectPlayerController : MonoBehaviour
             animatorFacade.OnMeleeAttackHit -= MeleeAttackHit;
             animatorFacade.OnMeleeAttackEnd -= MeleeAttackEnd;
             core.SetDirectControl(false);
+            Interactable.InteractKeyLabel = "F";
         }
 
         character = null;
@@ -198,7 +203,8 @@ public class DirectPlayerController : MonoBehaviour
         if (canControl)
         {
             HandleWeaponKeys(keyboard);
-            if (keyboard.fKey.wasPressedThisFrame) character.TryInteract();
+            bool interact = keyboard.eKey.wasPressedThisFrame || keyboard.fKey.wasPressedThisFrame;
+            if (interact && !TryStartDemolish()) character.TryInteract();
         }
 
         UpdateHeldWeapon();
@@ -209,7 +215,8 @@ public class DirectPlayerController : MonoBehaviour
 
         if (canControl) Look(mouse, aiming);
         UpdateRecoil();
-        UpdateMeleeAttack(attackHeld);
+        if (attackHeld || wanted != Held.Melee) demolishTarget = null;
+        UpdateMeleeAttack(attackHeld || (canControl && demolishTarget != null));
 
         if (rangedReady && attackHeld) keepRaisedUntil = Time.time + keepAimAfterShot;
         bool faceCamera = rangedReady && (aiming || Time.time < keepRaisedUntil);
@@ -306,7 +313,13 @@ public class DirectPlayerController : MonoBehaviour
         core.DirectMove(velocity);
 
         Quaternion? facing = null;
-        if (faceCamera || meleeAttacking) facing = cameraYaw;
+        if (meleeAttacking && demolishTarget != null)
+        {
+            Vector3 toTarget = demolishTarget.position - core.transform.position;
+            toTarget.y = 0f;
+            if (toTarget.sqrMagnitude > 0.01f) facing = Quaternion.LookRotation(toTarget);
+        }
+        else if (faceCamera || meleeAttacking) facing = cameraYaw;
         else if (direction.sqrMagnitude > 0.01f) facing = Quaternion.LookRotation(direction);
 
         if (facing.HasValue)
@@ -535,6 +548,19 @@ public class DirectPlayerController : MonoBehaviour
         core.PlayMeleeAttackAnimation();
     }
 
+    private bool TryStartDemolish()
+    {
+        if (interactor.IsChoosing) return false;
+        if (!(interactor.GetCurrentInteractable() is Interactable target) || target == null) return false;
+
+        var actions = target.GetExecutableActions(interactor);
+        if (actions.Count != 1 || !(actions[0] is InteractableActionDemolish)) return false;
+
+        wanted = Held.Melee;
+        demolishTarget = target.transform;
+        return true;
+    }
+
     private void MeleeAttackHit()
     {
         if (core != null && meleeAttacking) core.DirectMeleeHit();
@@ -545,6 +571,7 @@ public class DirectPlayerController : MonoBehaviour
         if (core == null || !meleeAttacking) return;
 
         meleeAttacking = false;
+        demolishTarget = null;
         nextMeleeTime = Time.time + core.MeleeCooldown;
     }
 }

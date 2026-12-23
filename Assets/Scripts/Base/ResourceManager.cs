@@ -238,6 +238,34 @@ public class ResourceManager : MonoBehaviour
         OnResourceAmountsChanged?.Invoke();
     }
 
+    public bool CanAfford(List<ResourceCost> costs)
+    {
+        if (costs == null) return true;
+
+        foreach (ResourceCost cost in costs)
+        {
+            if (GetResourceAmount(cost.resourceType) < cost.amount) return false;
+        }
+
+        return true;
+    }
+
+    public bool TrySpend(List<ResourceCost> costs)
+    {
+        if (!CanAfford(costs)) return false;
+        if (costs == null) return true;
+
+        foreach (ResourceCost cost in costs) AddResourceAmount(cost.resourceType, -cost.amount);
+        return true;
+    }
+
+    public void Refund(List<ResourceCost> costs)
+    {
+        if (costs == null) return;
+
+        foreach (ResourceCost cost in costs) AddResourceAmount(cost.resourceType, cost.amount);
+    }
+
     public Dictionary<ResourceTypeSO, int> GetResourceAmounts()
     {
         return resourceAmounts;
