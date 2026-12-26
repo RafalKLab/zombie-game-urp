@@ -5,7 +5,7 @@
 - Najpierw sprawdzamy, czy da się wykorzystać istniejące skrypty. Jeśli nie, tworzymy nowe obok starych.
 
 ## Do zrobienia: nowe sterowanie postacią
-Status (2026-12-23): WASD, mysz, bron pod 1/2/3, celowanie i strzelanie sa zrobione w scenie `TestingTown`. Shift, C i Spacja jeszcze NIE, czekaja na decyzje.
+Status (2026-12-26): WASD, mysz, bron pod 1/2/3, celowanie, strzelanie i sprint (Shift) sa zrobione. C i Spacja jeszcze NIE.
 
 Skrypty: `Assets/Scripts/ThirdPerson/DirectPlayerController.cs` i `Assets/Scripts/Character/CharacterCoreDirectControl.cs`.
 Powrot do starego sterowania w scenie: wylacz `DirectControl`, wlacz komponenty `MovementHandler` i `AttackHandler`.
@@ -92,7 +92,7 @@ Potem stop i granie. Jeśli wciąga, dokładamy resztę. Nowe pomysły trafiają
 ## Na później
 - Fabuła.
 - Wrak czołgu z karabinem i auto jako raidy wyjątkowe.
-- Shift, C i Spacja w sterowaniu.
+- C i Spacja w sterowaniu.
 - Animacja wyciągania pistoletu z kabury.
 
 ## Znane błędy do naprawy
@@ -115,3 +115,15 @@ Potem stop i granie. Jeśli wciąga, dokładamy resztę. Nowe pomysły trafiają
 - Rozbijanie: mebel rozpada sie na swoje deski (`BreakIntoPieces`). Model musi miec w imporcie wlaczone Read/Write, inaczej poleca tylko drzazgi. Wstrzasy, drzazgi i start dzwieku ustawia sie w `InteractableActionDemolish`.
 - Następny krok: okna i dach tym samym systemem.
 - Na później: zadania rozdziału 1 (budowa płotu, wzmocnienie okien, naprawa dachu), widok z góry, magazyn na materiały.
+
+---
+
+# Animacje z Mixamo
+- Pobrane paczki (ZIP) leza poza projektem: `D:\UNITY\MixamoPaczki`. Do `Assets/Animations/Mixamo` trafia tylko to, czego uzywamy.
+- Etap 1 (zrobiony): sprint na Shift. Predkosci: `DirectControl`, pola Run Speed (4.2) i Sprint Speed (6). Stan `Player Run` w Animatorze (bieg i sprint, z karabinem i bez) wlacza tylko gracz, AI nie.
+- Bieg gracza: `Slow Run`. Z karabinem miks: nogi `Slow Run`, tulow i rece z `rifle idle` (warstwa `RifleCarry`, maska `HumanoidAimMask`, sila: `Rifle Carry Weight`). `Rifle Run.fbx` jest teraz nieuzywany. W biegu bron jest opuszczona, chod zostaje przy celowaniu.
+- Celowanie gora/dol: tulow, rece i glowa ida za celownikiem (Animation Rigging, `BodyAim`). Ustawienia: `CharacterAnimatorFacade`, sekcja Aim Up/Down. AI celuje jak dawniej.
+- Rozgladanie: gdy gracz stoi, glowa lagodnie idzie za wzrokiem, a przy kamerze z przodu wraca do neutralnej. Ustawienia: `DirectControl`, sekcja Rozgladanie sie glowa.
+- Nowe animacje z Mixamo bez ruchu postaci: w imporcie zaznaczyc Root Transform Position (Y) > Bake Into Pose, inaczej stopy zapadaja sie w ziemie. Biegi maja tez Offset -0.06.
+- Etap 2: karabin (chod i bieg we wszystkie strony, `Pro Rifle Pack`).
+- Etap 3: siekiera (postawa, bieg, nowe ciosy, `Pro Melee Axe Pack`).

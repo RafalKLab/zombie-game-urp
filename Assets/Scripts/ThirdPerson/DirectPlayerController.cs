@@ -21,7 +21,10 @@ public class DirectPlayerController : MonoBehaviour
     [SerializeField] private GameObject inventoryPanel;
 
     [Header("Movement")]
-    [SerializeField] private float moveSpeed = 3.5f;
+    [Tooltip("Zwykly bieg.")]
+    [SerializeField] private float runSpeed = 4.2f;
+    [Tooltip("Sprint z wcisnietym Shift.")]
+    [SerializeField] private float sprintSpeed = 6f;
     [SerializeField] private float aimMoveSpeed = 2f;
     [SerializeField] private float acceleration = 20f;
     [SerializeField] private float turnSpeed = 720f;
@@ -37,6 +40,8 @@ public class DirectPlayerController : MonoBehaviour
     [SerializeField] private float aimDistance = 1.5f;
     [SerializeField] private float normalFov = 60f;
     [SerializeField] private float aimFov = 45f;
+    [SerializeField] private float sprintDistance = 4f;
+    [SerializeField] private float sprintFov = 68f;
     [SerializeField] private float cameraBlendSpeed = 8f;
     [SerializeField] private int activeCameraPriority = 50;
 
@@ -47,6 +52,8 @@ public class DirectPlayerController : MonoBehaviour
     [SerializeField] private float aimedSpread = 0.5f;
     [Tooltip("Jak dlugo po strzale postac trzyma bron w gorze.")]
     [SerializeField] private float keepAimAfterShot = 0.8f;
+    [Tooltip("Wysokosc barkow, od ktorej liczy sie kat celowania w gore i w dol.")]
+    [SerializeField] private float shoulderHeight = 1.4f;
 
     [Header("Recoil")]
     [Tooltip("Mnoznik odrzutu przy celowaniu. Sila odrzutu kazdej broni jest w jej WeaponTypeSO.")]
@@ -54,7 +61,20 @@ public class DirectPlayerController : MonoBehaviour
     [Tooltip("Ile po ostatnim strzale celownik zaczyna wracac.")]
     [SerializeField] private float recoilRecoveryDelay = 0.15f;
 
+    [Header("Rozgladanie sie glowa (gdy postac stoi)")]
+    [Tooltip("Jak mocno glowa idzie za wzrokiem: 1 = dokladnie tam, gdzie patrzysz.")]
+    [SerializeField, Range(0f, 1f)] private float headFollow = 0.7f;
+    [Tooltip("Ile z ruchu glowy zabiera wzrok, a ile zostaje animacji (rozgladanie sie w idle).")]
+    [SerializeField, Range(0f, 1f)] private float headLookWeight = 0.85f;
+    [SerializeField] private float maxHeadYaw = 60f;
+    [SerializeField] private float maxHeadPitch = 30f;
+    [Tooltip("Od tego kata miedzy cialem a kamera glowa zaczyna wracac do przodu, a przy drugim patrzy juz neutralnie.")]
+    [SerializeField] private float headNeutralFrom = 100f;
+    [SerializeField] private float headNeutralAt = 140f;
+
     private const float RecoilKickSpeed = 30f;
+    // zwykle pochylenie kamery za plecami: wtedy glowa patrzy prosto
+    private const float RestPitch = 12f;
     private const float RaiseWeaponTime = 0.15f;
     private const float AnimationTimeout = 2f;
     // po chwycie broni animacja jeszcze chwile opuszcza reke
@@ -92,6 +112,7 @@ public class DirectPlayerController : MonoBehaviour
     // F przy meblu do rozbicia: wyciagnij bron biala i uderz w niego
     private Transform demolishTarget;
 
+    private bool sprinting;
     private bool cursorLockedByMe;
 
     private void Start()
@@ -135,8 +156,9 @@ public class DirectPlayerController : MonoBehaviour
         meleeAttacking = false;
         demolishTarget = null;
         velocity = Vector3.zero;
+        sprinting = false;
         yaw = character.transform.eulerAngles.y;
-        pitch = 12f;
+        pitch = RestPitch;
         recoil = pendingRecoil = Vector2.zero;
 
         thirdPersonFollow.CameraDistance = normalDistance;
@@ -152,6 +174,9 @@ public class DirectPlayerController : MonoBehaviour
             core.OnKilled -= Core_OnKilled;
             animatorFacade.OnMeleeAttackHit -= MeleeAttackHit;
             animatorFacade.OnMeleeAttackEnd -= MeleeAttackEnd;
+            animatorFacade.SetPlayerRun(false, false, false);
+            animatorFacade.SetAimPitch(0f);
+            animatorFacade.SetHeadLook(Vector2.zero, 0f);
             core.SetDirectControl(false);
             Interactable.InteractKeyLabel = "F";
         }
@@ -173,6 +198,7 @@ public class DirectPlayerController : MonoBehaviour
         // kamera zostaje przy postaci, a kursor sie zwalnia, zeby mozna bylo wejsc w menu
         crosshair.SetActive(false);
         SetCursorLocked(false);
+        animatorFacade.SetHeadLook(Vector2.zero, 0f);
     }
 
     private void Update()
@@ -221,8 +247,16 @@ public class DirectPlayerController : MonoBehaviour
         if (rangedReady && attackHeld) keepRaisedUntil = Time.time + keepAimAfterShot;
         bool faceCamera = rangedReady && (aiming || Time.time < keepRaisedUntil);
 
-        Move(canControl ? ReadMove(keyboard) : Vector2.zero, faceCamera);
+        Vector2 moveInput = canControl ? ReadMove(keyboard) : Vector2.zero;
+        sprinting = canControl && keyboard.shiftKey.isPressed && CanSprint(moveInput, faceCamera, attackHeld);
+        bool running = moveInput.sqrMagnitude > 0.01f && !faceCamera && !meleeAttacking;
+        animatorFacade.SetPlayerRun(running, rangedReady && wanted == Held.Rifle, sprinting);
+
+        Move(moveInput, faceCamera);
         UpdateWeaponPose(rangedReady, faceCamera);
+        animatorFacade.SetAimPitch(faceCamera ? GetAimPitch() : 0f);
+        bool standing = moveInput.sqrMagnitude <= 0.01f && !faceCamera && !meleeAttacking;
+        UpdateHeadLook(standing);
 
         if (rangedReady && attackHeld) TryShoot(aiming);
 
@@ -259,18 +293,19 @@ public class DirectPlayerController : MonoBehaviour
     private void UpdateCameraPivot()
     {
         cameraPivot.SetPositionAndRotation(
-            character.transform.position + Vector3.up * pivotHeight,
+            core.transform.position + Vector3.up * pivotHeight,
             Quaternion.Euler(ViewPitch, ViewYaw, 0f));
     }
 
     private void UpdateCameraZoom(bool armed, bool aiming)
     {
         float t = 1f - Mathf.Exp(-cameraBlendSpeed * Time.deltaTime);
-        float distance = aiming ? aimDistance : armed ? armedDistance : normalDistance;
+        float distance = aiming ? aimDistance : sprinting ? sprintDistance : armed ? armedDistance : normalDistance;
+        float fov = aiming ? aimFov : sprinting ? sprintFov : normalFov;
 
         thirdPersonFollow.CameraDistance = Mathf.Lerp(thirdPersonFollow.CameraDistance, distance, t);
         thirdPersonCamera.Lens.FieldOfView =
-            Mathf.Lerp(thirdPersonCamera.Lens.FieldOfView, aiming ? aimFov : normalFov, t);
+            Mathf.Lerp(thirdPersonCamera.Lens.FieldOfView, fov, t);
     }
 
     private void SetCursorLocked(bool locked)
@@ -301,12 +336,19 @@ public class DirectPlayerController : MonoBehaviour
         return Vector2.ClampMagnitude(input, 1f);
     }
 
+    /// <summary>Sprint tylko do przodu lub w bok. Celowanie, strzal, cios i przeladowanie go przerywaja.</summary>
+    private bool CanSprint(Vector2 input, bool faceCamera, bool attackHeld)
+    {
+        return input.sqrMagnitude > 0.01f && input.y > -0.01f
+            && !faceCamera && !attackHeld && !meleeAttacking && !core.IsReloading;
+    }
+
     private void Move(Vector2 input, bool faceCamera)
     {
         Quaternion cameraYaw = Quaternion.Euler(0f, ViewYaw, 0f);
         Vector3 direction = cameraYaw * new Vector3(input.x, 0f, input.y);
 
-        float speed = faceCamera ? aimMoveSpeed : moveSpeed;
+        float speed = faceCamera ? aimMoveSpeed : sprinting ? sprintSpeed : runSpeed;
         if (meleeAttacking) speed *= 0.4f;
 
         velocity = Vector3.MoveTowards(velocity, direction * speed, acceleration * Time.deltaTime);
@@ -452,17 +494,15 @@ public class DirectPlayerController : MonoBehaviour
         }
     }
 
-    /// <summary>Bron w gorze przy celowaniu i strzelaniu. Karabin takze w biegu, bo trzyma sie go oburacz.</summary>
+    /// <summary>Bron w gorze przy celowaniu i strzelaniu. W biegu jest opuszczona, karabin trzymany oburacz.</summary>
     private void UpdateWeaponPose(bool rangedReady, bool faceCamera)
     {
         if (!rangedReady) return;
 
-        bool rifle = wanted == Held.Rifle;
-        bool raise = faceCamera || (rifle && velocity.sqrMagnitude > 0.05f);
-        if (raise == weaponRaised) return;
+        if (faceCamera == weaponRaised) return;
 
-        weaponRaised = raise;
-        if (raise)
+        weaponRaised = faceCamera;
+        if (faceCamera)
         {
             raisedSince = Time.time;
             core.DisableRifleIdle();
@@ -506,6 +546,31 @@ public class DirectPlayerController : MonoBehaviour
 
         if (Time.time - lastShotTime > recoilRecoveryDelay)
             recoil = Vector2.MoveTowards(recoil, Vector2.zero, recoilRecovery * Time.deltaTime);
+    }
+
+    /// <summary>Glowa idzie lagodnie za wzrokiem. Gdy kamera patrzy postaci w twarz, glowa zostaje neutralna.</summary>
+    private void UpdateHeadLook(bool standing)
+    {
+        float side = Mathf.DeltaAngle(character.transform.eulerAngles.y, ViewYaw);
+        float inFront = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(headNeutralFrom, headNeutralAt, Mathf.Abs(side)));
+
+        Vector2 look = new Vector2(
+            Mathf.Clamp((ViewPitch - RestPitch) * headFollow, -maxHeadPitch, maxHeadPitch),
+            Mathf.Clamp(side * headFollow, -maxHeadYaw, maxHeadYaw));
+
+        animatorFacade.SetHeadLook(look, standing ? headLookWeight * inFront : 0f);
+    }
+
+    /// <summary>Kat od barkow postaci do punktu pod celownikiem: minus w gore, plus w dol.</summary>
+    private float GetAimPitch()
+    {
+        Vector3 shoulders = core.transform.position + Vector3.up * shoulderHeight;
+        Vector3 toAim = GetAimPoint() - shoulders;
+        float flat = new Vector2(toAim.x, toAim.z).magnitude;
+
+        // bardzo blisko (np. sciana przy lufie) kat z punktu skacze, wtedy liczy sie sam kierunek patrzenia
+        float fromPoint = -Mathf.Atan2(toAim.y, flat) * Mathf.Rad2Deg;
+        return Mathf.Lerp(ViewPitch, fromPoint, Mathf.InverseLerp(1f, 3f, flat));
     }
 
     private Vector3 GetAimPoint()

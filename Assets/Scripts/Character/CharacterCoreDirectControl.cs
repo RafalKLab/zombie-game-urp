@@ -138,6 +138,7 @@ public partial class CharacterCore
         else characterMeleeWeaponHandler.OnDisarmSnapEvent();
     }
 
+    public bool IsReloading => characterWeaponHandler.GetIsReloading();
     public void CancelReload() => characterWeaponHandler.CancelReload();
     public void Reload() => characterWeaponHandler.TryStartReload();
 
