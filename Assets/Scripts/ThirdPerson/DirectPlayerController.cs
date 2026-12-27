@@ -21,8 +21,10 @@ public class DirectPlayerController : MonoBehaviour
     [SerializeField] private GameObject inventoryPanel;
 
     [Header("Movement")]
-    [Tooltip("Zwykly bieg.")]
+    [Tooltip("Lekki bieg, domyslne tempo.")]
     [SerializeField] private float runSpeed = 4.2f;
+    [Tooltip("Chod. Ctrl przelacza miedzy biegiem a chodem.")]
+    [SerializeField] private float walkSpeed = 2f;
     [Tooltip("Sprint z wcisnietym Shift.")]
     [SerializeField] private float sprintSpeed = 6f;
     [SerializeField] private float aimMoveSpeed = 2f;
@@ -61,6 +63,10 @@ public class DirectPlayerController : MonoBehaviour
     [Tooltip("Ile po ostatnim strzale celownik zaczyna wracac.")]
     [SerializeField] private float recoilRecoveryDelay = 0.15f;
 
+    [Header("Building")]
+    [Tooltip("Jak daleko od sciany staje postac, zeby mlotek w nia trafial.")]
+    [SerializeField] private float buildDistance = 0.55f;
+
     [Header("Rozgladanie sie glowa (gdy postac stoi)")]
     [Tooltip("Jak mocno glowa idzie za wzrokiem: 1 = dokladnie tam, gdzie patrzysz.")]
     [SerializeField, Range(0f, 1f)] private float headFollow = 0.7f;
@@ -79,6 +85,8 @@ public class DirectPlayerController : MonoBehaviour
     private const float AnimationTimeout = 2f;
     // po chwycie broni animacja jeszcze chwile opuszcza reke
     private const float FinishDrawTime = 0.3f;
+    // gdy cos blokuje dojscie do sciany, postac buduje stamtad, gdzie stoi
+    private const float BuildApproachTime = 1.2f;
 
     private PlayableCharacter character;
     private CharacterCore core;
@@ -112,17 +120,33 @@ public class DirectPlayerController : MonoBehaviour
     // F przy meblu do rozbicia: wyciagnij bron biala i uderz w niego
     private Transform demolishTarget;
 
+    // przytrzymane E przy placu budowy
+    private CharacterBuilder builder;
+    private ConstructionSite buildSite;
+    private float buildApproachStarted;
+    private bool buildKeyBlocked;
+
+    // przelacznik: zostaje do nastepnego wcisniecia
+    private bool walking;
     private bool sprinting;
+    // cyfra wcisnieta od ostatniej klatki, do listy akcji
+    private int pressedSlot = -1;
     private bool cursorLockedByMe;
+
+    private static InputActions.CharacterActions Controls => GameInput.Instance.Character;
 
     private void Start()
     {
+        GameInput.Instance.OnInteractActionSlot += GameInput_OnInteractActionSlot;
         ActiveCharacterManager.Instance.OnActiveCharacterChanged += OnActiveCharacterChanged;
         ReleaseCamera();
     }
 
     private void OnDestroy()
     {
+        if (GameInput.Instance != null)
+            GameInput.Instance.OnInteractActionSlot -= GameInput_OnInteractActionSlot;
+
         if (ActiveCharacterManager.Instance != null)
             ActiveCharacterManager.Instance.OnActiveCharacterChanged -= OnActiveCharacterChanged;
 
@@ -141,12 +165,13 @@ public class DirectPlayerController : MonoBehaviour
         core = character.GetCharacterCore();
         interactor = character.GetComponent<Interactor>();
         animatorFacade = character.GetComponent<CharacterAnimatorFacade>();
+        builder = character.GetComponent<CharacterBuilder>();
 
         core.OnKilled += Core_OnKilled;
         animatorFacade.OnMeleeAttackHit += MeleeAttackHit;
         animatorFacade.OnMeleeAttackEnd += MeleeAttackEnd;
         core.SetDirectControl(true);
-        Interactable.InteractKeyLabel = "E";
+        Interactable.InteractKeyLabel = Controls.Interact.GetBindingDisplayString(0);
 
         wanted = core.IsMeleeInHand ? Held.Melee : Held.None;
         weaponRaised = false;
@@ -156,6 +181,7 @@ public class DirectPlayerController : MonoBehaviour
         meleeAttacking = false;
         demolishTarget = null;
         velocity = Vector3.zero;
+        walking = false;
         sprinting = false;
         yaw = character.transform.eulerAngles.y;
         pitch = RestPitch;
@@ -177,6 +203,7 @@ public class DirectPlayerController : MonoBehaviour
             animatorFacade.SetPlayerRun(false, false, false);
             animatorFacade.SetAimPitch(0f);
             animatorFacade.SetHeadLook(Vector2.zero, 0f);
+            StopBuilding();
             core.SetDirectControl(false);
             Interactable.InteractKeyLabel = "F";
         }
@@ -199,6 +226,7 @@ public class DirectPlayerController : MonoBehaviour
         crosshair.SetActive(false);
         SetCursorLocked(false);
         animatorFacade.SetHeadLook(Vector2.zero, 0f);
+        StopBuilding();
     }
 
     private void Update()
@@ -222,24 +250,23 @@ public class DirectPlayerController : MonoBehaviour
 
         SetCursorLocked(playing);
 
-        Keyboard keyboard = Keyboard.current;
-        Mouse mouse = Mouse.current;
-        if (keyboard == null || mouse == null) canControl = false;
-
+        InputActions.CharacterActions controls = Controls;
         if (canControl)
         {
-            HandleWeaponKeys(keyboard);
-            bool interact = keyboard.eKey.wasPressedThisFrame || keyboard.fKey.wasPressedThisFrame;
-            if (interact && !TryStartDemolish()) character.TryInteract();
+            HandleWeaponKeys(controls);
+            if (controls.ToggleWalk.WasPressedThisFrame()) walking = !walking;
+            if (controls.Interact.WasPressedThisFrame() && !TryStartDemolish()) character.TryInteract();
         }
+        pressedSlot = -1;
 
         UpdateHeldWeapon();
 
         bool rangedReady = core.IsRangedInHand && !core.IsRangedChanging;
-        bool aiming = canControl && rangedReady && mouse.rightButton.isPressed;
-        bool attackHeld = canControl && mouse.leftButton.isPressed;
+        bool aimHeld = canControl && controls.Aim.IsPressed();
+        bool aiming = aimHeld && rangedReady;
+        bool attackHeld = canControl && controls.Attack.IsPressed();
 
-        if (canControl) Look(mouse, aiming);
+        if (canControl) Look(controls.Look.ReadValue<Vector2>(), aiming);
         UpdateRecoil();
         if (attackHeld || wanted != Held.Melee) demolishTarget = null;
         UpdateMeleeAttack(attackHeld || (canControl && demolishTarget != null));
@@ -247,15 +274,20 @@ public class DirectPlayerController : MonoBehaviour
         if (rangedReady && attackHeld) keepRaisedUntil = Time.time + keepAimAfterShot;
         bool faceCamera = rangedReady && (aiming || Time.time < keepRaisedUntil);
 
-        Vector2 moveInput = canControl ? ReadMove(keyboard) : Vector2.zero;
-        sprinting = canControl && keyboard.shiftKey.isPressed && CanSprint(moveInput, faceCamera, attackHeld);
+        Vector2 moveInput = canControl ? Vector2.ClampMagnitude(controls.Move.ReadValue<Vector2>(), 1f) : Vector2.zero;
+        bool buildHeld = canControl && controls.Interact.IsPressed();
+        bool buildInterrupted = moveInput.sqrMagnitude > 0.01f || attackHeld || aimHeld;
+        UpdateBuilding(buildHeld, buildInterrupted);
+
+        sprinting = canControl && controls.Sprint.IsPressed() && CanSprint(moveInput, faceCamera, attackHeld);
         bool running = moveInput.sqrMagnitude > 0.01f && !faceCamera && !meleeAttacking;
         animatorFacade.SetPlayerRun(running, rangedReady && wanted == Held.Rifle, sprinting);
 
-        Move(moveInput, faceCamera);
+        if (buildSite != null) MoveToBuildSite();
+        else Move(moveInput, faceCamera);
         UpdateWeaponPose(rangedReady, faceCamera);
         animatorFacade.SetAimPitch(faceCamera ? GetAimPitch() : 0f);
-        bool standing = moveInput.sqrMagnitude <= 0.01f && !faceCamera && !meleeAttacking;
+        bool standing = moveInput.sqrMagnitude <= 0.01f && !faceCamera && !meleeAttacking && buildSite == null;
         UpdateHeadLook(standing);
 
         if (rangedReady && attackHeld) TryShoot(aiming);
@@ -273,9 +305,9 @@ public class DirectPlayerController : MonoBehaviour
         return brain != null && brain.IsBlending;
     }
 
-    private void Look(Mouse mouse, bool aiming)
+    private void Look(Vector2 mouseDelta, bool aiming)
     {
-        Vector2 delta = mouse.delta.ReadValue() * mouseSensitivity;
+        Vector2 delta = mouseDelta * mouseSensitivity;
         if (aiming) delta *= aimSensitivityMultiplier;
 
         // sciaganie myszy w dol najpierw zbija odrzut, zeby celownik nie opadl potem za nisko
@@ -326,16 +358,6 @@ public class DirectPlayerController : MonoBehaviour
 
     // ===== Ruch =====
 
-    private static Vector2 ReadMove(Keyboard keyboard)
-    {
-        Vector2 input = Vector2.zero;
-        if (keyboard.wKey.isPressed) input.y += 1f;
-        if (keyboard.sKey.isPressed) input.y -= 1f;
-        if (keyboard.dKey.isPressed) input.x += 1f;
-        if (keyboard.aKey.isPressed) input.x -= 1f;
-        return Vector2.ClampMagnitude(input, 1f);
-    }
-
     /// <summary>Sprint tylko do przodu lub w bok. Celowanie, strzal, cios i przeladowanie go przerywaja.</summary>
     private bool CanSprint(Vector2 input, bool faceCamera, bool attackHeld)
     {
@@ -348,7 +370,7 @@ public class DirectPlayerController : MonoBehaviour
         Quaternion cameraYaw = Quaternion.Euler(0f, ViewYaw, 0f);
         Vector3 direction = cameraYaw * new Vector3(input.x, 0f, input.y);
 
-        float speed = faceCamera ? aimMoveSpeed : sprinting ? sprintSpeed : runSpeed;
+        float speed = faceCamera ? aimMoveSpeed : sprinting ? sprintSpeed : walking ? walkSpeed : runSpeed;
         if (meleeAttacking) speed *= 0.4f;
 
         velocity = Vector3.MoveTowards(velocity, direction * speed, acceleration * Time.deltaTime);
@@ -371,29 +393,77 @@ public class DirectPlayerController : MonoBehaviour
         }
     }
 
-    // ===== Wybor broni =====
+    // ===== Budowanie =====
 
-    private void HandleWeaponKeys(Keyboard keyboard)
+    /// <summary>Trzymanie E buduje. Puszczenie, ruch, celowanie albo wyciagniecie broni przerywa, a postep zostaje.</summary>
+    private void UpdateBuilding(bool held, bool interrupted)
     {
-        int index = -1;
-        for (int i = 0; i < 9; i++)
-        {
-            if (keyboard[Key.Digit1 + i].wasPressedThisFrame || keyboard[Key.Numpad1 + i].wasPressedThisFrame)
-                index = i;
-        }
+        if (builder == null) return;
 
-        // otwarta lista akcji (np. skrzynia z bronia) ma pierwszenstwo przed zmiana broni
-        if (index >= 0 && interactor.IsChoosing && interactor.GetCurrentInteractable() != null)
+        if (!held) buildKeyBlocked = false;
+        // bron wyciagnieta w czasie budowania: dalej buduje dopiero po ponownym wcisnieciu E
+        else if (buildSite != null && wanted != Held.None) buildKeyBlocked = true;
+
+        if (!held || interrupted || buildKeyBlocked)
         {
-            character.TryInteractAction(index);
+            StopBuilding();
             return;
         }
 
-        if (index == 0) Toggle(Held.Pistol);
-        else if (index == 1) Toggle(Held.Rifle);
-        else if (index == 2) Toggle(Held.Melee);
+        if (buildSite != null) return;
+        if (!(interactor.GetCurrentInteractable() is ConstructionSite site) || site == null) return;
 
-        if (keyboard.rKey.wasPressedThisFrame && core.IsRangedInHand && !core.IsRangedChanging) core.Reload();
+        buildSite = site;
+        buildApproachStarted = Time.time;
+        wanted = Held.None;
+    }
+
+    private void StopBuilding()
+    {
+        buildSite = null;
+        if (builder != null) builder.StopWork();
+    }
+
+    /// <summary>Podchodzi na odleglosc mlotka, odwraca sie do sciany i dopiero wtedy zaczyna uderzac.</summary>
+    private void MoveToBuildSite()
+    {
+        Vector3 toWall = buildSite.GetWorkPoint(core.transform.position) - core.transform.position;
+        toWall.y = 0f;
+        if (toWall.sqrMagnitude < 0.01f) toWall = core.transform.forward * 0.1f;
+
+        float missing = toWall.magnitude - buildDistance;
+        bool inPlace = builder.IsWorking || Mathf.Abs(missing) < 0.08f || Time.time - buildApproachStarted > BuildApproachTime;
+
+        Vector3 wantedVelocity = inPlace ? Vector3.zero : toWall.normalized * Mathf.Clamp(missing * 6f, -aimMoveSpeed, aimMoveSpeed);
+        velocity = Vector3.MoveTowards(velocity, wantedVelocity, acceleration * Time.deltaTime);
+        core.DirectMove(velocity);
+
+        Quaternion facing = Quaternion.LookRotation(toWall);
+        core.transform.rotation = Quaternion.RotateTowards(core.transform.rotation, facing, turnSpeed * Time.deltaTime);
+
+        bool handsFree = !core.IsRangedInHand && !core.IsMeleeInHand && !core.IsMeleeChanging && !core.IsRangedChanging;
+        if (inPlace && handsFree && Quaternion.Angle(core.transform.rotation, facing) < 10f) builder.StartWork(buildSite);
+    }
+
+    // ===== Wybor broni =====
+
+    private void GameInput_OnInteractActionSlot(object sender, GameInput.OnInteractActionSlotEventArgs e)
+    {
+        pressedSlot = e.index;
+    }
+
+    private void HandleWeaponKeys(InputActions.CharacterActions controls)
+    {
+        // otwarta lista akcji (np. skrzynia z bronia) ma pierwszenstwo przed zmiana broni
+        if (interactor.IsChoosing && interactor.GetCurrentInteractable() != null)
+        {
+            if (pressedSlot >= 0) character.TryInteractAction(pressedSlot);
+        }
+        else if (controls.Pistol.WasPressedThisFrame()) Toggle(Held.Pistol);
+        else if (controls.Rifle.WasPressedThisFrame()) Toggle(Held.Rifle);
+        else if (controls.Melee.WasPressedThisFrame()) Toggle(Held.Melee);
+
+        if (controls.Reload.WasPressedThisFrame() && core.IsRangedInHand && !core.IsRangedChanging) core.Reload();
     }
 
     private void Toggle(Held weapon)

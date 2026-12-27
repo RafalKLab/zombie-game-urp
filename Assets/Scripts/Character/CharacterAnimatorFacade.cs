@@ -28,6 +28,8 @@ public class CharacterAnimatorFacade : MonoBehaviour
     [SerializeField] private string meleeAttackIndex = "MeleeAttackIndex";
     [SerializeField] private string playerRun = "PlayerRun";
     [SerializeField] private string playerRunRifle = "PlayerRunRifle";
+    [SerializeField] private string building = "Building";
+    [SerializeField] private string buildSpeed = "BuildSpeed";
 
     [SerializeField] private float movingSpeedThreshold = 0.05f;
     [SerializeField] private float dampTime = 0.10f;
@@ -74,6 +76,8 @@ public class CharacterAnimatorFacade : MonoBehaviour
     private int meleeAttackIndexHash;
     private int playerRunHash;
     private int playerRunRifleHash;
+    private int buildingHash;
+    private int buildSpeedHash;
 
     private Dictionary<WeaponType, WeaponAimConfig> aimConfigMap;
 
@@ -141,6 +145,8 @@ public class CharacterAnimatorFacade : MonoBehaviour
 
         playerRunHash = Animator.StringToHash(playerRun);
         playerRunRifleHash = Animator.StringToHash(playerRunRifle);
+        buildingHash = Animator.StringToHash(building);
+        buildSpeedHash = Animator.StringToHash(buildSpeed);
 
         rifleCarryLayer = animator.GetLayerIndex(rifleCarryLayerName);
 
@@ -389,7 +395,7 @@ public class CharacterAnimatorFacade : MonoBehaviour
         }
     }
 
-    /// <summary>Bieg i sprint gracza (o tym, ktory z nich, decyduje parametr Speed). AI go nie wlacza, wiec jej animacje zostaja bez zmian.</summary>
+    /// <summary>Chod, bieg i sprint gracza (o tym, ktory z nich, decyduje parametr Speed). AI go nie wlacza, wiec jej animacje zostaja bez zmian.</summary>
     public void SetPlayerRun(bool running, bool withRifle, bool sprinting)
     {
         if (!animator) return;
@@ -400,6 +406,15 @@ public class CharacterAnimatorFacade : MonoBehaviour
         animator.SetBool(playerRunHash, running);
         // po biegu zostaje ostatnia poza, zeby nie mignela inna w czasie przejscia
         if (running) animator.SetFloat(playerRunRifleHash, withRifle ? 1f : 0f, 0.1f, Time.deltaTime);
+    }
+
+    /// <summary>Praca mlotkiem w petli. Predkosc: ile uderzen na sekunde.</summary>
+    public void SetBuilding(bool enabled, float hitsPerSecond)
+    {
+        if (!animator) return;
+
+        animator.SetFloat(buildSpeedHash, hitsPerSecond);
+        animator.SetBool(buildingHash, enabled);
     }
 
     public void PlayMeleeEquip()

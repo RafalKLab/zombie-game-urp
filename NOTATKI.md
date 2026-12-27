@@ -17,6 +17,7 @@ Dotychczas postać chodziła po NavMeshu tam, gdzie kliknęło się myszką. W n
 | W A S D | chodzenie |
 | Myszka | obracanie |
 | Shift | sprint |
+| B | widok bazy z góry (Command center), działa z każdego miejsca. Zamyka B, Esc, E albo F |
 | C | przysiad |
 | Spacja | skok |
 
@@ -109,7 +110,24 @@ Potem stop i granie. Jeśli wciąga, dokładamy resztę. Nowe pomysły trafiają
 - Centrum dowodzenia: stolik z mapą w salonie. E pokazuje bazę z góry i zasoby, E, F albo Esc wraca. Poza stolikiem widoku z góry nie ma. Skrypt: `InteractableActionOpenCommandCenter`.
 - Skrzynia obok stolika: E oddaje z plecaka wszystkie surowce do bazy (`InteractableActionDepositResources`). Deski i złom idą do Materials, konserwa to 5 Food. Baza startuje od zera.
 - W sterowaniu WASD interakcja jest pod E, a F nadal działa.
-- Płot: 4 strony na systemie slotów (`BaseSlotPoint`, obiekt `Fence slots`). W widoku z góry klikasz stronę, potem Repair. Koszt i czas: `ScriptableObjects/BaseBuildings/Fence...`, pola Repair Cost i Repair Time (15 Materials, 20 s). Cancel oddaje koszt. Płot pojawia się dopiero po wciśnięciu Play.
+- Płot: 4 strony na systemie slotów (`BaseSlotPoint`, obiekt `Fence slots`). W widoku z góry klikasz stronę, potem Repair. Koszt i punkty budowy: `ScriptableObjects/BaseBuildings/Fence...`, pola Repair Cost (8 Wood + 8 Scrap) i Build Points (1000). Cancel oddaje koszt za niezbudowaną część. Płot pojawia się dopiero po wciśnięciu Play.
+- Płot po odbudowie jest ze złomu (`SB_ScrapFence...`, `Fence..._Scrap`). Stary drewniany (`SB_FenceNew`, `Fence..._New`) zostaje w projekcie, można go wpiąć w `ScriptableObjects/BaseBuildings`.
+- Zasoby bazy: `ResourceMaterials` to teraz drewno (Wood), złom ma osobny `ResourceScrap`.
+- DO TESTÓW: baza startuje z zapasem (Wood 200, Scrap 200 itd.). Przed prawdziwą grą wyzerować w scenie: obiekt z `Resource Manager`, pole Init Resource Data.
+- Budowa na punkty: po Repair staje rusztowanie, a gracz podchodzi i trzyma E. Uderzenie co 2 s, poziom Building 1 = 10 punktów, każdy następny +2. Build Points = 0 w budynku oznacza po staremu, na czas.
+- Ustawienia budowania na prefabie postaci: `CharacterBuilder` (tempo, punkty, młotek, iskry, dźwięk) i `CharacterSkills` (poziomy). Skrypty: `Assets/Scripts/Building`. Pasek: `Prefab/UI/BuildProgressUI`.
+- Animacja młotka i model: paczka Human Crafting Animations FREE (Kevin Iglesias, Asset Store), użyte pliki w `Assets/Animations/Crafting`. Dźwięk `build_hammer.wav` zrobiony w skrypcie.
+- Ludzie w osadzie: `CommunityManager`, pole Other Starting Characters (teraz Dina Fritz i SWAT Operator, bez broni). Chodzą w promieniu Base Radius (13) z `BaseManager`.
+- Dzień i noc: obiekt `DayNightManager` w StartingBase. Day Minutes i Night Minutes to długość w prawdziwych minutach (teraz 5 i 5), Start Hour to godzina startu (8). Dzień 6:00-18:00, noc 18:00-6:00.
+- Jasność nocy: Night Brightness w `DayNightManager` (1 = teraz, 2 = jaśniej, 0.5 = ciemniej). Jak daleko widać: Night Preset, Fog End (45 m). Blade kolory i ciemne rogi: `Assets/Settings/NightProfile`. W menu i widoku bazy noc jest jaśniejsza.
+- Świece: prefaby `SB_Candle` i `SB_CandleGroup` w `Prefab/StartingBase`. Skrypt `NightLight` sam zapala je około 18:30 i gasi rano. Nie stawiać na meblach do rozbicia, bo zawisną w powietrzu.
+- Numer dnia (`CurrentDay`, od 1) rośnie o północy, wtedy leci zdarzenie `OnDayChanged`. Pod nie podepniemy później zasoby. Dzień i godzinę w menu pokazuje `DayClockUI`.
+- Klawisze sterowania postacią są w `Assets/Settings/Input/InputActions`, mapa Character. Kod czyta je przez `GameInput.Instance.Character`, bez klawiszy wpisanych w skryptach. Po zmianie klawisza kliknij Save Asset.
+- Ctrl przełącza lekki bieg (domyślny) i chód: `DirectPlayerController`, pola Run Speed i Walk Speed. Shift dalej sprintuje.
+- C albo Tab otwiera menu postaci (w StartingBase też). Zostawiona postać przechodzi pod AI.
+- Wolni ludzie sami idą budować: `BuildCrew` na obiekcie z `BaseManager` (najwyżej 3 na budowę), praca w `CharacterAiStateBuildHelper`. Gdy przyjdzie kucanie, C jest już zajęte przez menu.
+- Rusztowanie blokuje przejście od razu po Repair, brama zostaje otwarta.
+- Budowa, dalej: etap 3 czas w Command center.
 - Brama jest na razie zawsze otwarta.
 - Powiadomienia o przedmiotach: `ItemNotificationsUI` w Canvas, wyglad w prefabie `Prefab/UI/ItemNotificationEntry`. Nowe miejsce, ktore daje przedmiot, wola `ItemNotifications.Notify`.
 - Rozbijanie: mebel rozpada sie na swoje deski (`BreakIntoPieces`). Model musi miec w imporcie wlaczone Read/Write, inaczej poleca tylko drzazgi. Wstrzasy, drzazgi i start dzwieku ustawia sie w `InteractableActionDemolish`.

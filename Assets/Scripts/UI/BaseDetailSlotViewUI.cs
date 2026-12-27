@@ -53,7 +53,8 @@ public class BaseDetailSlotViewUI : MonoBehaviour
         foreach (ResourceCost cost in building.repairCost)
         {
             int owned = baseManager.GetResourceManager().GetResourceAmount(cost.resourceType);
-            label += $"{cost.resourceType.displayName}: {owned} / {cost.amount}\n";
+            if (label.Length > 0) label += "   ";
+            label += $"{cost.resourceType.displayName}: {owned}/{cost.amount}";
         }
 
         return label;
@@ -62,6 +63,7 @@ public class BaseDetailSlotViewUI : MonoBehaviour
     public static string GetStateLabel(BaseSlotData data)
     {
         if (data.SlotState != BaseSlotState.UnderConstruction) return data.SlotState.ToString();
+        if (data.UsesBuildPoints) return $"Under construction {data.BuildPoints} / {data.RequiredPoints}";
 
         int seconds = Mathf.CeilToInt(data.BuildRemainingTime);
         return $"Under construction {seconds / 60}:{seconds % 60:00}";

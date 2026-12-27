@@ -942,6 +942,8 @@ GameObject:
   - component: {fileID: 1641993008367948596}
   - component: {fileID: 1567649334335820836}
   - component: {fileID: 6006180074978553432}
+  - component: {fileID: 6252716380759326638}
+  - component: {fileID: 7648923656131843978}
   m_Layer: 0
   m_Name: CharacterWomenSoldier
   m_TagString: Untagged
@@ -1096,10 +1098,22 @@ MonoBehaviour:
   meleeDisarm: MeleeDisarm
   meleeAttack: MeleeAttack
   meleeAttackIndex: MeleeAttackIndex
+  playerRun: PlayerRun
+  playerRunRifle: PlayerRunRifle
+  building: Building
+  buildSpeed: BuildSpeed
   movingSpeedThreshold: 0.05
   dampTime: 0.1
   aimLerpSpeed: 8
   animatorAimLayer: 1
+  rifleCarryLayerName: RifleCarry
+  rifleCarryWeight: 0.85
+  aimFollowSpeed: 14
+  maxAimUp: 45
+  maxAimDown: 45
+  aimPitchGain: 1.4
+  headLookSmoothTime: 0.25
+  neckShare: 0.4
   rifleIdleRig: {fileID: 8156419537977354387}
   weaponAimConfigs:
   - weaponType: 0
@@ -1303,6 +1317,43 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::InteractableActionInviteToCommunity
   priority: 1
   promt: Invite to community
+--- !u!114 &6252716380759326638
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2677238270325724499}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d4e3bcc38a47ff4b99e6fbe45c1b0b6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterSkills
+  maxLevel: 10
+  experiencePerLevel: 25
+  skills: []
+--- !u!114 &7648923656131843978
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2677238270325724499}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbcff706392e91f4e819851a04f959b9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterBuilder
+  hitInterval: 2
+  pointsAtFirstLevel: 10
+  pointsPerNextLevel: 2
+  hitMoment: 0.4
+  hammerPrefab: {fileID: 5040588670536728127, guid: 6478ae0881408bc4aaba9e15ebd979ed, type: 3}
+  hammerPosition: {x: -0.010966743, y: 0.08625989, z: 0.03482397}
+  hammerRotation: {x: 359.90433, y: 359.83185, z: 85.8569}
+  sparksPrefab: {fileID: 8121814709422045690, guid: 2fda9823e59f00640bd4e0d1b51bb6e4, type: 3}
+  hitSound: {fileID: 8300000, guid: 6b9abef69bd7cae4f92dd574093f3025, type: 3}
+  hitVolume: 0.6
 --- !u!1 &2708121904272645449
 GameObject:
   m_ObjectHideFlags: 0

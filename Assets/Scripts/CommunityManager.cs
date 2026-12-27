@@ -5,6 +5,9 @@ using UnityEngine;
 public class CommunityManager : MonoBehaviour
 {
     [SerializeField] private CharacterSO startingCharacterSO;
+    [Tooltip("Pozostali ludzie na start. Pierwsza postac przejmuje gracz, ci chodza sami.")]
+    [SerializeField] private List<CharacterSO> otherStartingCharacters = new();
+    [SerializeField] private float otherCharactersSpawnRadius = 5f;
 
     public event EventHandler<OnPlayableCharacterSpawnedEventArgs> OnPlayableCharacterSpawned;
     public class OnPlayableCharacterSpawnedEventArgs : EventArgs
@@ -38,6 +41,11 @@ public class CommunityManager : MonoBehaviour
         {
             SpawnCharacter(startingCharacterSO);
         }
+
+        foreach (CharacterSO characterSO in otherStartingCharacters)
+        {
+            if (characterSO != null) SpawnCharacter(characterSO, GetSpawnPointNearby());
+        }
     }
 
     private void CharacterDeathManager_OnCharacterKilled(object sender, CharacterDeathManager.CharacterKilledEventArgs e)
@@ -58,10 +66,18 @@ public class CommunityManager : MonoBehaviour
         return spawnedPlayableCharacterDictionary;
     }
 
-    public void SpawnCharacter(CharacterSO characterSO)
+    private Vector3 GetSpawnPointNearby()
     {
-        Vector3 spawnPosition = transform.position;
+        return NavMeshPointPicker.TryGetRandomPointWithMinRadius(
+            transform.position, otherCharactersSpawnRadius, 0.4f, 2f, 12, UnityEngine.AI.NavMesh.AllAreas, out Vector3 point)
+            ? point
+            : transform.position;
+    }
 
+    public void SpawnCharacter(CharacterSO characterSO) => SpawnCharacter(characterSO, transform.position);
+
+    public void SpawnCharacter(CharacterSO characterSO, Vector3 spawnPosition)
+    {
         Transform characterTransform = Instantiate(characterSO.prefab, spawnPosition, Quaternion.identity);
         CharacterCore characterCore = characterTransform.GetComponent<CharacterCore>();
         if (characterCore == null)

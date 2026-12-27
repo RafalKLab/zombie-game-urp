@@ -1,9 +1,8 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 /// <summary>
 /// Stolik dowodzenia: pokazuje baze z gory i jej zasoby.
-/// Zamyka sie klawiszem E, F albo Esc, postac przez caly czas stoi przy stoliku.
+/// Zamyka sie klawiszem z akcji CloseBaseView (E, F, Esc), takze wtedy, gdy widok otworzono klawiszem B z dala od stolika.
 /// </summary>
 public class InteractableActionOpenCommandCenter : MonoBehaviour, IInteractableAction
 {
@@ -12,7 +11,6 @@ public class InteractableActionOpenCommandCenter : MonoBehaviour, IInteractableA
     [SerializeField] private MainOverviewUI mainOverviewUI;
 
     private int openedFrame = -1;
-    private bool openedHere;
 
     public int Priority => priority;
     public bool IsDepleted => false;
@@ -27,7 +25,6 @@ public class InteractableActionOpenCommandCenter : MonoBehaviour, IInteractableA
         if (!CanExecute(interactor)) return false;
 
         mainOverviewUI.ShowBaseView();
-        openedHere = true;
         openedFrame = Time.frameCount;
         return true;
     }
@@ -39,23 +36,11 @@ public class InteractableActionOpenCommandCenter : MonoBehaviour, IInteractableA
 
     private void Update()
     {
-        if (!openedHere) return;
-
-        if (!mainOverviewUI.IsBaseViewOpen)
-        {
-            openedHere = false;
-            return;
-        }
+        if (mainOverviewUI == null || !mainOverviewUI.IsBaseViewOpen) return;
 
         // to samo wcisniecie, ktore otworzylo widok, nie moze go od razu zamknac
-        Keyboard keyboard = Keyboard.current;
-        if (keyboard == null || Time.frameCount == openedFrame) return;
+        if (Time.frameCount == openedFrame) return;
 
-        if (keyboard.eKey.wasPressedThisFrame || keyboard.fKey.wasPressedThisFrame
-            || keyboard.escapeKey.wasPressedThisFrame)
-        {
-            openedHere = false;
-            mainOverviewUI.HideAll();
-        }
+        if (GameInput.Instance.CloseBaseViewPressed) mainOverviewUI.HideAll();
     }
 }

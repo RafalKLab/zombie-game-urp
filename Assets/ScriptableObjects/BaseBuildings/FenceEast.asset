@@ -18,12 +18,15 @@ MonoBehaviour:
   buildingType: 6
   displayName: East fence
   ruinedPrefab: {fileID: 8849886648145643861, guid: 5097a724b3eecb54ca603a9e13fe67b7, type: 3}
-  finishedBuildingPrefab: {fileID: 4768165261790385903, guid: 2cfb9584320145d4cb0b1be019b8c4f9, type: 3}
+  finishedBuildingPrefab: {fileID: 5923729032561548273, guid: 59493c084e6aa1b4d831bcd177de8fad, type: 3}
   icon: {fileID: 21300000, guid: 7f619ef7678ffcb458c8d6fff9c1ddae, type: 3}
   buildTime: 20
-  buildConstructionPrefab: {fileID: 236084772781392656, guid: c1aca0f69fe250b46971fbb4e96af74d, type: 3}
+  buildConstructionPrefab: {fileID: 580379107165441719, guid: 701bc04d02f4431499fd0d7e1e5b70dd, type: 3}
+  buildPoints: 1000
   repairTime: 20
   repairCost:
   - resourceType: {fileID: 11400000, guid: ed7cd3f6d441a734789cf47c23db611e, type: 2}
-    amount: 15
-  repairConstructionPrefab: {fileID: 236084772781392656, guid: c1aca0f69fe250b46971fbb4e96af74d, type: 3}
+    amount: 8
+  - resourceType: {fileID: 11400000, guid: 82a802fe11c556c449c92464aab61ae1, type: 2}
+    amount: 8
+  repairConstructionPrefab: {fileID: 580379107165441719, guid: 701bc04d02f4431499fd0d7e1e5b70dd, type: 3}

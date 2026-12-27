@@ -1,7 +1,17 @@
+using System;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 public class DayNightManager : MonoBehaviour
 {
+    public static DayNightManager Instance { get; private set; }
+
+    /// <summary>O polnocy, z numerem nowego dnia.</summary>
+    public event Action<int> OnDayChanged;
+
+    private const float SunriseHour = 6f;
+    private const float MidnightTime = 0.75f; // timeOfDay o 24:00
+
     [Header("Presets")]
     [SerializeField] private LightingPreset dawnPreset;
     [SerializeField] private LightingPreset dayPreset;
@@ -10,25 +20,64 @@ public class DayNightManager : MonoBehaviour
 
     [Header("Sun")]
     [SerializeField] private Light sunLight;
-    [SerializeField] private float dayDurationInSeconds = 120f;
+    [Tooltip("Ile prawdziwych minut trwa dzien (6:00-18:00).")]
+    [SerializeField, Min(0.1f)] private float dayMinutes = 5f;
+    [Tooltip("Ile prawdziwych minut trwa noc (18:00-6:00).")]
+    [SerializeField, Min(0.1f)] private float nightMinutes = 5f;
     [SerializeField] private float sunYawY = 45f;
+
+    [Tooltip("O ktorej godzinie zaczyna sie gra.")]
+    [SerializeField, Range(0f, 24f)] private float startHour = SunriseHour;
 
     [Header("Moon")]
     [SerializeField] private Light moonLight;
+
+    [Header("Sky and fog")]
+    [Tooltip("Czy pora dnia zmienia tez niebo, mgle i odbicia. W starych scenach wylaczone.")]
+    [SerializeField] private bool controlSky = false;
+    [SerializeField] private float nightSkyExposure = 0.12f;
+    [Tooltip("Jasnosc nocy: ksiezyc i cienie. 1 = normalnie, mniej = ciemniej.")]
+    [SerializeField, Range(0f, 4f)] private float nightBrightness = 1f;
+    [Tooltip("Efekty kamery tylko na noc, np. blade kolory.")]
+    [SerializeField] private Volume nightVolume;
+    [Tooltip("Swiatlo otoczenia noca w menu i w widoku bazy, zeby dalo sie cos zobaczyc.")]
+    [SerializeField] private Color menuNightAmbient = new Color(0.17f, 0.21f, 0.34f);
 
     [Header("Debug")]
     [SerializeField] private bool freezeCycle = false;
     [SerializeField] private bool useDebugSunAngle = false;
     [SerializeField, Range(0f, 360f)] private float debugSunAngle = 0f;
 
-    private float timeOfDay; // 0..1
+    private static readonly int ExposureId = Shader.PropertyToID("_Exposure");
+    // noca niebo rysuje sie wedlug ksiezyca; w tych katach slonce jest juz gleboko pod ziemia
+    private const float MoonSkyStart = 200f;
+    private const float MoonSkyEnd = 345f;
+    private const float SkyFade = 15f;
+
+    private Material sky;
+    private float daySkyExposure;
+    private float timeOfDay; // 0..1, od wschodu slonca
+
+    /// <summary>Ktory to dzien gry, od 1. Rosnie o polnocy.</summary>
+    public int CurrentDay { get; private set; } = 1;
+    /// <summary>Godzina 0-24.</summary>
+    public float Hour => Mathf.Repeat(timeOfDay * 24f + SunriseHour, 24f);
+    public bool IsNight => timeOfDay >= 0.5f;
 
     private void Awake()
     {
-        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+        Instance = this;
+        timeOfDay = Mathf.Repeat((startHour - SunriseHour) / 24f, 1f);
 
-        if (dayDurationInSeconds <= 0f)
-            dayDurationInSeconds = 120f;
+        if (controlSky && RenderSettings.skybox != null)
+        {
+            // kopia, zeby gra nie zmieniala materialu w projekcie
+            sky = new Material(RenderSettings.skybox);
+            daySkyExposure = sky.GetFloat(ExposureId);
+            RenderSettings.skybox = sky;
+        }
+
+        RenderSettings.ambientMode = AmbientMode.Flat;
 
         if (moonLight != null && nightPreset != null)
         {
@@ -47,14 +96,41 @@ public class DayNightManager : MonoBehaviour
         }
         else if (!freezeCycle)
         {
-            timeOfDay = Mathf.Repeat(
-                timeOfDay + (Time.deltaTime / dayDurationInSeconds),
-                1f
-            );
+            float halfMinutes = IsNight ? nightMinutes : dayMinutes;
+            AdvanceTime(0.5f * Time.deltaTime / (halfMinutes * 60f));
         }
 
         UpdateSunRotation();
         ApplyPreset();
+        if (sky != null) UpdateSky();
+        if (nightVolume != null) nightVolume.weight = IsMenuOpen() ? 0f : GetNightAmount();
+    }
+
+    private void OnDestroy()
+    {
+        if (sky != null) Destroy(sky);
+    }
+
+    private void UpdateSky()
+    {
+        float angle = GetSunAngle();
+        bool moonSky = moonLight != null && angle > MoonSkyStart && angle < MoonSkyEnd;
+
+        RenderSettings.sun = moonSky ? moonLight : sunLight;
+
+        float fade = Mathf.Clamp01(Mathf.Min(angle - MoonSkyStart, MoonSkyEnd - angle) / SkyFade);
+        sky.SetFloat(ExposureId, moonSky ? nightSkyExposure * fade : daySkyExposure);
+    }
+
+    private void AdvanceTime(float delta)
+    {
+        float before = timeOfDay;
+        timeOfDay = Mathf.Repeat(before + delta, 1f);
+
+        if (before >= MidnightTime || before + delta < MidnightTime) return;
+
+        CurrentDay++;
+        OnDayChanged?.Invoke(CurrentDay);
     }
 
     private void UpdateSunRotation()
@@ -79,12 +155,14 @@ public class DayNightManager : MonoBehaviour
         }
         else if (sunAngle < 225f) // Dusk
         {
-            float t = Mathf.InverseLerp(180f, 225f, sunAngle);
+            // ziemia ciemnieje razem z niebem
+            float t = Mathf.InverseLerp(180f, controlSky ? MoonSkyStart : 225f, sunAngle);
             ApplyLerp(duskPreset, nightPreset, t);
         }
         else // Night
         {
-            float t = Mathf.InverseLerp(225f, 360f, sunAngle);
+            // ciemno jest do samego switu
+            float t = Mathf.InverseLerp(controlSky ? MoonSkyEnd : 225f, 360f, sunAngle);
             ApplyLerp(nightPreset, dawnPreset, t);
         }
     }
@@ -104,19 +182,49 @@ public class DayNightManager : MonoBehaviour
 
         sunLight.intensity = baseIntensity * sunHeightFactor;
 
-        RenderSettings.ambientLight = Color.Lerp(a.ambientColor, b.ambientColor, t);
+        RenderSettings.ambientLight = Color.Lerp(a.ambientColor, b.ambientColor, t)
+            * Mathf.Lerp(1f, nightBrightness, GetNightAmount());
 
         RenderSettings.ambientIntensity = Mathf.Lerp(a.ambientIntensity, b.ambientIntensity, t);
+
+        if (controlSky)
+        {
+            RenderSettings.fogColor = Color.Lerp(a.fogColor, b.fogColor, t);
+            RenderSettings.reflectionIntensity = Mathf.Lerp(a.reflectionIntensity, b.reflectionIntensity, t);
+            RenderSettings.fogStartDistance = Mathf.Lerp(a.fogStart, b.fogStart, t);
+            RenderSettings.fogEndDistance = Mathf.Lerp(a.fogEnd, b.fogEnd, t);
+
+            if (IsMenuOpen()) BrightenForMenu();
+        }
 
         // MOON (fixed)
         if (moonLight != null && nightPreset != null)
         {
             float nightFactor = 1f - sunHeightFactor;
-            moonLight.intensity = nightPreset.sunIntensity * nightFactor;
+            moonLight.intensity = nightPreset.sunIntensity * nightFactor * nightBrightness;
         }
     }
 
-    [System.Serializable]
+    /// <summary>0 w dzien, 1 w srodku nocy.</summary>
+    private float GetNightAmount()
+    {
+        float angle = GetSunAngle();
+        return Mathf.InverseLerp(180f, MoonSkyStart, angle) * Mathf.InverseLerp(360f, MoonSkyEnd, angle);
+    }
+
+    private static bool IsMenuOpen()
+    {
+        return UiEventsManager.Instance != null && !UiEventsManager.Instance.IsGameplayUi();
+    }
+
+    private void BrightenForMenu()
+    {
+        RenderSettings.fogStartDistance = dayPreset.fogStart;
+        RenderSettings.fogEndDistance = dayPreset.fogEnd;
+        RenderSettings.ambientLight = Color.Lerp(RenderSettings.ambientLight, menuNightAmbient, GetNightAmount());
+    }
+
+    [Serializable]
     private class LightingPreset
     {
         public float sunIntensity = 1f;
@@ -125,6 +233,12 @@ public class DayNightManager : MonoBehaviour
         public Color ambientColor = new Color(0.2f, 0.2f, 0.2f, 1f);
 
         public float ambientIntensity = 1f;
+
+        public Color fogColor = Color.gray;
+        [Range(0f, 1f)] public float reflectionIntensity = 1f;
+        [Tooltip("Od ilu metrow swiat zaczyna znikac we mgle i gdzie znika calkiem.")]
+        public float fogStart = 45f;
+        public float fogEnd = 210f;
     }
 
     private float GetSunAngle()

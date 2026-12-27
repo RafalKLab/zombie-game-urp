@@ -29,11 +29,11 @@ public class BaseSlotService
         return true;
     }
 
-    public bool TryStartRepair(BaseSlotData baseSlotData, float repairTime)
+    public bool TryStartRepair(BaseSlotData baseSlotData, float repairTime, int requiredPoints = 0)
     {
         if (!CanRepairSlot(baseSlotData)) return false;
 
-        baseSlotData.StartConstruction(repairTime);
+        baseSlotData.StartConstruction(repairTime, requiredPoints);
         return true;
     }
 

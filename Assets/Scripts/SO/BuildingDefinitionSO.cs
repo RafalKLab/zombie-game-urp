@@ -24,6 +24,8 @@ public class BuildingDefinitionSO : ScriptableObject
     public GameObject buildConstructionPrefab;
 
     [Header("Repair")]
+    [Tooltip("Ile punktow pracy trzeba, zeby skonczyc. 0 = po staremu, samo z czasem (Repair Time).")]
+    [Min(0)] public int buildPoints = 0;
     public float repairTime = 3f;
     [Tooltip("Zasoby bazy pobierane przy rozpoczeciu naprawy. Pusta lista = za darmo.")]
     public List<ResourceCost> repairCost = new();

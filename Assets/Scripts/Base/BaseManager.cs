@@ -98,23 +98,37 @@ public class BaseManager : MonoBehaviour
         if (!CanAffordRepair(slotRef)) return false;
 
         BuildingDefinitionSO building = slotRef.Point.GetAttachBuildingDefinition();
-        if (!baseSlotService.TryStartRepair(slotRef.Data, building.repairTime)) return false;
+        if (!baseSlotService.TryStartRepair(slotRef.Data, building.repairTime, building.buildPoints)) return false;
 
         resourceManager.TrySpend(building.repairCost);
         slotRef.Point.SyncVisual(slotRef.Data);
+        if (slotRef.Data.UsesBuildPoints) ConstructionSite.Create(this, slotRef);
         return true;
     }
 
-    /// <summary>Przerywa prace i oddaje caly koszt.</summary>
+    /// <summary>Przerywa prace i oddaje koszt. Przy budowie na punkty tylko za czesc, ktorej jeszcze nie zbudowano.</summary>
     public bool TryCancelConstruction(BaseSlotRef slotRef)
     {
+        float left = slotRef.Data.UsesBuildPoints
+            ? 1f - (float)slotRef.Data.BuildPoints / slotRef.Data.RequiredPoints
+            : 1f;
         if (!baseSlotService.TryCancelConstruction(slotRef.Data)) return false;
 
         BuildingDefinitionSO building = slotRef.Point.GetAttachBuildingDefinition();
         if (building != null && slotRef.Data.SlotState == BaseSlotState.Ruined)
-            resourceManager.Refund(building.repairCost);
+            resourceManager.Refund(building.repairCost, left);
 
         slotRef.Point.SyncVisual(slotRef.Data);
+        return true;
+    }
+
+    /// <summary>Dodaje punkty z uderzenia. Zwraca true, gdy budowa jest gotowa.</summary>
+    public bool AddBuildPoints(BaseSlotRef slotRef, int points)
+    {
+        slotRef.Data.AddBuildPoints(points);
+        if (!slotRef.Data.IsConstructionFinished()) return false;
+
+        FinalizeSlotConstruction(slotRef.Data);
         return true;
     }
 
@@ -147,6 +161,7 @@ public class BaseManager : MonoBehaviour
         foreach (BaseSlotData baseSlotData in baseSlotDataList)
         {
             if (baseSlotData.SlotState != BaseSlotState.UnderConstruction) continue;
+            if (baseSlotData.UsesBuildPoints) continue;
 
             baseSlotData.TickConstruction(deltaTime);
 

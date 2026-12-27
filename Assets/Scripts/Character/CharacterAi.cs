@@ -18,6 +18,9 @@ public class CharacterAi : MonoBehaviour, ICharacterController
     [Header("Defend Helper")]
     [SerializeField] private CharacterAiStateDefendHelper characterAiStateDefendHelper;
 
+    [Header("Build Helper")]
+    [SerializeField] private CharacterAiStateBuildHelper characterAiStateBuildHelper = new();
+
     [Header("Base")]
     [SerializeField] private BaseManager baseManager;
 
@@ -35,12 +38,14 @@ public class CharacterAi : MonoBehaviour, ICharacterController
     private MainState lastMainStateBeforeSuspend;
 
     private Vector3 defendPointPosition;
+    private ConstructionSite buildSite;
 
     private enum MainState
     {
         Idle,
         Defend,
         Dead,
+        Build,
     }
 
     private void Awake()
@@ -76,6 +81,9 @@ public class CharacterAi : MonoBehaviour, ICharacterController
         }
 
         SetMainState(MainState.Idle);
+
+        // gracz mogl przejac te postac, zanim AI zaczelo sluchac zmian (tak jest na starcie sceny)
+        if (characterCore.IsDirectControl) SuspendAiControl();
     }
 
     private void Update()
@@ -96,6 +104,10 @@ public class CharacterAi : MonoBehaviour, ICharacterController
             case MainState.Defend:
                 if (characterAiStateDefendHelper != null)
                     characterAiStateDefendHelper.Tick(characterCore, entityAiTarget, transform, ref hostileAiTarget, ref hostileTargetHealth);
+                break;
+
+            case MainState.Build:
+                if (!characterAiStateBuildHelper.Tick(characterCore, transform)) SetMainState(MainState.Idle);
                 break;
 
             case MainState.Dead:
@@ -126,6 +138,15 @@ public class CharacterAi : MonoBehaviour, ICharacterController
 
         defendPointPosition = point;
         SetMainState(MainState.Defend);
+    }
+
+    /// <summary>Idzie budowac i sam wraca do odpoczynku, gdy praca sie skonczy. Przyjmuje tylko wolna postac.</summary>
+    public void CommandBuild(ConstructionSite site)
+    {
+        if (isDead || isAiSuspended || !IsIdle || site == null) return;
+
+        buildSite = site;
+        SetMainState(MainState.Build);
     }
 
     // ===== Active character suspend/resume =====
@@ -182,6 +203,9 @@ public class CharacterAi : MonoBehaviour, ICharacterController
     private void SuspendAiControl()
     {
         if (isAiSuspended) return;
+
+        // przejety budowniczy zwalnia miejsce, a po oddaniu sterowania sam znajdzie sobie prace
+        if (mainState == MainState.Build) SetMainState(MainState.Idle);
 
         lastMainStateBeforeSuspend = mainState;
         isAiSuspended = true;
@@ -333,6 +357,12 @@ public class CharacterAi : MonoBehaviour, ICharacterController
                     characterAiStateDefendHelper.EnterDefendPoint(characterCore, transform, defendPointPosition);
                 break;
 
+            case MainState.Build:
+                characterCore.HolsterWeapon();
+                // bez miejsca przy budowie Tick od razu odda postac do odpoczynku
+                if (!characterAiStateBuildHelper.TryEnter(characterCore, buildSite)) characterAiStateBuildHelper.Exit();
+                break;
+
             case MainState.Dead:
                 break;
         }
@@ -340,7 +370,7 @@ public class CharacterAi : MonoBehaviour, ICharacterController
 
     private void ExitMainState(MainState exitedMainState)
     {
-        // No special exits needed right now
+        if (exitedMainState == MainState.Build) characterAiStateBuildHelper.Exit();
     }
 
     private void CharacterCore_OnKilled(object sender, EventArgs e)
@@ -360,6 +390,8 @@ public class CharacterAi : MonoBehaviour, ICharacterController
         // Optional: clear defend order
         if (characterAiStateDefendHelper != null)
             characterAiStateDefendHelper.ClearOrder();
+
+        characterAiStateBuildHelper.Exit();
 
         mainState = MainState.Dead;
         enabled = false;

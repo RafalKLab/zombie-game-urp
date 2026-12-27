@@ -30,6 +30,18 @@ public class InteractionUIManager : MonoBehaviour
         Unsubscribe();
     }
 
+    // dluga budowla (np. plot): podpowiedz przesuwa sie razem z graczem
+    private void LateUpdate()
+    {
+        if (activeInteractor == null) return;
+        if (!(activeInteractor.GetCurrentInteractable() is ConstructionSite site) || site == null) return;
+
+        interactionIndicator.position = site.GetUIAnchor().position;
+        // w czasie pracy napis zaslanialby mlotek
+        bool working = activeInteractor.TryGetComponent(out CharacterBuilder builder) && builder.IsWorking;
+        interactionIndicator.gameObject.SetActive(!working);
+    }
+
     private void OnActiveCharacterChanged(object sender, ActiveCharacterManager.OnActiveCharacterChangedEventArgs e)
     {
         Unsubscribe();

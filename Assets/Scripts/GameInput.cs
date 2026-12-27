@@ -30,6 +30,11 @@ public class GameInput : MonoBehaviour
 
     private InputActions inputActions;
 
+    /// <summary>Sterowanie postacia z trzeciej osoby (mapa Character w InputActions).</summary>
+    public InputActions.CharacterActions Character => inputActions.Character;
+
+    public bool CloseBaseViewPressed => inputActions.OverviewUI.CloseBaseView.WasPressedThisFrame();
+
     private void Awake()
     {
         Instance = this;
@@ -37,6 +42,7 @@ public class GameInput : MonoBehaviour
         inputActions = new InputActions();
         inputActions.Player.Enable();
         inputActions.OverviewUI.Enable();
+        inputActions.Character.Enable();
 
         inputActions.Player.RightClick.performed += RightClick_performed;
         inputActions.Player.LeftClick.performed += LeftClick_performed;

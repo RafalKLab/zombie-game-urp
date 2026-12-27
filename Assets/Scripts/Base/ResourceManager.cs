@@ -259,11 +259,11 @@ public class ResourceManager : MonoBehaviour
         return true;
     }
 
-    public void Refund(List<ResourceCost> costs)
+    public void Refund(List<ResourceCost> costs, float part = 1f)
     {
         if (costs == null) return;
 
-        foreach (ResourceCost cost in costs) AddResourceAmount(cost.resourceType, cost.amount);
+        foreach (ResourceCost cost in costs) AddResourceAmount(cost.resourceType, Mathf.RoundToInt(cost.amount * part));
     }
 
     public Dictionary<ResourceTypeSO, int> GetResourceAmounts()
