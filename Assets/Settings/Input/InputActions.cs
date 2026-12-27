@@ -673,7 +673,7 @@ public partial class @InputActions: IInputActionCollection2, IDisposable
                 {
                     ""name"": """",
                     ""id"": ""5b1f0c7e-2d64-4c0a-9a53-7e1c8f3ab642"",
-                    ""path"": ""<Keyboard>/c"",
+                    ""path"": ""<Keyboard>/n"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": """",

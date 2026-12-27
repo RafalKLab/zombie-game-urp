@@ -13,6 +13,18 @@ public class MeleeWeaponTypeSO : ScriptableObject
     [Min(0f)] public float hitCooldown = 1f;
     public LayerMask targetableMask;
 
+    [Header("Player attacks")]
+    [Tooltip("Seria pod lewym przyciskiem. Puste = gracz bije po staremu (Damage, Range, Hit Cooldown).")]
+    public MeleeAttack[] combo;
+    [Tooltip("Cios po przytrzymaniu lewego przycisku.")]
+    public MeleeAttack heavyAttack;
+    [Tooltip("Ile sekund trzeba trzymac przycisk, zeby wyszedl mocny cios.")]
+    [Min(0.05f)] public float heavyHoldTime = 0.22f;
+    public MeleeEffectsSO effects;
+    public MeleeBlock block = new MeleeBlock();
+
+    public bool HasCombo => combo != null && combo.Length > 0;
+
     [Header("Visual")]
     public MeleeWeapon prefab;
 

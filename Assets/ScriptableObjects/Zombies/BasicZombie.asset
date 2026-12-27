@@ -19,9 +19,62 @@ MonoBehaviour:
   wanderRadius: 5
   idleTimeMin: 2
   idleTimeMax: 4
-  chaseSpeed: 3.5
-  detectRadius: 10
+  chaseSpeed: 4.7
+  detectRadius: 13
+  loseRadius: 24
+  chaseSpeedSpread: 0.12
   attackDamage: 35
   attackRange: 1
   attackRangeBonus: 0.25
   attackCooldown: 1
+  attacks:
+  - animatorState: Attack Swipe
+    speed: 1.5
+    startTime: 0.35
+    hitTimes:
+    - 1.03
+    endTime: 1.55
+    minDistance: 0
+    maxDistance: 1.6
+    weight: 1
+    damage: 25
+    reach: 1.7
+    arc: 110
+    push: 0.6
+    stun: 0.4
+    blockCost: 18
+    lungeSpeed: 1.5
+  - animatorState: Attack Double
+    speed: 1.5
+    startTime: 0.5
+    hitTimes:
+    - 1.27
+    - 1.87
+    endTime: 2.2
+    minDistance: 0
+    maxDistance: 1.7
+    weight: 0.8
+    damage: 18
+    reach: 1.7
+    arc: 100
+    push: 0.4
+    stun: 0.3
+    blockCost: 15
+    lungeSpeed: 1.5
+  - animatorState: Attack Shove
+    speed: 1.4
+    startTime: 0.45
+    hitTimes:
+    - 1.23
+    endTime: 1.75
+    minDistance: 1.7
+    maxDistance: 3.4
+    weight: 1
+    damage: 15
+    reach: 1.6
+    arc: 90
+    push: 2
+    stun: 0.8
+    blockCost: 30
+    lungeSpeed: 5
+  attackPause: {x: 0.2, y: 0.7}

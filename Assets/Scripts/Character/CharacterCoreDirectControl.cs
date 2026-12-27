@@ -196,12 +196,115 @@ public partial class CharacterCore
             Vector3 toTarget = target.transform.position - transform.position;
             toTarget.y = 0f;
             if (Vector3.Angle(transform.forward, toTarget) > 75f) continue;
-            if (hit.Add(target)) target.TakeDamage(type.damage);
+            if (!hit.Add(target)) continue;
+
+            target.TakeDamage(type.damage);
+            ShowMeleeHit(type, target, toTarget.normalized, null);
         }
 
         if (hit.Count > 0) weapon.PlayHitFleshSound();
         else DirectDemolishHit(type.range);
         return hit.Count;
+    }
+
+    public MeleeWeaponTypeSO MeleeType => characterMeleeWeaponHandler.MeleeWeaponItemSO?.meleeWeaponTypeSO;
+    public MeleeWeapon HeldMeleeWeapon => characterMeleeWeaponHandler.MeleeWeapon;
+
+    /// <summary>Czy to zywy wrog, ktorego mozna uderzyc.</summary>
+    public bool IsMeleeEnemy(Collider collider, out Health enemy)
+    {
+        enemy = collider.GetComponentInParent<Health>();
+        if (enemy == null || enemy == health || enemy.IsDead) return false;
+
+        AiTarget info = collider.GetComponentInParent<AiTarget>();
+        return info != null && info.GetFaction() != GetComponent<AiTarget>().GetFaction();
+    }
+
+    /// <summary>Cios z serii albo mocny: najblizsi wrogowie w luku zamachu, najwyzej Max Targets. Strength 1 = pelna sila, mniej = zmeczenie. Zwraca liczbe trafionych.</summary>
+    public int DirectMeleeHit(MeleeAttack attack, float strength = 1f)
+    {
+        MeleeWeapon weapon = HeldMeleeWeapon;
+        MeleeWeaponTypeSO type = MeleeType;
+        if (isDead || weapon == null || type == null) return 0;
+
+        int count = Physics.OverlapSphereNonAlloc(
+            transform.position + Vector3.up, attack.reach + 0.5f, directMeleeHits, type.targetableMask, QueryTriggerInteraction.Ignore);
+
+        meleeTargets.Clear();
+        for (int i = 0; i < count; i++)
+        {
+            if (!IsMeleeEnemy(directMeleeHits[i], out Health enemy) || meleeTargets.Contains(enemy)) continue;
+
+            Vector3 toEnemy = FlatTo(enemy);
+            if (toEnemy.magnitude > attack.reach) continue;
+            // tuz przy postaci kat nic nie znaczy
+            if (toEnemy.magnitude > 0.4f && Vector3.Angle(transform.forward, toEnemy) > attack.arc * 0.5f) continue;
+
+            meleeTargets.Add(enemy);
+        }
+
+        if (meleeTargets.Count == 0)
+        {
+            DirectDemolishHit(type.range);
+            return 0;
+        }
+
+        meleeTargets.Sort((a, b) => FlatTo(a).sqrMagnitude.CompareTo(FlatTo(b).sqrMagnitude));
+        int hits = Mathf.Min(meleeTargets.Count, attack.maxTargets);
+        for (int i = 0; i < hits; i++)
+        {
+            Vector3 toEnemy = FlatTo(meleeTargets[i]);
+            Vector3 push = toEnemy.sqrMagnitude > 0.01f ? toEnemy.normalized : transform.forward;
+            // ogluszony idealnym blokiem dostaje mocniej
+            float counter = meleeTargets[i].TryGetComponent(out ZombieAi zombie) && zombie.IsParried ? type.block.counterDamage : 1f;
+            meleeTargets[i].TakeDamage(attack.damage * strength * counter);
+            ShowMeleeHit(type, meleeTargets[i], push, attack, strength);
+        }
+
+        weapon.PlayHitFleshSound(attack.heavy);
+        return hits;
+    }
+
+    /// <summary>Obrona gracza (blok, ogluszenie). Puste u ludzi sterowanych przez AI: oni po prostu dostaja obrazenia.</summary>
+    public Func<MeleeStrike, MeleeStrikeResult> MeleeDefender { get; set; }
+
+    /// <summary>Wrog uderza te postac wrecz.</summary>
+    public MeleeStrikeResult ReceiveMeleeStrike(MeleeStrike strike)
+    {
+        if (isDead) return MeleeStrikeResult.Hit;
+        if (MeleeDefender != null) return MeleeDefender(strike);
+
+        TakeMeleeDamage(strike.damage);
+        return MeleeStrikeResult.Hit;
+    }
+
+    public void TakeMeleeDamage(float damage) => health.TakeDamage(damage);
+
+    private static readonly List<Health> meleeTargets = new List<Health>();
+
+    private Vector3 FlatTo(Component other)
+    {
+        Vector3 to = other.transform.position - transform.position;
+        to.y = 0f;
+        return to;
+    }
+
+    /// <summary>Krew i reakcja trafionego. Bez attack (noz, stary cios) reakcja jest slaba.</summary>
+    private void ShowMeleeHit(MeleeWeaponTypeSO type, Health enemy, Vector3 push, MeleeAttack attack, float strength = 1f)
+    {
+        bool heavy = attack != null && attack.heavy;
+
+        if (enemy.TryGetComponent(out ZombieAi zombie))
+        {
+            if (attack != null) zombie.TakeMeleeHit(push * (attack.push * strength), attack.stagger * strength, attack.hitStop, heavy, transform);
+            else zombie.TakeMeleeHit(push * 0.2f, 0.35f, 0f, false, transform);
+        }
+
+        if (type.effects == null) return;
+
+        // krew leci z tulowia, od strony ciosu
+        Vector3 wound = enemy.transform.position + Vector3.up * UnityEngine.Random.Range(1.05f, 1.35f) - push * 0.15f;
+        type.effects.PlayBlood(wound, push, heavy || enemy.IsDead ? 1.4f : 1f);
     }
 
     /// <summary>Cios w stary mebel albo skrzynie (InteractableActionDemolish) przed postacia.</summary>

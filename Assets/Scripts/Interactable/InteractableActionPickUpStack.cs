@@ -21,7 +21,7 @@ public class InteractableActionPickUpStack : MonoBehaviour, IInteractableAction
         if (itemStack == null) return false;
         if (interactor == null) return false;
         if (interactor.Inventory == null) return false;
-
+        if (EquipsAtOnce(interactor)) return true;
 
         return interactor.Inventory.HasEmptySlotFor(itemStack);
     }
@@ -48,17 +48,25 @@ public class InteractableActionPickUpStack : MonoBehaviour, IInteractableAction
 
     private bool TryApply(Interactor interactor)
     {
-        if (itemStack.definition is WeaponItemSO weaponItemSO &&
-            !interactor.Character.HasWeapon() &&
-                weaponItemSO.useMelee == false)
+        if (EquipsAtOnce(interactor))
         {
             return interactor.Character.TrySetWeapon(
-                weaponItemSO,
+                (WeaponItemSO)itemStack.definition,
                 itemStack.weaponRuntimeState
             );
         }
 
         return interactor.Inventory.InsertStack(itemStack);
+    }
+
+    /// <summary>Bron na wolne miejsce (palna albo biala) zaklada sie od razu, bez plecaka.</summary>
+    private bool EquipsAtOnce(Interactor interactor)
+    {
+        if (!(itemStack.definition is WeaponItemSO weapon) || interactor.Character == null) return false;
+
+        return weapon.useMelee
+            ? weapon.meleeWeaponTypeSO != null && !interactor.Character.HasMeleeWeapon()
+            : weapon.weaponTypeSO != null && !interactor.Character.HasWeapon();
     }
 
     public string GetExecutePrompt(Interactor interactor)

@@ -20,6 +20,36 @@ MonoBehaviour:
   targetableMask:
     serializedVersion: 2
     m_Bits: 64
+  combo: []
+  heavyAttack:
+    animatorState: 
+    speed: 1
+    startTime: 0
+    hitTime: 0.4
+    chainTime: 0.7
+    endTime: 1
+    damage: 35
+    reach: 1.8
+    arc: 110
+    maxTargets: 1
+    staminaCost: 14
+    stagger: 0.6
+    push: 0.5
+    lunge: 0.6
+    hitStop: 0.06
+    cameraKick: {x: 0.4, y: 0.4}
+    heavy: 0
+  heavyHoldTime: 0.22
+  effects: {fileID: 11400000, guid: 921cba003c21bfd4397babdc0ca79589, type: 2}
+  block:
+    canBlock: 1
+    parryWindow: 0.28
+    parryStun: 2.2
+    counterDamage: 2
+    holdCostPerSecond: 5
+    damageThrough: 0
+    arc: 160
+    breakStun: 1
   prefab: {fileID: 7489564249868657827, guid: 610f7e12f2eef284c9c30f7ce5b83e01, type: 3}
   hitFleshClip: {fileID: 8300000, guid: 0d4915d1a339bdf48aae22d6746d9d62, type: 3}
   hitFleshClipVolume: 1

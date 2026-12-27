@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 942b35066c944a048a48cdae5e028d56, type: 3}
+  m_Name: KnifeEffects
+  m_EditorClassIdentifier: Assembly-CSharp::MeleeEffectsSO
+  showBlood: 1
+  bloodPrefab: {fileID: 4769038272037023239, guid: 541f801b8fb48ff4ca52f72107c61bb7, type: 3}
+  splatPrefab: {fileID: 2192228885061701387, guid: 7438708cfa5050641870b33f9feac62c, type: 3}
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 257
+  swingSound: {fileID: 0}
+  swingVolume: 0.5
+  hitSounds: []
+  hitVolume: 0.9
+  blockSound: {fileID: 8300000, guid: 0e6502c78c113b441b47309be4b1d724, type: 3}
+  parrySound: {fileID: 8300000, guid: 2ffa77916a429fe40a1c52e642917bc2, type: 3}
+  hurtSound: {fileID: 8300000, guid: 603239b5c188d7c4cb1921931b9e7e7a, type: 3}
+  defenseVolume: 0.9
+  parrySparksPrefab: {fileID: 8121814709422045690, guid: 2fda9823e59f00640bd4e0d1b51bb6e4, type: 3}

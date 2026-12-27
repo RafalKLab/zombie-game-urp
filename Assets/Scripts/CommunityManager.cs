@@ -5,6 +5,8 @@ using UnityEngine;
 public class CommunityManager : MonoBehaviour
 {
     [SerializeField] private CharacterSO startingCharacterSO;
+    [Tooltip("Odznacz, zeby na start byl tylko gracz (np. do testow). Lista ponizej zostaje.")]
+    [SerializeField] private bool spawnOtherCharacters = true;
     [Tooltip("Pozostali ludzie na start. Pierwsza postac przejmuje gracz, ci chodza sami.")]
     [SerializeField] private List<CharacterSO> otherStartingCharacters = new();
     [SerializeField] private float otherCharactersSpawnRadius = 5f;
@@ -41,6 +43,8 @@ public class CommunityManager : MonoBehaviour
         {
             SpawnCharacter(startingCharacterSO);
         }
+
+        if (!spawnOtherCharacters) return;
 
         foreach (CharacterSO characterSO in otherStartingCharacters)
         {

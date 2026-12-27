@@ -12,6 +12,14 @@ public class SelectedCharacterUI : MonoBehaviour
     [Header("Health")]
     [SerializeField] private Image healbarImage;
 
+    [Header("Stamina")]
+    [Tooltip("Moze byc puste, wtedy paska kondycji nie ma.")]
+    [SerializeField] private Image staminaBarImage;
+    [SerializeField] private Color staminaColor = new Color(0.86f, 0.72f, 0.27f);
+    [Tooltip("Kolor, gdy kondycja jest prawie pusta.")]
+    [SerializeField] private Color staminaLowColor = new Color(0.6f, 0.6f, 0.6f);
+    [SerializeField, Range(0f, 1f)] private float staminaLow = 0.15f;
+
     [Header("Text Info")]
     [SerializeField] private TextMeshProUGUI characterName;
 
@@ -25,6 +33,7 @@ public class SelectedCharacterUI : MonoBehaviour
     // Runtime
     private PlayableCharacter playableCharacter;
     private CharacterCore characterCore;
+    private CharacterStamina stamina;
 
     // Lifecycle
     private void Awake()
@@ -52,11 +61,21 @@ public class SelectedCharacterUI : MonoBehaviour
         UnsubscribeFromCharacterCoreEvents();
     }
 
+    private void Update()
+    {
+        if (stamina == null || staminaBarImage == null) return;
+
+        staminaBarImage.fillAmount = stamina.Normalized;
+        staminaBarImage.color = stamina.Normalized <= staminaLow ? staminaLowColor : staminaColor;
+    }
+
     // Public API
     public void Activate(PlayableCharacter playableCharacter)
     {
         this.playableCharacter = playableCharacter;
         characterCore = (this.playableCharacter != null) ? this.playableCharacter.GetCharacterCore() : null;
+
+        stamina = characterCore != null ? characterCore.GetComponent<CharacterStamina>() : null;
 
         SubscribeToCharacterCoreEvents();
         RefreshUIFromCharacter();

@@ -83,6 +83,7 @@ public class DirectPlayerController : MonoBehaviour
     private const float RestPitch = 12f;
     private const float RaiseWeaponTime = 0.15f;
     private const float AnimationTimeout = 2f;
+    private const float MeleeKickRecovery = 12f;
     // po chwycie broni animacja jeszcze chwile opuszcza reke
     private const float FinishDrawTime = 0.3f;
     // gdy cos blokuje dojscie do sciany, postac buduje stamtad, gdzie stoi
@@ -114,6 +115,10 @@ public class DirectPlayerController : MonoBehaviour
     private bool drawingRanged;
     private WeaponItemSO lastRanged;
 
+    // nowe ciosy (seria i mocny); meleeAttacking to stary cios: noz i rozbijanie mebli pod E
+    private PlayerMeleeCombat combat;
+    private PlayerMeleeDefense defense;
+    private bool Attacking => meleeAttacking || (combat != null && combat.IsAttacking);
     private bool meleeAttacking;
     private float meleeAttackStarted;
     private float nextMeleeTime;
@@ -170,6 +175,12 @@ public class DirectPlayerController : MonoBehaviour
         core.OnKilled += Core_OnKilled;
         animatorFacade.OnMeleeAttackHit += MeleeAttackHit;
         animatorFacade.OnMeleeAttackEnd += MeleeAttackEnd;
+        combat = new PlayerMeleeCombat(core, animatorFacade);
+        combat.OnHit += MeleeCombatHit;
+        defense = new PlayerMeleeDefense(core, animatorFacade);
+        defense.OnShake += ShakeCamera;
+        defense.OnStunned += Defense_OnStunned;
+        core.MeleeDefender = defense.Receive;
         core.SetDirectControl(true);
         Interactable.InteractKeyLabel = Controls.Interact.GetBindingDisplayString(0);
 
@@ -200,6 +211,14 @@ public class DirectPlayerController : MonoBehaviour
             core.OnKilled -= Core_OnKilled;
             animatorFacade.OnMeleeAttackHit -= MeleeAttackHit;
             animatorFacade.OnMeleeAttackEnd -= MeleeAttackEnd;
+            if (!core.IsDead)
+            {
+                combat.Cancel();
+                defense.Stop();
+            }
+            core.MeleeDefender = null;
+            combat = null;
+            defense = null;
             animatorFacade.SetPlayerRun(false, false, false);
             animatorFacade.SetAimPitch(0f);
             animatorFacade.SetHeadLook(Vector2.zero, 0f);
@@ -227,6 +246,7 @@ public class DirectPlayerController : MonoBehaviour
         SetCursorLocked(false);
         animatorFacade.SetHeadLook(Vector2.zero, 0f);
         StopBuilding();
+        defense.Stop();
     }
 
     private void Update()
@@ -251,7 +271,9 @@ public class DirectPlayerController : MonoBehaviour
         SetCursorLocked(playing);
 
         InputActions.CharacterActions controls = Controls;
-        if (canControl)
+        // ogluszony po ciosie moze sie tylko rozgladac
+        bool canAct = canControl && !defense.IsStunned;
+        if (canAct)
         {
             HandleWeaponKeys(controls);
             if (controls.ToggleWalk.WasPressedThisFrame()) walking = !walking;
@@ -262,32 +284,41 @@ public class DirectPlayerController : MonoBehaviour
         UpdateHeldWeapon();
 
         bool rangedReady = core.IsRangedInHand && !core.IsRangedChanging;
-        bool aimHeld = canControl && controls.Aim.IsPressed();
+        bool aimHeld = canAct && controls.Aim.IsPressed();
         bool aiming = aimHeld && rangedReady;
-        bool attackHeld = canControl && controls.Attack.IsPressed();
+        bool attackHeld = canAct && controls.Attack.IsPressed();
 
         if (canControl) Look(controls.Look.ReadValue<Vector2>(), aiming);
         UpdateRecoil();
         if (attackHeld || wanted != Held.Melee) demolishTarget = null;
-        UpdateMeleeAttack(attackHeld || (canControl && demolishTarget != null));
+
+        Vector2 moveInput = canAct ? Vector2.ClampMagnitude(controls.Move.ReadValue<Vector2>(), 1f) : Vector2.zero;
+        bool blockPressed = canAct && controls.Aim.WasPressedThisFrame();
+        // blok przerywa zamach
+        if (blockPressed && defense.CanBlock && !meleeAttacking) combat.Cancel();
+        UpdateMeleeAttack(canAct && controls.Attack.WasPressedThisFrame(), attackHeld, moveInput);
+
+        defense.ViewYaw = ViewYaw;
+        defense.Tick(blockPressed, aimHeld, Attacking);
+        bool guarding = defense.IsBlocking;
 
         if (rangedReady && attackHeld) keepRaisedUntil = Time.time + keepAimAfterShot;
         bool faceCamera = rangedReady && (aiming || Time.time < keepRaisedUntil);
 
-        Vector2 moveInput = canControl ? Vector2.ClampMagnitude(controls.Move.ReadValue<Vector2>(), 1f) : Vector2.zero;
-        bool buildHeld = canControl && controls.Interact.IsPressed();
+        bool buildHeld = canAct && controls.Interact.IsPressed();
         bool buildInterrupted = moveInput.sqrMagnitude > 0.01f || attackHeld || aimHeld;
         UpdateBuilding(buildHeld, buildInterrupted);
 
-        sprinting = canControl && controls.Sprint.IsPressed() && CanSprint(moveInput, faceCamera, attackHeld);
-        bool running = moveInput.sqrMagnitude > 0.01f && !faceCamera && !meleeAttacking;
+        sprinting = canAct && !guarding && controls.Sprint.IsPressed() && CanSprint(moveInput, faceCamera, attackHeld);
+        bool running = moveInput.sqrMagnitude > 0.01f && !faceCamera && !guarding && !Attacking;
         animatorFacade.SetPlayerRun(running, rangedReady && wanted == Held.Rifle, sprinting);
 
         if (buildSite != null) MoveToBuildSite();
-        else Move(moveInput, faceCamera);
+        else if (defense.IsStunned) MoveStunned();
+        else Move(moveInput, faceCamera || guarding);
         UpdateWeaponPose(rangedReady, faceCamera);
         animatorFacade.SetAimPitch(faceCamera ? GetAimPitch() : 0f);
-        bool standing = moveInput.sqrMagnitude <= 0.01f && !faceCamera && !meleeAttacking && buildSite == null;
+        bool standing = moveInput.sqrMagnitude <= 0.01f && !faceCamera && !guarding && !defense.IsStunned && !Attacking && buildSite == null;
         UpdateHeadLook(standing);
 
         if (rangedReady && attackHeld) TryShoot(aiming);
@@ -362,7 +393,7 @@ public class DirectPlayerController : MonoBehaviour
     private bool CanSprint(Vector2 input, bool faceCamera, bool attackHeld)
     {
         return input.sqrMagnitude > 0.01f && input.y > -0.01f
-            && !faceCamera && !attackHeld && !meleeAttacking && !core.IsReloading;
+            && !faceCamera && !attackHeld && !Attacking && !core.IsReloading;
     }
 
     private void Move(Vector2 input, bool faceCamera)
@@ -373,11 +404,14 @@ public class DirectPlayerController : MonoBehaviour
         float speed = faceCamera ? aimMoveSpeed : sprinting ? sprintSpeed : walking ? walkSpeed : runSpeed;
         if (meleeAttacking) speed *= 0.4f;
 
-        velocity = Vector3.MoveTowards(velocity, direction * speed, acceleration * Time.deltaTime);
-        core.DirectMove(velocity);
+        bool inCombo = combat.IsAttacking;
+        Vector3 wantedVelocity = inCombo ? combat.LungeVelocity : direction * speed;
+        velocity = Vector3.MoveTowards(velocity, wantedVelocity, acceleration * Time.deltaTime);
+        core.DirectMove(velocity + defense.PushVelocity);
 
         Quaternion? facing = null;
-        if (meleeAttacking && demolishTarget != null)
+        if (inCombo) facing = combat.Facing;
+        else if (meleeAttacking && demolishTarget != null)
         {
             Vector3 toTarget = demolishTarget.position - core.transform.position;
             toTarget.y = 0f;
@@ -391,6 +425,13 @@ public class DirectPlayerController : MonoBehaviour
             core.transform.rotation = Quaternion.RotateTowards(
                 core.transform.rotation, facing.Value, turnSpeed * Time.deltaTime);
         }
+    }
+
+    /// <summary>Ogluszony: leci tam, gdzie pchnal go cios.</summary>
+    private void MoveStunned()
+    {
+        velocity = Vector3.MoveTowards(velocity, Vector3.zero, acceleration * Time.deltaTime);
+        core.DirectMove(velocity + defense.PushVelocity);
     }
 
     // ===== Budowanie =====
@@ -542,6 +583,7 @@ public class DirectPlayerController : MonoBehaviour
             if (wanted == Held.Melee) return;
 
             meleeAttacking = false;
+            combat.Cancel();
             core.HideMelee();
             return;
         }
@@ -671,7 +713,45 @@ public class DirectPlayerController : MonoBehaviour
 
     // ===== Walka wrecz =====
 
-    private void UpdateMeleeAttack(bool attackHeld)
+    /// <summary>Bron z seria (siekiera): klikniecia i mocny cios. Bez serii (noz) oraz rozbijanie mebla pod E: stary cios.</summary>
+    private void UpdateMeleeAttack(bool pressed, bool held, Vector2 moveInput)
+    {
+        bool demolish = demolishTarget != null;
+        bool newAttacks = !demolish && !meleeAttacking && wanted == Held.Melee && combat.CanUse;
+
+        if (newAttacks)
+        {
+            bool moving = moveInput.sqrMagnitude > 0.01f;
+            Vector3 side = moving ? new Vector3(moveInput.x, 0f, moveInput.y).normalized : Vector3.forward;
+            combat.Tick(pressed, held, Quaternion.Euler(0f, ViewYaw, 0f) * side, moving);
+        }
+        else combat.Cancel();
+
+        UpdateOldMeleeAttack(!newAttacks && (held || demolish));
+    }
+
+    private void MeleeCombatHit(MeleeAttack attack, int count)
+    {
+        ShakeCamera(new Vector2(attack.cameraKick.x * (UnityEngine.Random.value < 0.5f ? -1f : 1f), attack.cameraKick.y));
+    }
+
+    private void Defense_OnStunned()
+    {
+        combat.Cancel();
+        meleeAttacking = false;
+        demolishTarget = null;
+        StopBuilding();
+    }
+
+    private void ShakeCamera(Vector2 kick)
+    {
+        // to samo szarpniecie kamery co przy strzale
+        pendingRecoil += kick;
+        recoilRecovery = MeleeKickRecovery;
+        lastShotTime = Time.time - recoilRecoveryDelay;
+    }
+
+    private void UpdateOldMeleeAttack(bool attackHeld)
     {
         if (meleeAttacking && Time.time - meleeAttackStarted > AnimationTimeout) MeleeAttackEnd();
 

@@ -20,6 +20,87 @@ MonoBehaviour:
   targetableMask:
     serializedVersion: 2
     m_Bits: 64
+  combo:
+  - animatorState: Axe Combo
+    speed: 1.15
+    startTime: 0.62
+    hitTime: 1
+    chainTime: 1.25
+    endTime: 1.45
+    damage: 35
+    reach: 1.8
+    arc: 120
+    maxTargets: 2
+    staminaCost: 14
+    stagger: 0.65
+    push: 0.35
+    lunge: 0.55
+    hitStop: 0.05
+    cameraKick: {x: 0.5, y: 0.3}
+    heavy: 0
+  - animatorState: Axe Combo
+    speed: 1.15
+    startTime: 1.32
+    hitTime: 1.65
+    chainTime: 1.95
+    endTime: 2.1
+    damage: 35
+    reach: 1.8
+    arc: 120
+    maxTargets: 2
+    staminaCost: 14
+    stagger: 0.65
+    push: 0.35
+    lunge: 0.4
+    hitStop: 0.05
+    cameraKick: {x: 0.5, y: 0.3}
+    heavy: 0
+  - animatorState: Axe Combo
+    speed: 1.2
+    startTime: 2.12
+    hitTime: 2.63
+    chainTime: 3.15
+    endTime: 3.4
+    damage: 55
+    reach: 1.9
+    arc: 70
+    maxTargets: 1
+    staminaCost: 20
+    stagger: 1
+    push: 0.7
+    lunge: 0.8
+    hitStop: 0.09
+    cameraKick: {x: 0.2, y: 1.1}
+    heavy: 0
+  heavyAttack:
+    animatorState: Axe Heavy
+    speed: 1.1
+    startTime: 0.4
+    hitTime: 0.97
+    chainTime: 1.4
+    endTime: 1.75
+    damage: 75
+    reach: 2
+    arc: 200
+    maxTargets: 3
+    staminaCost: 30
+    stagger: 1.2
+    push: 1.3
+    lunge: 0.7
+    hitStop: 0.1
+    cameraKick: {x: 1.2, y: 0.6}
+    heavy: 1
+  heavyHoldTime: 0.22
+  effects: {fileID: 11400000, guid: cd5ddd190ad12464ba38bee246e34999, type: 2}
+  block:
+    canBlock: 1
+    parryWindow: 0.28
+    parryStun: 2.2
+    counterDamage: 2
+    holdCostPerSecond: 5
+    damageThrough: 0
+    arc: 160
+    breakStun: 1
   prefab: {fileID: 6790044722039835336, guid: 3bec72ef294080d498bec5a29d6f1c75, type: 3}
   hitFleshClip: {fileID: 8300000, guid: 0d4915d1a339bdf48aae22d6746d9d62, type: 3}
   hitFleshClipVolume: 1

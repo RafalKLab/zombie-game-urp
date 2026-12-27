@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -20,6 +21,17 @@ public class ZombieAnimatorFacade : MonoBehaviour
     private int speedHash;
     private int attackHash;
     private int deathHash;
+
+    private const string MoveState = "Idle Walk Run Blend";
+    private const string HitState = "Hit Reaction";
+    private const string DeathBackState = "Death Back";
+    // wycinek klipu Hit_reaction: od odchylenia do odzyskania rownowagi
+    private const float HitClipStart = 0.27f;
+    private const float HitClipPart = 0.9f;
+    private const float DeathBackStart = 1.3f;
+    private static readonly int hitSpeedHash = Animator.StringToHash("HitSpeed");
+    private static readonly int attackSpeedHash = Animator.StringToHash("AttackSpeed");
+    private Coroutine freezeRoutine;
 
     private void Awake()
     {
@@ -54,6 +66,52 @@ public class ZombieAnimatorFacade : MonoBehaviour
     {
         AttackEnd?.Invoke();
     }
+    /// <summary>Zatoczenie po ciosie, od momentu, w ktorym cialo juz sie odchyla.</summary>
+    public void PlayHit(float seconds)
+    {
+        if (!animator) return;
+
+        animator.ResetTrigger(attackHash);
+        animator.SetFloat(hitSpeedHash, HitClipPart / Mathf.Max(0.1f, seconds));
+        animator.CrossFadeInFixedTime(HitState, 0.06f, 0, HitClipStart);
+    }
+
+    public void PlayAttackState(ZombieAttack attack)
+    {
+        if (!animator) return;
+
+        animator.SetFloat(attackSpeedHash, attack.speed);
+        animator.CrossFadeInFixedTime(attack.animatorState, 0.1f, 0, attack.startTime);
+    }
+
+    public void EndHit()
+    {
+        if (animator) animator.CrossFadeInFixedTime(MoveState, 0.2f, 0);
+    }
+
+    /// <summary>Upadek na plecy po mocnym ciosie, bez dlugiego zataczania sie.</summary>
+    public void PlayDeathBackwards()
+    {
+        if (animator) animator.CrossFadeInFixedTime(DeathBackState, 0.12f, 0, DeathBackStart);
+    }
+
+    /// <summary>Krotkie zatrzymanie animacji przy trafieniu.</summary>
+    public void Freeze(float seconds)
+    {
+        if (!animator || seconds <= 0f) return;
+
+        if (freezeRoutine != null) StopCoroutine(freezeRoutine);
+        freezeRoutine = StartCoroutine(FreezeRoutine(seconds));
+    }
+
+    private IEnumerator FreezeRoutine(float seconds)
+    {
+        animator.speed = 0.02f;
+        yield return new WaitForSeconds(seconds);
+        animator.speed = 1f;
+        freezeRoutine = null;
+    }
+
     public void PlayDeath()
     {
         if (!animator) return;

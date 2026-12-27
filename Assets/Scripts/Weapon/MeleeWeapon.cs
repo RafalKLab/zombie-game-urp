@@ -88,9 +88,28 @@ public class MeleeWeapon : MonoBehaviour
         Destroy(sphere, debugSphereLifetime);
     }
 
-    public void PlayHitFleshSound()
+    /// <summary>Swist zamachu. Mocny cios brzmi nizej.</summary>
+    public void PlaySwing(bool heavy)
+    {
+        MeleeEffectsSO effects = meleeWeaponTypeSO != null ? meleeWeaponTypeSO.effects : null;
+        if (audioSource == null || effects == null || effects.swingSound == null) return;
+
+        audioSource.pitch = (heavy ? 0.8f : 1f) * Random.Range(0.93f, 1.07f);
+        audioSource.PlayOneShot(effects.swingSound, effects.swingVolume);
+    }
+
+    public void PlayHitFleshSound(bool heavy = false)
     {
         if (audioSource == null) return;
+
+        MeleeEffectsSO effects = meleeWeaponTypeSO != null ? meleeWeaponTypeSO.effects : null;
+        if (effects != null && effects.hitSounds != null && effects.hitSounds.Length > 0)
+        {
+            audioSource.pitch = (heavy ? 0.85f : 1f) * Random.Range(0.93f, 1.07f);
+            audioSource.PlayOneShot(effects.hitSounds[Random.Range(0, effects.hitSounds.Length)], effects.hitVolume);
+            return;
+        }
+
         if (meleeWeaponTypeSO == null || meleeWeaponTypeSO.hitFleshClip == null) return;
 
         audioSource.PlayOneShot(meleeWeaponTypeSO.hitFleshClip);

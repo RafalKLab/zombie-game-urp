@@ -1867,6 +1867,7 @@ GameObject:
   - component: {fileID: 4729235238599111223}
   - component: {fileID: 7988804280517469432}
   - component: {fileID: 4909049484135669723}
+  - component: {fileID: 2553245811588129466}
   m_Layer: 0
   m_Name: CharacterSwatLeader
   m_TagString: Untagged
@@ -2187,6 +2188,12 @@ MonoBehaviour:
       serializedVersion: 2
       m_Bits: 64
     arriveDistance: 0.8
+  characterAiStateBuildHelper:
+    arriveDistance: 0.3
+    blockedArriveDistance: 1.2
+    runDistance: 6
+    turnSpeed: 360
+    maxWalkTime: 40
   baseManager: {fileID: 0}
 --- !u!114 &8695243103973058170
 MonoBehaviour:
@@ -2274,9 +2281,27 @@ MonoBehaviour:
   hammerPrefab: {fileID: 5040588670536728127, guid: 6478ae0881408bc4aaba9e15ebd979ed, type: 3}
   hammerPosition: {x: -0.0109666465, y: 0.086260036, z: 0.034823805}
   hammerRotation: {x: 359.9042, y: 359.83188, z: 85.856926}
+  fingerBend: 65
   sparksPrefab: {fileID: 8121814709422045690, guid: 2fda9823e59f00640bd4e0d1b51bb6e4, type: 3}
   hitSound: {fileID: 8300000, guid: 6b9abef69bd7cae4f92dd574093f3025, type: 3}
   hitVolume: 0.6
+--- !u!114 &2553245811588129466
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3793638073760354250}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0c288a7b9e01a9b409aeda58fc6292fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterStamina
+  maxStamina: 100
+  recoveryPerSecond: 25
+  recoveryDelay: 0.8
+  tiredSpeed: 0.7
+  tiredStrength: 0.5
 --- !u!1 &3822019871363976791
 GameObject:
   m_ObjectHideFlags: 0

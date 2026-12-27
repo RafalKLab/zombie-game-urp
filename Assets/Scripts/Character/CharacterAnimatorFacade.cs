@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
@@ -78,6 +79,9 @@ public class CharacterAnimatorFacade : MonoBehaviour
     private int playerRunRifleHash;
     private int buildingHash;
     private int buildSpeedHash;
+    private int meleeSpeedHash;
+    private const string MeleeLayer = "MeleeTopBody";
+    private Coroutine freezeRoutine;
 
     private Dictionary<WeaponType, WeaponAimConfig> aimConfigMap;
 
@@ -142,6 +146,7 @@ public class CharacterAnimatorFacade : MonoBehaviour
         meleeDisarmHash = Animator.StringToHash(meleeDisarm);
         meleeAttackHash = Animator.StringToHash(meleeAttack);
         meleeAttackIndexHash = Animator.StringToHash(meleeAttackIndex);
+        meleeSpeedHash = Animator.StringToHash("MeleeSpeed");
 
         playerRunHash = Animator.StringToHash(playerRun);
         playerRunRifleHash = Animator.StringToHash(playerRunRifle);
@@ -433,6 +438,63 @@ public class CharacterAnimatorFacade : MonoBehaviour
         int chosenIndex = index ?? UnityEngine.Random.Range(1, 4);
         animator.SetInteger(meleeAttackIndexHash, chosenIndex);
         animator.SetTrigger(meleeAttackHash);
+    }
+
+    /// <summary>Cios gracza calym cialem, od wybranego momentu klipu (w sekundach).</summary>
+    public void PlayMeleeState(string state, float startTime, float speed, float blend)
+    {
+        if (!animator) return;
+
+        animator.SetFloat(meleeSpeedHash, speed);
+        animator.CrossFadeInFixedTime(state, blend, 0, startTime);
+    }
+
+    /// <summary>Koniec ciosu: powrot do stania albo od razu do biegu.</summary>
+    public void EndMeleeState(bool moving, float blend)
+    {
+        if (!animator) return;
+
+        animator.CrossFadeInFixedTime(moving ? "Player Run" : "Idle Walk Run", blend, 0);
+    }
+
+    /// <summary>Blok: rece trzymaja bron przed soba, nogi chodza normalnie.</summary>
+    public void SetMeleeBlock(bool blocking)
+    {
+        if (!animator) return;
+
+        animator.CrossFadeInFixedTime(blocking ? "Melee Block" : "Empty", blocking ? 0.07f : 0.18f, animator.GetLayerIndex(MeleeLayer));
+    }
+
+    public void PlayMeleeBlockHit()
+    {
+        if (animator) animator.CrossFadeInFixedTime("Melee Block Hit", 0.04f, animator.GetLayerIndex(MeleeLayer), 0.1f);
+    }
+
+    /// <summary>Postac dostala: zgina sie albo leci w bok, zaleznie skad przyszedl cios (kierunek lokalny).</summary>
+    public void PlayHurt(Vector3 from, float seconds)
+    {
+        if (!animator) return;
+
+        string state = from.x < -0.75f ? "Hurt Left" : from.x > 0.75f ? "Hurt Right" : "Hurt Front";
+        animator.SetFloat(meleeSpeedHash, Mathf.Clamp(1.1f / Mathf.Max(0.1f, seconds), 0.9f, 1.8f));
+        animator.CrossFadeInFixedTime(state, 0.05f, 0, 0.08f);
+    }
+
+    /// <summary>Krotkie zatrzymanie animacji przy trafieniu, zeby cios mial ciezar.</summary>
+    public void Freeze(float seconds)
+    {
+        if (!animator || seconds <= 0f) return;
+
+        if (freezeRoutine != null) StopCoroutine(freezeRoutine);
+        freezeRoutine = StartCoroutine(FreezeRoutine(seconds));
+    }
+
+    private IEnumerator FreezeRoutine(float seconds)
+    {
+        animator.speed = 0.02f;
+        yield return new WaitForSeconds(seconds);
+        animator.speed = 1f;
+        freezeRoutine = null;
     }
 
     public void PlayMeleeDisarm()

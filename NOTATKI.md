@@ -18,7 +18,8 @@ Dotychczas postać chodziła po NavMeshu tam, gdzie kliknęło się myszką. W n
 | Myszka | obracanie |
 | Shift | sprint |
 | B | widok bazy z góry (Command center), działa z każdego miejsca. Zamyka B, Esc, E albo F |
-| C | przysiad |
+| C | przysiad (jeszcze nie zrobiony, klawisz jest wolny) |
+| N | menu postaci (też Tab) |
 | Spacja | skok |
 
 Lista jest otwarta ("itd."), kolejne akcje ustalimy później.
@@ -118,14 +119,15 @@ Potem stop i granie. Jeśli wciąga, dokładamy resztę. Nowe pomysły trafiają
 - Ustawienia budowania na prefabie postaci: `CharacterBuilder` (tempo, punkty, młotek, iskry, dźwięk) i `CharacterSkills` (poziomy). Skrypty: `Assets/Scripts/Building`. Pasek: `Prefab/UI/BuildProgressUI`.
 - Animacja młotka i model: paczka Human Crafting Animations FREE (Kevin Iglesias, Asset Store), użyte pliki w `Assets/Animations/Crafting`. Dźwięk `build_hammer.wav` zrobiony w skrypcie.
 - Ludzie w osadzie: `CommunityManager`, pole Other Starting Characters (teraz Dina Fritz i SWAT Operator, bez broni). Chodzą w promieniu Base Radius (13) z `BaseManager`.
+- DO TESTÓW WALKI: `CommunityManager`, pole Spawn Other Characters jest odznaczone (ludzi nie ma), a obiekt `TEST Zombies` ma 8 zombie. Potem zaznaczyć pole i wyłączyć obiekt.
 - Dzień i noc: obiekt `DayNightManager` w StartingBase. Day Minutes i Night Minutes to długość w prawdziwych minutach (teraz 5 i 5), Start Hour to godzina startu (8). Dzień 6:00-18:00, noc 18:00-6:00.
 - Jasność nocy: Night Brightness w `DayNightManager` (1 = teraz, 2 = jaśniej, 0.5 = ciemniej). Jak daleko widać: Night Preset, Fog End (45 m). Blade kolory i ciemne rogi: `Assets/Settings/NightProfile`. W menu i widoku bazy noc jest jaśniejsza.
 - Świece: prefaby `SB_Candle` i `SB_CandleGroup` w `Prefab/StartingBase`. Skrypt `NightLight` sam zapala je około 18:30 i gasi rano. Nie stawiać na meblach do rozbicia, bo zawisną w powietrzu.
 - Numer dnia (`CurrentDay`, od 1) rośnie o północy, wtedy leci zdarzenie `OnDayChanged`. Pod nie podepniemy później zasoby. Dzień i godzinę w menu pokazuje `DayClockUI`.
 - Klawisze sterowania postacią są w `Assets/Settings/Input/InputActions`, mapa Character. Kod czyta je przez `GameInput.Instance.Character`, bez klawiszy wpisanych w skryptach. Po zmianie klawisza kliknij Save Asset.
 - Ctrl przełącza lekki bieg (domyślny) i chód: `DirectPlayerController`, pola Run Speed i Walk Speed. Shift dalej sprintuje.
-- C albo Tab otwiera menu postaci (w StartingBase też). Zostawiona postać przechodzi pod AI.
-- Wolni ludzie sami idą budować: `BuildCrew` na obiekcie z `BaseManager` (najwyżej 3 na budowę), praca w `CharacterAiStateBuildHelper`. Gdy przyjdzie kucanie, C jest już zajęte przez menu.
+- N albo Tab otwiera menu postaci (w StartingBase też). Zostawiona postać przechodzi pod AI.
+- Wolni ludzie sami idą budować: `BuildCrew` na obiekcie z `BaseManager` (najwyżej 3 na budowę), praca w `CharacterAiStateBuildHelper`.
 - Rusztowanie blokuje przejście od razu po Repair, brama zostaje otwarta.
 - Budowa, dalej: etap 3 czas w Command center.
 - Brama jest na razie zawsze otwarta.
@@ -133,6 +135,31 @@ Potem stop i granie. Jeśli wciąga, dokładamy resztę. Nowe pomysły trafiają
 - Rozbijanie: mebel rozpada sie na swoje deski (`BreakIntoPieces`). Model musi miec w imporcie wlaczone Read/Write, inaczej poleca tylko drzazgi. Wstrzasy, drzazgi i start dzwieku ustawia sie w `InteractableActionDemolish`.
 - Następny krok: okna i dach tym samym systemem.
 - Na później: zadania rozdziału 1 (budowa płotu, wzmocnienie okien, naprawa dachu), widok z góry, magazyn na materiały.
+
+---
+
+# Walka wręcz (główna walka w grze)
+Broń palna to luksus, AK47 i snajperka to rarytas. Na co dzień siekiera, nóż i miecz.
+
+**Etapy**
+- 0 (zrobiony): farmer w `3Dmodels/Characters/Farmer`, jeszcze niepodpięty do gry. Przed użyciem: opuścić o ok. 8 cm i sprawdzić, czy broń na plecach nie wchodzi w plecak.
+- 1 (zrobiony): siekiera, seria 3 ciosów, mocny cios, reakcje zombie, krew, dźwięk.
+- 2 (w trakcie): zrobione kondycja (`CharacterStamina`, koszt ciosu: Stamina Cost w broni), blok z idealnym momentem, groźniejsze zombie i ogłuszenie gracza. Zostaje unik (Spacja).
+- Podniesiona broń zakłada się od razu, gdy jej miejsce (palna albo biała) jest puste (`InteractableActionPickUpStack`).
+- 3: umiejętności Axe, Knife, Sword i odcinanie kończyn. `zombo.fbx` ma już animacje czołgania (`Crawl`, `Running_Crawl`).
+- 4: nóż, skradanie na C, ciche zabójstwa, zombie dostają wzrok i słuch.
+- 5: miecz.
+- 6: ludzie z osady walczą tak samo, broń palna i naboje rzadkie i głośne.
+
+**Jak to działa**
+- Klik to szybki cios, kolejne kliki łączą się w serię. Przytrzymanie (0.22 s) to mocny cios, trafia do 3 wrogów i odpycha.
+- Liczby: `ScriptableObjects/Weapons/M_WeaponBasicAxe`, pola Combo i Heavy Attack (obrażenia, zasięg, ogłuszenie, odepchnięcie, tempo).
+- Wyłącznik krwi i głośność: `ScriptableObjects/Combat/MeleeEffects` (nóż: `KnifeEffects`), pole Show Blood.
+- Blok: prawy przycisk z bronią białą w ręce, tylko z przodu, zjada kondycję. Bez kondycji pęka i ogłusza gracza. Wciśnięty do 0.28 s przed ciosem ogłusza zombie na 2.2 s, a ciosy w ogłuszonego biją podwójnie. Liczby: broń, pole Block (Parry Window, Parry Stun, Counter Damage).
+- Zombie: `ScriptableObjects/Zombies/BasicZombie`, lista Attacks (zamach, dwa ciosy, rzut z pchnięciem), Attack Pause, Chase Speed, Detect Radius, Lose Radius. Pusta lista = stary atak.
+- Głos zombie: prefab `Zombie`, Audio Source > Max Distance (18 m) i `ZombieSoundManager` (przerwy, głośność).
+- Zombie przerywa budowanie, gdy trafi gracza.
+- Skrypty: `Scripts/Combat`, reakcja zombie w `ZombieAi.TakeMeleeHit`. Broń z pustym Combo (nóż) bije po staremu, rozbijanie mebli pod E i walka AI też.
 
 ---
 
@@ -144,4 +171,4 @@ Potem stop i granie. Jeśli wciąga, dokładamy resztę. Nowe pomysły trafiają
 - Rozgladanie: gdy gracz stoi, glowa lagodnie idzie za wzrokiem, a przy kamerze z przodu wraca do neutralnej. Ustawienia: `DirectControl`, sekcja Rozgladanie sie glowa.
 - Nowe animacje z Mixamo bez ruchu postaci: w imporcie zaznaczyc Root Transform Position (Y) > Bake Into Pose, inaczej stopy zapadaja sie w ziemie. Biegi maja tez Offset -0.06.
 - Etap 2: karabin (chod i bieg we wszystkie strony, `Pro Rifle Pack`).
-- Etap 3: siekiera (postawa, bieg, nowe ciosy, `Pro Melee Axe Pack`).
+- Etap 3: siekiera. Ciosy zrobione (`Mixamo/Axe`), postawa i bieg z siekierą jeszcze nie.
