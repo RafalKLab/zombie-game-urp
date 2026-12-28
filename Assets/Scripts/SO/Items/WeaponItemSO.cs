@@ -7,4 +7,8 @@ public class WeaponItemSO : ItemDefinitionSO
     public WeaponTypeSO weaponTypeSO;
     public MeleeWeaponTypeSO meleeWeaponTypeSO;
     public bool useMelee;
+
+    [Header("HUD")]
+    [Tooltip("Biala ikonka na ekran gry. Puste = zwykla ikona.")]
+    public Sprite hudIcon;
 }

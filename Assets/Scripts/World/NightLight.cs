@@ -8,6 +8,8 @@ public class NightLight : MonoBehaviour
     [SerializeField] private Transform[] flames;
 
     [Header("Hours")]
+    [Tooltip("Pali sie zawsze, bez patrzenia na godzine.")]
+    [SerializeField] private bool alwaysOn;
     [SerializeField, Range(0f, 24f)] private float lightAtHour = 18.3f;
     [SerializeField, Range(0f, 24f)] private float putOutAtHour = 6.3f;
     [Tooltip("Kazda swieca zapala sie troche pozniej, najwyzej o tyle godzin gry.")]
@@ -43,6 +45,8 @@ public class NightLight : MonoBehaviour
 
     private bool ShouldBurn()
     {
+        if (alwaysOn) return true;
+
         DayNightManager dayNight = DayNightManager.Instance;
         if (dayNight == null) return false;
 

@@ -5,6 +5,9 @@ using UnityEngine.UI;
 public class SelectedCharacterUI : MonoBehaviour
 {
     // Serialized
+    [Tooltip("Wylacz tam, gdzie zamiast tego panelu dziala PlayerHudUI.")]
+    [SerializeField] private bool showPanel = true;
+
     [Header("Character Visual")]
     [SerializeField] private Image characterImage;
     [SerializeField] private Image weaponImage;
@@ -80,7 +83,7 @@ public class SelectedCharacterUI : MonoBehaviour
         SubscribeToCharacterCoreEvents();
         RefreshUIFromCharacter();
 
-        gameObject.SetActive(true);
+        gameObject.SetActive(showPanel);
     }
 
     public void Deactivate()

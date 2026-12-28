@@ -99,6 +99,7 @@ public class ResourcesUI : MonoBehaviour
 
             ResourceSlotUI slot = Instantiate(resourceSlotUIPrefab, transform);
             slot.SetName(GetResourceName(type));
+            slot.SetIcon(type.icon, type.color);
             slot.SetAmount(entry.Value);
 
             resourceSlotMap.Add(type, slot);

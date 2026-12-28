@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ab47eb8dc5c5de42abe34e636538f05, type: 3}
+  m_Name: CharacterConor
+  m_EditorClassIdentifier: Assembly-CSharp::PlayableCharacterSO
+  prefab: {fileID: 3329860223615041782, guid: 1d06c722c51dfbe42a73bc9226a8a8f7, type: 3}
+  mesh: {fileID: 2636299443280017794, guid: e226a43d6b6dd0743ad5d48b310c428a, type: 3}
+  sprite: {fileID: 21300000, guid: 33ccd69f274f7fb499b467e7baa43a97, type: 3}
+  previewPose: {fileID: 11400000, guid: 4679dfbd3b37d21418db0500c8f90b31, type: 2}
+  characterName: Conor
+  walkSpeed: 2
+  runSpeed: 4.5
+  maxHealth: 300
+  aimingTime: 0.7
+  enemyDetectRadius: 50

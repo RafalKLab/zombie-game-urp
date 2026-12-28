@@ -18,6 +18,8 @@ public class SelectCharacterStage : MonoBehaviour
     [SerializeField] private Transform cameraLookTarget;
     [SerializeField] private LayerMask stageClickableMask;
     [SerializeField] private CinemachineBrain cinemachineBrain;
+    [Tooltip("Moze byc puste, wtedy kamera przeskakuje bez sciemnienia.")]
+    [SerializeField] private ScreenFadeUI screenFade;
 
     private const int ActiveCameraPriority = 1000;
     private const int InactiveCameraPriority = 0;
@@ -25,6 +27,7 @@ public class SelectCharacterStage : MonoBehaviour
     private int currentSelectedNavigationIndex = -1;
     private bool selectCharacterStageIsActive = false;
     private CinemachineBlendDefinition cachedBlendDefinition;
+    private Coroutine cutRoutine;
     private List<CharacterPreviewSlot> previewSlots = new List<CharacterPreviewSlot>();
 
     public bool IsActive => selectCharacterStageIsActive;
@@ -76,11 +79,7 @@ public class SelectCharacterStage : MonoBehaviour
 
     public void Show()
     {
-        cachedBlendDefinition = cinemachineBrain.DefaultBlend;
-        cinemachineBrain.DefaultBlend = new CinemachineBlendDefinition(
-            cachedBlendDefinition.Style,
-            0f
-        );
+        CutCamera();
 
         CharacterPreviewSlot camTarget = GetInitialCameraTargetSlot();
         if (camTarget != null)
@@ -90,20 +89,36 @@ public class SelectCharacterStage : MonoBehaviour
 
         stageCinemachineCamera.Priority = ActiveCameraPriority;
         selectCharacterStageIsActive = true;
-
-        StartCoroutine(RestoreDefaultBlendNextFrame());
     }
 
     public void Hide()
     {
+        // scena z postaciami stoi wysoko nad mapa, wiec powrot bez przelotu
+        if (selectCharacterStageIsActive) CutCamera();
+
         stageCinemachineCamera.Priority = InactiveCameraPriority;
         selectCharacterStageIsActive = false;
     }
 
-    private IEnumerator RestoreDefaultBlendNextFrame()
+    /// <summary>Najblizsza zmiana kamery to od razu ciecie, schowane za krotkim sciemnieniem.</summary>
+    private void CutCamera()
     {
+        if (cutRoutine != null) StopCoroutine(cutRoutine);
+        else cachedBlendDefinition = cinemachineBrain.DefaultBlend;
+
+        cinemachineBrain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.Cut, 0f);
+        cutRoutine = StartCoroutine(RestoreDefaultBlend());
+
+        if (screenFade != null) screenFade.FadeFromBlack();
+    }
+
+    private IEnumerator RestoreDefaultBlend()
+    {
+        // druga klatka, bo kamera postaci moze wlaczyc sie klatke pozniej
+        yield return null;
         yield return null;
         cinemachineBrain.DefaultBlend = cachedBlendDefinition;
+        cutRoutine = null;
     }
 
     private void GameInput_OnCycleNextCharacter()

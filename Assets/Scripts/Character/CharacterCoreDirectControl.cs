@@ -81,11 +81,40 @@ public partial class CharacterCore
     {
         if (HasMeleeWeapon()) return true;
 
-        bool IsMelee(WeaponItemSO w) => w.useMelee && w.meleeWeaponTypeSO != null;
-        ItemStack stack = FindInInventory(inventory.GetNormalSlots(), IsMelee)
-                          ?? FindInInventory(inventory.GetHugeSlots(), IsMelee);
-
+        ItemStack stack = FindMeleeInInventory();
         return stack != null && TryToEquipItem(stack);
+    }
+
+    private ItemStack FindMeleeInInventory()
+    {
+        static bool IsMelee(WeaponItemSO w) => w.useMelee && w.meleeWeaponTypeSO != null;
+        return FindInInventory(inventory.GetNormalSlots(), IsMelee)
+               ?? FindInInventory(inventory.GetHugeSlots(), IsMelee);
+    }
+
+    /// <summary>Bron biala, ktora wyciagnie gracz: zalozona albo pierwsza z ekwipunku.</summary>
+    public WeaponItemSO GetCarriedMelee()
+    {
+        return HasMeleeWeapon() ? GetMeleeWeaponItemSO() : FindMeleeInInventory()?.definition as WeaponItemSO;
+    }
+
+    /// <summary>Bron palna, ktora wyciagnie gracz: zalozona albo pierwsza tego typu z ekwipunku.</summary>
+    public WeaponItemSO GetCarriedRanged(WeaponType type, out int magazineAmmo)
+    {
+        magazineAmmo = 0;
+        if (HasRangedOfType(type))
+        {
+            magazineAmmo = characterWeaponHandler.GetMagazineAmmo();
+            return GetWeaponItemSO();
+        }
+
+        ItemStack stack = FindRangedInInventory(type);
+        if (stack == null) return null;
+
+        // jeszcze nie uzywana bron ma pelny magazynek
+        WeaponItemSO weapon = (WeaponItemSO)stack.definition;
+        magazineAmmo = stack.weaponRuntimeState?.CurrentMagazineAmmo ?? weapon.weaponTypeSO.magazineCapacity;
+        return weapon;
     }
 
     private static ItemStack FindInInventory(IReadOnlyList<ItemStack> slots, Func<WeaponItemSO, bool> match)

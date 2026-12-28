@@ -55,6 +55,7 @@ GameObject:
   - component: {fileID: 2298662017938403109}
   - component: {fileID: 5588637153856209444}
   - component: {fileID: 4230330802866766024}
+  - component: {fileID: 252836527809223415}
   m_Layer: 0
   m_Name: WeaponAK47
   m_TagString: Untagged
@@ -190,6 +191,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Weapon
   weaponTypeSO: {fileID: 11400000, guid: 25e7c5961397cca488bdb51ce68f7a7f, type: 2}
   muzzle: {fileID: 4224428912956232247}
+  bolt: {fileID: 252836527809223415}
+--- !u!114 &252836527809223415
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2123993730072318405}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4503ed43259ee2e43ae3a3e5c69e8eb1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WeaponBolt
+  bolt: {fileID: 897136722802253120}
+  distance: 0.07
+  backTime: 0.025
+  returnTime: 0.06
 --- !u!1 &3099367902475036803
 GameObject:
   m_ObjectHideFlags: 0
@@ -323,6 +341,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: -5645937942226959685, guid: 0206554874e95204192680971c8f167e, type: 3}
+--- !u!4 &897136722802253120 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8931752216041940019, guid: 0206554874e95204192680971c8f167e, type: 3}
+  m_PrefabInstance: {fileID: 8611076319262472563}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &5836861919221280387 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2774220344278030320, guid: 0206554874e95204192680971c8f167e, type: 3}

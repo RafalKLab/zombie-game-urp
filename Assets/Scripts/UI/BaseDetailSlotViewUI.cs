@@ -41,6 +41,7 @@ public class BaseDetailSlotViewUI : MonoBehaviour
         actionButton.interactable = !ruined || (baseManager != null && baseManager.CanAffordRepair(shownSlot));
 
         slotStateText.text = GetStateLabel(shownSlot.Data);
+        slotStateText.color = GetStateColor(shownSlot.Data.SlotState);
         if (costText != null) costText.text = ruined ? GetRepairCostLabel() : string.Empty;
     }
 
@@ -54,11 +55,21 @@ public class BaseDetailSlotViewUI : MonoBehaviour
         {
             int owned = baseManager.GetResourceManager().GetResourceAmount(cost.resourceType);
             if (label.Length > 0) label += "   ";
-            label += $"{cost.resourceType.displayName}: {owned}/{cost.amount}";
+            // czego brakuje, to na czerwono
+            string amount = owned >= cost.amount ? $"{owned}/{cost.amount}" : $"<color=#E0705F>{owned}/{cost.amount}</color>";
+            label += $"{cost.resourceType.displayName}: {amount}";
         }
 
         return label;
     }
+
+    public static Color GetStateColor(BaseSlotState state) => state switch
+    {
+        BaseSlotState.Ruined => new Color(0.88f, 0.44f, 0.37f),
+        BaseSlotState.UnderConstruction => new Color(0.89f, 0.69f, 0.29f),
+        BaseSlotState.Active => new Color(0.56f, 0.76f, 0.47f),
+        _ => new Color(0.65f, 0.67f, 0.66f),
+    };
 
     public static string GetStateLabel(BaseSlotData data)
     {

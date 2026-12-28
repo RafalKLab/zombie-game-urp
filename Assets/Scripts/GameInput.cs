@@ -33,6 +33,11 @@ public class GameInput : MonoBehaviour
     /// <summary>Sterowanie postacia z trzeciej osoby (mapa Character w InputActions).</summary>
     public InputActions.CharacterActions Character => inputActions.Character;
 
+    // do podpisow klawiszy w HUD
+    public InputAction BaseViewAction => inputActions.OverviewUI.ToggleBaseView;
+    public InputAction CharactersAction => inputActions.OverviewUI.ToggleSelectCharacterStage;
+    public InputAction InventoryAction => inputActions.Player.InventoryOpen;
+
     public bool CloseBaseViewPressed => inputActions.OverviewUI.CloseBaseView.WasPressedThisFrame();
 
     private void Awake()

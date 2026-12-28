@@ -134,6 +134,9 @@ public class DirectPlayerController : MonoBehaviour
     // przelacznik: zostaje do nastepnego wcisniecia
     private bool walking;
     private bool sprinting;
+    private CharacterStamina stamina;
+    // kondycja sie skonczyla: do nastepnego sprintu trzeba puscic Shift
+    private bool sprintSpent;
     // cyfra wcisnieta od ostatniej klatki, do listy akcji
     private int pressedSlot = -1;
     private bool cursorLockedByMe;
@@ -175,6 +178,8 @@ public class DirectPlayerController : MonoBehaviour
         core.OnKilled += Core_OnKilled;
         animatorFacade.OnMeleeAttackHit += MeleeAttackHit;
         animatorFacade.OnMeleeAttackEnd += MeleeAttackEnd;
+        stamina = core.GetComponent<CharacterStamina>();
+        sprintSpent = false;
         combat = new PlayerMeleeCombat(core, animatorFacade);
         combat.OnHit += MeleeCombatHit;
         defense = new PlayerMeleeDefense(core, animatorFacade);
@@ -309,7 +314,7 @@ public class DirectPlayerController : MonoBehaviour
         bool buildInterrupted = moveInput.sqrMagnitude > 0.01f || attackHeld || aimHeld;
         UpdateBuilding(buildHeld, buildInterrupted);
 
-        sprinting = canAct && !guarding && controls.Sprint.IsPressed() && CanSprint(moveInput, faceCamera, attackHeld);
+        UpdateSprint(controls.Sprint.IsPressed(), canAct && !guarding && CanSprint(moveInput, faceCamera, attackHeld));
         bool running = moveInput.sqrMagnitude > 0.01f && !faceCamera && !guarding && !Attacking;
         animatorFacade.SetPlayerRun(running, rangedReady && wanted == Held.Rifle, sprinting);
 
@@ -388,6 +393,22 @@ public class DirectPlayerController : MonoBehaviour
     }
 
     // ===== Ruch =====
+
+    private void UpdateSprint(bool keyHeld, bool allowed)
+    {
+        if (!keyHeld) sprintSpent = false;
+
+        bool wasSprinting = sprinting;
+        sprinting = keyHeld && allowed && !sprintSpent;
+        if (!sprinting || stamina == null) return;
+
+        if (!wasSprinting && !stamina.CanStartSprint) sprinting = false;
+        else if (!stamina.DrainSprint())
+        {
+            sprinting = false;
+            sprintSpent = true;
+        }
+    }
 
     /// <summary>Sprint tylko do przodu lub w bok. Celowanie, strzal, cios i przeladowanie go przerywaja.</summary>
     private bool CanSprint(Vector2 input, bool faceCamera, bool attackHeld)

@@ -36,15 +36,42 @@ public class CharacterPreviewSlot : MonoBehaviour
         characterVisual = Instantiate(characterSO.mesh, characterPreviewVisualContainer);
 
         CharacterLookAtTarget characterLookAtTarget = characterVisual.GetComponentInChildren<CharacterLookAtTarget>();
+        PreviewPoseSO pose = characterSO.previewPose;
         if (characterLookAtTarget != null && cameraLookTarget != null)
         {
             characterLookAtTarget.SetSourceTarget(cameraLookTarget);
+            if (pose != null && !pose.lookAtCamera) characterLookAtTarget.DisableLook();
         }
+
+        if (pose != null) ApplyPose(pose);
 
         if (animator != null)
         {
             animator.Rebind();
             animator.Update(0f);
+        }
+    }
+
+    private void ApplyPose(PreviewPoseSO pose)
+    {
+        Animator visualAnimator = characterVisual.GetComponentInChildren<Animator>();
+        if (visualAnimator == null) return;
+
+        if (pose.controller != null) visualAnimator.runtimeAnimatorController = pose.controller;
+
+        // bron i rekwizyt sa dziecmi modelu, wiec znikaja razem z nim
+        if (pose.weaponPrefab != null)
+        {
+            Transform hand = visualAnimator.GetBoneTransform(HumanBodyBones.RightHand);
+            Transform weapon = Instantiate(pose.weaponPrefab, hand).transform;
+            weapon.SetLocalPositionAndRotation(pose.weaponPosition, Quaternion.Euler(pose.weaponRotation));
+        }
+
+        if (pose.propPrefab != null)
+        {
+            Transform prop = Instantiate(pose.propPrefab, characterVisual).transform;
+            prop.SetLocalPositionAndRotation(pose.propPosition, Quaternion.Euler(pose.propRotation));
+            prop.localScale = pose.propScale;
         }
     }
 

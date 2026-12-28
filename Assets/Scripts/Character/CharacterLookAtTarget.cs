@@ -5,6 +5,9 @@ public class CharacterLookAtTarget : MonoBehaviour
 {
     [SerializeField] private MultiAimConstraint headAim;
 
+    /// <summary>Glowa idzie za animacja, a nie za kamera.</summary>
+    public void DisableLook() => headAim.weight = 0f;
+
     public void SetSourceTarget(Transform target)
     {
         var sources = headAim.data.sourceObjects;

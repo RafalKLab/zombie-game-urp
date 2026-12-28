@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ab47eb8dc5c5de42abe34e636538f05, type: 3}
+  m_Name: CharacterAshley
+  m_EditorClassIdentifier: Assembly-CSharp::PlayableCharacterSO
+  prefab: {fileID: 8010126536482335897, guid: 4395f16719ae52a4f994517f57684f16, type: 3}
+  mesh: {fileID: 3059779912427107963, guid: aa2847beebed6fd4398d97fdafc47140, type: 3}
+  sprite: {fileID: 21300000, guid: 8bac95051e313744f8efd91b750855fe, type: 3}
+  previewPose: {fileID: 11400000, guid: 33d746ff396d09245992c7cb6bd18012, type: 2}
+  characterName: Ashley
+  walkSpeed: 2
+  runSpeed: 4.5
+  maxHealth: 300
+  aimingTime: 0.7
+  enemyDetectRadius: 50

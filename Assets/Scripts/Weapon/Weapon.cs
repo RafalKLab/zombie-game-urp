@@ -6,6 +6,8 @@ public class Weapon : MonoBehaviour
 {
     [SerializeField] private WeaponTypeSO weaponTypeSO;
     [SerializeField] private Transform muzzle;
+    [Tooltip("Ruchomy zamek. Moze byc pusty.")]
+    [SerializeField] private WeaponBolt bolt;
     private AudioSource audioSource;
 
     private void Start()
@@ -25,6 +27,7 @@ public class Weapon : MonoBehaviour
     {
         PlayShotAudio();
         ShowTracer(shot);
+        if (bolt != null) bolt.Play();
     }
 
     public void PlayCooldown()

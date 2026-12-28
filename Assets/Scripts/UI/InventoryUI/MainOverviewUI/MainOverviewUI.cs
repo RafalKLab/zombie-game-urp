@@ -31,6 +31,8 @@ public class MainOverviewUI : MonoBehaviour
     [SerializeField] private bool baseViewEnabled = true;
 
     public bool IsGameplayUi { get; private set; }
+    public bool CharacterMenuEnabled => characterMenuEnabled;
+    public bool BaseViewEnabled => baseViewEnabled;
     public bool IsBaseViewOpen => baseViewUI.IsActive;
 
     private void Start()
@@ -75,6 +77,17 @@ public class MainOverviewUI : MonoBehaviour
         }
 
         ShowBaseView();
+    }
+
+    // klikniecie zakladki na gornym pasku; druga zakladka nie zamyka menu, tylko zmienia widok
+    public void OpenCharactersTab()
+    {
+        if (characterMenuEnabled && !selectCharacterStage.IsActive) ShowCharacterSelectStage();
+    }
+
+    public void OpenBaseTab()
+    {
+        if (baseViewEnabled && !baseViewUI.IsActive) ShowBaseView();
     }
 
     public void ShowCharacterSelectStage()

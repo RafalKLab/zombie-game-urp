@@ -9,9 +9,13 @@ public class BaseViewSlotUI : MonoBehaviour
     [SerializeField] private Button button;
     [SerializeField] private TextMeshProUGUI mainText;
     [SerializeField] private TextMeshProUGUI secText;
+    [Tooltip("Pasek w kolorze stanu. Moze byc pusty.")]
+    [SerializeField] private Image stateMark;
 
     [Tooltip("Etykieta trzyma sie swojego miejsca w swiecie, zamiast stalej pozycji na ekranie.")]
     [SerializeField] private bool placeOverSlot;
+    [Tooltip("Miejsce na gorny pasek i surowce, etykieta tam nie wchodzi.")]
+    [SerializeField] private float topMargin = 130f;
 
     private BaseManager baseManager;
 
@@ -35,7 +39,7 @@ public class BaseViewSlotUI : MonoBehaviour
             // etykieta nie wychodzi poza ekran
             Vector2 limit = (parent.rect.size - rect.rect.size) * 0.5f - Vector2.one * 20f;
             local.x = Mathf.Clamp(local.x, -limit.x, limit.x);
-            local.y = Mathf.Clamp(local.y, -limit.y, limit.y);
+            local.y = Mathf.Clamp(local.y, -limit.y, limit.y - topMargin);
             rect.localPosition = local;
         }
     }
@@ -65,6 +69,8 @@ public class BaseViewSlotUI : MonoBehaviour
             }
 
             secText.text = BaseDetailSlotViewUI.GetStateLabel(baseSlotRef.Data);
+            if (stateMark != null)
+                stateMark.color = secText.color = BaseDetailSlotViewUI.GetStateColor(baseSlotRef.Data.SlotState);
         }
     }
 

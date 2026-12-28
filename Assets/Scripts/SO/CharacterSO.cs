@@ -7,6 +7,8 @@ public class CharacterSO : ScriptableObject
     public Transform prefab;
     public Transform mesh;
     public Sprite sprite;
+    [Tooltip("Poza w menu wyboru postaci. Puste = zwykle stanie.")]
+    public PreviewPoseSO previewPose;
 
     [Header("Identity")]
     public string characterName;
