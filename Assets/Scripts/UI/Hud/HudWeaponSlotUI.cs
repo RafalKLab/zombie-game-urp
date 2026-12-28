@@ -27,8 +27,7 @@ public class HudWeaponSlotUI : MonoBehaviour
         if (gameObject.activeSelf != (weapon != null)) gameObject.SetActive(weapon != null);
         if (weapon == null) return;
 
-        // bron bez wlasnej bialej ikonki pokazuje zwykla
-        Sprite sprite = weapon.hudIcon != null ? weapon.hudIcon : weapon.icon;
+        Sprite sprite = weapon.UiIcon;
         if (icon.sprite != sprite) icon.sprite = sprite;
 
         group.alpha = inHand ? inHandAlpha : carriedAlpha;

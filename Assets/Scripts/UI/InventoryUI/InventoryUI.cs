@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using static CharacterWeaponHandler;
 
@@ -17,6 +18,10 @@ public class InventoryUI : MonoBehaviour
     [Header("Player equipped")]
     [SerializeField] private EquippedInventoryUI equippedInventoryUI;
     [SerializeField] private EquippedInventoryUI equippedMeleeInventoryUI;
+
+    [Header("Labels (moga byc puste)")]
+    [SerializeField] private TextMeshProUGUI hugeSlotCountText;
+    [SerializeField] private TextMeshProUGUI normalSlotCountText;
 
     [Header("Prefabs")]
     [SerializeField] private NormalSlotInventoryUI normalSlotPrefab;
@@ -222,7 +227,8 @@ public class InventoryUI : MonoBehaviour
             characterInventory.GetHugeSlots(),
             uiHugeSlotList,
             () => Instantiate(hugeSlotPrefab, hugeSlotContainer),
-            (ui, stack) => ui.Init(stack, characterCore),
+            // przy otwartym magazynie klikniecie przenosi, wiec menu akcji nie jest potrzebne
+            (ui, stack) => ui.Init(stack, characterCore, !CanTransfer),
             mainInventory,
             secondaryInventory,
             true
@@ -232,13 +238,26 @@ public class InventoryUI : MonoBehaviour
             characterInventory.GetNormalSlots(),
             uiNormalSlotList,
             () => Instantiate(normalSlotPrefab, normalSlotContainer),
-            (ui, stack) => ui.Init(stack, characterCore),
+            (ui, stack) => ui.Init(stack, characterCore, !CanTransfer),
             mainInventory,
             secondaryInventory,
             true
         );
 
+        ShowCount(hugeSlotCountText, characterInventory.GetHugeSlots());
+        ShowCount(normalSlotCountText, characterInventory.GetNormalSlots());
+
         inventoryBlock.gameObject.SetActive(true);
+    }
+
+    private static void ShowCount(TextMeshProUGUI label, IReadOnlyList<ItemStack> slots)
+    {
+        if (label == null) return;
+
+        int used = 0;
+        foreach (ItemStack stack in slots)
+            if (stack != null) used++;
+        label.text = $"{used} / {slots.Count}";
     }
 
     public void ShowSecondary(Inventory inventory)

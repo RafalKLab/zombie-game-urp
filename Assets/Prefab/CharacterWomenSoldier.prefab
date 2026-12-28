@@ -945,6 +945,7 @@ GameObject:
   - component: {fileID: 6252716380759326638}
   - component: {fileID: 7648923656131843978}
   - component: {fileID: 7666567554040099671}
+  - component: {fileID: 8564595386202102751}
   m_Layer: 0
   m_Name: CharacterWomenSoldier
   m_TagString: Untagged
@@ -1109,6 +1110,8 @@ MonoBehaviour:
   animatorAimLayer: 1
   rifleCarryLayerName: RifleCarry
   rifleCarryWeight: 0.85
+  crouchArmsLayerName: CrouchArms
+  crouchBlendSpeed: 6
   aimFollowSpeed: 14
   maxAimUp: 45
   maxAimDown: 45
@@ -1377,8 +1380,27 @@ MonoBehaviour:
   maxStamina: 100
   recoveryPerSecond: 25
   recoveryDelay: 0.8
+  sprintCostPerSecond: 12
+  minToStartSprint: 15
   tiredSpeed: 0.7
   tiredStrength: 0.5
+--- !u!114 &8564595386202102751
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2677238270325724499}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d519c662c6a10c419525709d15fdff2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BulletHitReaction
+  effects: {fileID: 11400000, guid: cd5ddd190ad12464ba38bee246e34999, type: 2}
+  flinchAngle: 20
+  riseTime: 0.05
+  fadeTime: 0.35
+  bodyShare: 0.5
 --- !u!1 &2708121904272645449
 GameObject:
   m_ObjectHideFlags: 0

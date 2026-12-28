@@ -29,8 +29,12 @@ public class ZombieAnimatorFacade : MonoBehaviour
     private const float HitClipStart = 0.27f;
     private const float HitClipPart = 0.9f;
     private const float DeathBackStart = 1.3f;
+    private const string DeathFrontState = "Death Front";
     private static readonly int hitSpeedHash = Animator.StringToHash("HitSpeed");
     private static readonly int attackSpeedHash = Animator.StringToHash("AttackSpeed");
+    private static readonly int moveRateHash = Animator.StringToHash("MoveRate");
+    private const float WalkClipSpeed = 0.8f;
+    private const float RunClipSpeed = 4.7f;
     private Coroutine freezeRoutine;
 
     private void Awake()
@@ -49,6 +53,9 @@ public class ZombieAnimatorFacade : MonoBehaviour
 
         float worldSpeed = agent.velocity.magnitude;
         animator.SetFloat(speedHash, worldSpeed, speedDampTime, Time.deltaTime);
+        // klip biegu pasuje do pogoni; w wolniejszym biegu nogi tez musza zwolnic, inaczej sie slizgaja
+        float moveRate = worldSpeed > WalkClipSpeed ? Mathf.Clamp(worldSpeed / RunClipSpeed, 0.5f, 1.15f) : 1f;
+        animator.SetFloat(moveRateHash, moveRate, speedDampTime, Time.deltaTime);
     }
 
     public void PlayAttack()
@@ -93,6 +100,12 @@ public class ZombieAnimatorFacade : MonoBehaviour
     public void PlayDeathBackwards()
     {
         if (animator) animator.CrossFadeInFixedTime(DeathBackState, 0.12f, 0, DeathBackStart);
+    }
+
+    /// <summary>Upadek na twarz: ciche zabojstwo albo strzal w plecy.</summary>
+    public void PlayDeathForward(float startTime)
+    {
+        if (animator) animator.CrossFadeInFixedTime(DeathFrontState, 0.12f, 0, startTime);
     }
 
     /// <summary>Krotkie zatrzymanie animacji przy trafieniu.</summary>

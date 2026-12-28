@@ -33,8 +33,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -40, y: 60}
-  m_SizeDelta: {x: 430, y: 84}
+  m_AnchoredPosition: {x: -40, y: 160}
+  m_SizeDelta: {x: 400, y: 72}
   m_Pivot: {x: 1, y: 0}
 --- !u!114 &1369851002734298650
 MonoBehaviour:
@@ -50,4 +50,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemNotificationsUI
   entryPrefab: {fileID: 3850507368015489529, guid: ed0cac6af03b7114a8051b819bf9834e, type: 3}
   maxEntries: 5
-  spacing: 10
+  spacing: 8

@@ -28,6 +28,7 @@ public class Weapon : MonoBehaviour
         PlayShotAudio();
         ShowTracer(shot);
         if (bolt != null) bolt.Play();
+        if (weaponTypeSO != null) Noise.Make(muzzle.position, weaponTypeSO.noiseRadius, transform.root);
     }
 
     public void PlayCooldown()

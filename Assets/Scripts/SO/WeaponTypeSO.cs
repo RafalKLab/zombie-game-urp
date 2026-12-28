@@ -60,6 +60,10 @@ public class WeaponTypeSO : ScriptableObject
     public Transform prefab;
     public TracerTypeSO tracerTypeSO;
 
+    [Header("Noise")]
+    [Tooltip("Z ilu metrow zombie slysza strzal.")]
+    [Min(0f)] public float noiseRadius = 40f;
+
     [Header("Shot audio")]
     public AudioClip shotClip;
     [Range(0f, 1f)] public float shotVolume = 1f;

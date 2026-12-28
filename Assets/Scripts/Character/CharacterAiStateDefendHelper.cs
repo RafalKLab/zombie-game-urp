@@ -221,6 +221,8 @@ public class CharacterAiStateDefendHelper
                 continue;
             }
 
+            if (!potential.CanBeNoticedBy(ownerTransform, detectRadius)) continue;
+
             Health hp = potential.GetComponentInParent<Health>();
             if (hp == null || hp.IsDead) continue;
 

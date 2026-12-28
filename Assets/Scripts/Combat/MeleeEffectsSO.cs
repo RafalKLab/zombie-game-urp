@@ -40,6 +40,19 @@ public class MeleeEffectsSO : ScriptableObject
         PlayBlood(point, direction, 0.6f);
     }
 
+    /// <summary>Pocisk: troche krwi pryska w strone strzelca, wiecej leci dalej za pociskiem.</summary>
+    public void PlayBulletHit(Vector3 point, Vector3 direction, float strength)
+    {
+        PlayBlood(point, direction, 0.8f * strength);
+        if (showBlood && bloodPrefab != null)
+        {
+            ParticleSystem back = Instantiate(bloodPrefab, point, Quaternion.LookRotation(-direction));
+            back.transform.localScale = Vector3.one * (0.45f * strength);
+        }
+
+        if (hitSounds != null && hitSounds.Length > 0) PlayAt(hitSounds[Random.Range(0, hitSounds.Length)], point);
+    }
+
     private void PlayAt(AudioClip clip, Vector3 point)
     {
         if (clip != null) AudioSource.PlayClipAtPoint(clip, point, defenseVolume);

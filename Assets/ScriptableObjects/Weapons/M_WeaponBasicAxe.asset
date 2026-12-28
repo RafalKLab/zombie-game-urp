@@ -101,6 +101,15 @@ MonoBehaviour:
     damageThrough: 0
     arc: 160
     breakStun: 1
+  stealth:
+    animatorState: Stealth Axe
+    speed: 1
+    startTime: 0.15
+    hitTime: 0.82
+    endTime: 1.5
+    distance: 0.95
+    victimFallStart: 0.95
+    cameraKick: {x: 0.3, y: 1.2}
   prefab: {fileID: 6790044722039835336, guid: 3bec72ef294080d498bec5a29d6f1c75, type: 3}
   hitFleshClip: {fileID: 8300000, guid: 0d4915d1a339bdf48aae22d6746d9d62, type: 3}
   hitFleshClipVolume: 1

@@ -6,6 +6,9 @@ using UnityEngine.UI;
 
 public class HugeSlotInventoryUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
+    [Tooltip("Podswietlenie slotu pod kursorem. Moze byc puste.")]
+    [SerializeField] private GameObject hoverMark;
+
     [Header("Item actions")]
     [SerializeField] private Transform actionMenu;
     [SerializeField] private InventoryItemActionButtonUI actionButtonPrefab;
@@ -26,6 +29,8 @@ public class HugeSlotInventoryUI : MonoBehaviour, IPointerEnterHandler, IPointer
         if (itemName == null) return;
 
         this.itemStack = itemStack;
+
+        if (hoverMark != null) hoverMark.SetActive(false);
 
         // ukryj menu przy re-inicie
         if (actionMenu != null)
@@ -71,7 +76,7 @@ public class HugeSlotInventoryUI : MonoBehaviour, IPointerEnterHandler, IPointer
 
         itemImage.gameObject.SetActive(true);
         itemName.gameObject.SetActive(true);
-        itemImage.sprite = itemStack.definition.icon;
+        itemImage.sprite = itemStack.definition.UiIcon;
         itemName.text = itemStack.definition.displayName;
 
         if (initItemActions)
@@ -103,12 +108,14 @@ public class HugeSlotInventoryUI : MonoBehaviour, IPointerEnterHandler, IPointer
     {
         if (itemStack == null) return;
 
+        if (hoverMark != null) hoverMark.SetActive(true);
         if (actionMenu != null)
             actionMenu.gameObject.SetActive(true);
     }
 
     public void OnPointerExit(PointerEventData eventData)
     {
+        if (hoverMark != null) hoverMark.SetActive(false);
         if (actionMenu != null)
             actionMenu.gameObject.SetActive(false);
     }

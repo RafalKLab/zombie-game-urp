@@ -45,6 +45,11 @@ public class CharacterAnimatorFacade : MonoBehaviour
     [Tooltip("1 = gora ciala sztywno trzyma karabin, mniej = bardziej buja sie w rytm biegu.")]
     [SerializeField, Range(0f, 1f)] private float rifleCarryWeight = 0.85f;
 
+    [Header("Crouch")]
+    [Tooltip("Warstwa z tulowiem i rekami w kucaniu bez broni palnej. Karabin i pistolet w celowaniu maja wlasne.")]
+    [SerializeField] private string crouchArmsLayerName = "CrouchArms";
+    [SerializeField] private float crouchBlendSpeed = 6f;
+
     [Header("Aim Up/Down")]
     [Tooltip("Jak szybko cialo podaza za celownikiem.")]
     [SerializeField] private float aimFollowSpeed = 14f;
@@ -103,14 +108,29 @@ public class CharacterAnimatorFacade : MonoBehaviour
         public Transform spine;
         public Transform target;
         public Vector3 restPosition;
+        // od kregoslupa stojacej postaci do celu
+        public Vector3 fromSpine;
     }
 
     private readonly List<BodyAimTarget> bodyAimTargets = new List<BodyAimTarget>();
     private float wantedAimPitch;
     private float aimPitch;
+    private bool crouchMovedTargets;
 
     private int rifleCarryLayer = -1;
     private bool carryRifle = false;
+
+    private const string CrouchState = "Crouch";
+    private static readonly int crouchHash = Animator.StringToHash("Crouch");
+    private static readonly int crouchArmedHash = Animator.StringToHash("CrouchArmed");
+    private static readonly int crouchXHash = Animator.StringToHash("CrouchX");
+    private static readonly int crouchZHash = Animator.StringToHash("CrouchZ");
+    private int crouchArmsLayer = -1;
+    private bool crouching;
+    private bool crouchArmed;
+    private bool crouchLongGun;
+    // 0 = stoi, 1 = kuca
+    private float crouchBlend;
 
     // rozgladanie sie: x = gora/dol, y = na boki
     private class LookBone
@@ -154,6 +174,7 @@ public class CharacterAnimatorFacade : MonoBehaviour
         buildSpeedHash = Animator.StringToHash(buildSpeed);
 
         rifleCarryLayer = animator.GetLayerIndex(rifleCarryLayerName);
+        crouchArmsLayer = animator.GetLayerIndex(crouchArmsLayerName);
 
         neck = CreateLookBone(HumanBodyBones.Neck);
         head = CreateLookBone(HumanBodyBones.Head);
@@ -189,12 +210,15 @@ public class CharacterAnimatorFacade : MonoBehaviour
 
         if (rifleCarryLayer >= 0)
         {
+            // w kucki rece trzymaja karabin tak samo jak w staniu, z klipu kucania sa tylko nogi
+            float carryWeight = crouching && crouchLongGun && !isAiming ? 1f : carryRifle ? rifleCarryWeight : 0f;
             animator.SetLayerWeight(
                 rifleCarryLayer,
-                Mathf.MoveTowards(animator.GetLayerWeight(rifleCarryLayer), carryRifle ? rifleCarryWeight : 0f, aimLerpSpeed * Time.deltaTime)
+                Mathf.MoveTowards(animator.GetLayerWeight(rifleCarryLayer), carryWeight, aimLerpSpeed * Time.deltaTime)
             );
         }
 
+        UpdateCrouch();
         UpdateBodyAimTargets();
 
         float currentRigTarget = isAiming ? 1f : 0f;
@@ -326,6 +350,8 @@ public class CharacterAnimatorFacade : MonoBehaviour
                     spine = bodyAim.data.constrainedObject,
                     target = sources[0].transform,
                     restPosition = transform.InverseTransformPoint(sources[0].transform.position),
+                    fromSpine = transform.InverseTransformPoint(sources[0].transform.position)
+                        - transform.InverseTransformPoint(bodyAim.data.constrainedObject.position),
                 });
             }
         }
@@ -340,7 +366,8 @@ public class CharacterAnimatorFacade : MonoBehaviour
     /// <summary>Przesuwa cele tulowia po luku wokol kregoslupa, wiec bron, rece i glowa ida za celownikiem.</summary>
     private void UpdateBodyAimTargets()
     {
-        if (aimPitch == 0f && wantedAimPitch == 0f) return;
+        if (aimPitch == 0f && wantedAimPitch == 0f && crouchBlend <= 0f && !crouchMovedTargets) return;
+        crouchMovedTargets = crouchBlend > 0f;
 
         aimPitch = Mathf.Lerp(aimPitch, wantedAimPitch, 1f - Mathf.Exp(-aimFollowSpeed * Time.deltaTime));
         if (Mathf.Abs(aimPitch - wantedAimPitch) < 0.01f) aimPitch = wantedAimPitch;
@@ -349,8 +376,10 @@ public class CharacterAnimatorFacade : MonoBehaviour
         foreach (var bodyAim in bodyAimTargets)
         {
             Vector3 pivot = transform.InverseTransformPoint(bodyAim.spine.position);
-            bodyAim.target.position = transform.TransformPoint(
-                aimPitch == 0f ? bodyAim.restPosition : pivot + rotation * (bodyAim.restPosition - pivot));
+            Vector3 standing = aimPitch == 0f ? bodyAim.restPosition : pivot + rotation * (bodyAim.restPosition - pivot);
+            // w kucaniu cel schodzi razem z kregoslupem, inaczej postac celowalaby w gore
+            Vector3 crouched = pivot + rotation * bodyAim.fromSpine;
+            bodyAim.target.position = transform.TransformPoint(Vector3.Lerp(standing, crouched, crouchBlend));
         }
     }
 
@@ -372,6 +401,12 @@ public class CharacterAnimatorFacade : MonoBehaviour
         if (!animator) return;
 
         animator.SetTrigger(weaponDeathParamHash);
+    }
+
+    /// <summary>Upadek na twarz po cichym zabojstwie, bez dlugiego zataczania sie.</summary>
+    public void PlayDeathForward(float startTime)
+    {
+        if (animator) animator.CrossFadeInFixedTime("Death from weapon", 0.12f, 0, startTime);
     }
 
     public void EnableRifleIdle()
@@ -411,6 +446,39 @@ public class CharacterAnimatorFacade : MonoBehaviour
         animator.SetBool(playerRunHash, running);
         // po biegu zostaje ostatnia poza, zeby nie mignela inna w czasie przejscia
         if (running) animator.SetFloat(playerRunRifleHash, withRifle ? 1f : 0f, 0.1f, Time.deltaTime);
+    }
+
+    /// <summary>Kucanie gracza. Armed: bron palna w rece (przykleka na kolano). LongGun: karabin trzymany oburacz.</summary>
+    public void SetCrouch(bool enabled, bool armed, bool longGun)
+    {
+        if (!animator) return;
+
+        crouching = enabled;
+        crouchArmed = armed;
+        crouchLongGun = longGun;
+        animator.SetBool(crouchHash, enabled);
+    }
+
+    private void UpdateCrouch()
+    {
+        crouchBlend = Mathf.MoveTowards(crouchBlend, crouching ? 1f : 0f, crouchBlendSpeed * Time.deltaTime);
+
+        if (crouching)
+        {
+            Vector3 local = transform.InverseTransformDirection(agent.velocity);
+            animator.SetFloat(crouchXHash, local.x, dampTime, Time.deltaTime);
+            animator.SetFloat(crouchZHash, local.z, dampTime, Time.deltaTime);
+            animator.SetFloat(crouchArmedHash, crouchArmed ? 1f : 0f, dampTime, Time.deltaTime);
+        }
+
+        if (crouchArmsLayer < 0) return;
+
+        // ciosy i reakcje na cios maja wlasne animacje calego ciala
+        AnimatorStateInfo state = animator.IsInTransition(0) ? animator.GetNextAnimatorStateInfo(0) : animator.GetCurrentAnimatorStateInfo(0);
+        bool ownArms = crouching && !crouchLongGun && !isAiming && state.IsName(CrouchState);
+        animator.SetLayerWeight(
+            crouchArmsLayer,
+            Mathf.MoveTowards(animator.GetLayerWeight(crouchArmsLayer), ownArms ? 1f : 0f, aimLerpSpeed * Time.deltaTime));
     }
 
     /// <summary>Praca mlotkiem w petli. Predkosc: ile uderzen na sekunde.</summary>
@@ -454,7 +522,7 @@ public class CharacterAnimatorFacade : MonoBehaviour
     {
         if (!animator) return;
 
-        animator.CrossFadeInFixedTime(moving ? "Player Run" : "Idle Walk Run", blend, 0);
+        animator.CrossFadeInFixedTime(crouching ? CrouchState : moving ? "Player Run" : "Idle Walk Run", blend, 0);
     }
 
     /// <summary>Blok: rece trzymaja bron przed soba, nogi chodza normalnie.</summary>

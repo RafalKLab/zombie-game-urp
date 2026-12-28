@@ -37,6 +37,11 @@ public class PlayerHudUI : MonoBehaviour
     [SerializeField] private GameObject charactersShortcut;
     [SerializeField] private TextMeshProUGUI charactersKey;
 
+    [Header("Stealth")]
+    [Tooltip("Podpowiedz, gdy mozna zabic po cichu.")]
+    [SerializeField] private GameObject stealthPrompt;
+    [SerializeField] private TextMeshProUGUI stealthKey;
+
     private CharacterCore core;
     private CharacterStamina stamina;
 
@@ -47,6 +52,7 @@ public class PlayerHudUI : MonoBehaviour
         pistolSlot.SetKey(KeyName(input.Character.Pistol));
         rifleSlot.SetKey(KeyName(input.Character.Rifle));
         meleeSlot.SetKey(KeyName(input.Character.Melee));
+        if (stealthKey != null) stealthKey.text = KeyName(input.Character.Attack);
         baseKey.text = KeyName(input.BaseViewAction);
         inventoryKey.text = KeyName(input.InventoryAction);
         charactersKey.text = KeyName(input.CharactersAction);
@@ -87,6 +93,7 @@ public class PlayerHudUI : MonoBehaviour
 
         UpdateBars();
         UpdateWeapons();
+        if (stealthPrompt != null && stealthPrompt.activeSelf != core.StealthKillReady) stealthPrompt.SetActive(core.StealthKillReady);
     }
 
     private void UpdateBars()

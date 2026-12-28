@@ -84,6 +84,8 @@ public sealed class HitscanShooterService
                 damage *= hitZone.DamageMultiplier;
 
             health.TakeDamage(damage, delay, weaponType);
+            if (health.TryGetComponent(out BulletHitReaction reaction))
+                reaction.React(hit.collider, hit.point, direction, damage, delay, ignoreRoot);
 
             penetrationsDone++;
 

@@ -43,8 +43,8 @@ public class ItemNotificationEntryUI : MonoBehaviour
         Type = type;
         height = startHeight;
 
-        icon.sprite = item.icon;
-        icon.enabled = item.icon != null;
+        icon.sprite = item.UiIcon;
+        icon.enabled = icon.sprite != null;
         nameText.text = item.displayName;
 
         Color color = type switch
@@ -68,7 +68,8 @@ public class ItemNotificationEntryUI : MonoBehaviour
         {
             ItemNotificationType.DroppedNoSpace => "Bag full - left on the ground",
             ItemNotificationType.StoredInBase => "Moved to base storage",
-            _ => $"In bag: {totalInBag}",
+            // bron, ktora od razu trafila na swoje miejsce, nie lezy w plecaku
+            _ => totalInBag == 0 && Item is WeaponItemSO ? "Equipped" : $"In bag: {totalInBag}",
         };
     }
 

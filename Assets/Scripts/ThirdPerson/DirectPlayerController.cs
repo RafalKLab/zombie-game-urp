@@ -28,7 +28,19 @@ public class DirectPlayerController : MonoBehaviour
     [Tooltip("Sprint z wcisnietym Shift.")]
     [SerializeField] private float sprintSpeed = 6f;
     [SerializeField] private float aimMoveSpeed = 2f;
+    [Tooltip("Chod w kucki. C kuca i wstaje, sprint tez wstaje.")]
+    [SerializeField] private float crouchSpeed = 1.6f;
+    [SerializeField] private float crouchAimSpeed = 1.2f;
+    [Tooltip("Tyle sekund po strzale albo zwyklym ciosie kucajacy nie jest ukryty.")]
+    [SerializeField] private float noiseTime = 1.5f;
     [SerializeField] private float acceleration = 20f;
+
+    [Header("Noise (z ilu metrow slysza zombie)")]
+    [Tooltip("Chod i kucanie sa bezglosne. Halas strzalu jest w WeaponTypeSO.")]
+    [SerializeField] private float sprintNoise = 18f;
+    [SerializeField] private float runNoise = 8f;
+    [Tooltip("Zwykle ciosy. Ciche zabojstwo jest bezglosne.")]
+    [SerializeField] private float meleeNoise = 6f;
     [SerializeField] private float turnSpeed = 720f;
 
     [Header("Camera")]
@@ -37,6 +49,7 @@ public class DirectPlayerController : MonoBehaviour
     [SerializeField] private float minPitch = -35f;
     [SerializeField] private float maxPitch = 65f;
     [SerializeField] private float pivotHeight = 1.5f;
+    [SerializeField] private float crouchPivotHeight = 1.05f;
     [SerializeField] private float normalDistance = 3.6f;
     [SerializeField] private float armedDistance = 2.6f;
     [SerializeField] private float aimDistance = 1.5f;
@@ -56,6 +69,7 @@ public class DirectPlayerController : MonoBehaviour
     [SerializeField] private float keepAimAfterShot = 0.8f;
     [Tooltip("Wysokosc barkow, od ktorej liczy sie kat celowania w gore i w dol.")]
     [SerializeField] private float shoulderHeight = 1.4f;
+    [SerializeField] private float crouchShoulderHeight = 0.95f;
 
     [Header("Recoil")]
     [Tooltip("Mnoznik odrzutu przy celowaniu. Sila odrzutu kazdej broni jest w jej WeaponTypeSO.")]
@@ -78,6 +92,7 @@ public class DirectPlayerController : MonoBehaviour
     [SerializeField] private float headNeutralFrom = 100f;
     [SerializeField] private float headNeutralAt = 140f;
 
+    private const float NoiseInterval = 0.4f;
     private const float RecoilKickSpeed = 30f;
     // zwykle pochylenie kamery za plecami: wtedy glowa patrzy prosto
     private const float RestPitch = 12f;
@@ -118,7 +133,11 @@ public class DirectPlayerController : MonoBehaviour
     // nowe ciosy (seria i mocny); meleeAttacking to stary cios: noz i rozbijanie mebli pod E
     private PlayerMeleeCombat combat;
     private PlayerMeleeDefense defense;
-    private bool Attacking => meleeAttacking || (combat != null && combat.IsAttacking);
+    private PlayerStealthKill stealth;
+    // klikniecie, ktore zaczelo ciche zabojstwo, nie moze potem wywolac zwyklego ciosu
+    private bool stealthClick;
+    private bool Swinging => meleeAttacking || (combat != null && combat.IsAttacking);
+    private bool Attacking => Swinging || (stealth != null && stealth.IsActive);
     private bool meleeAttacking;
     private float meleeAttackStarted;
     private float nextMeleeTime;
@@ -133,6 +152,12 @@ public class DirectPlayerController : MonoBehaviour
 
     // przelacznik: zostaje do nastepnego wcisniecia
     private bool walking;
+    private bool crouching;
+    private float noisyUntil;
+    private float nextNoise;
+    private Vector3 previousPosition;
+    private float currentPivotHeight;
+    private AiTarget myTarget;
     private bool sprinting;
     private CharacterStamina stamina;
     // kondycja sie skonczyla: do nastepnego sprintu trzeba puscic Shift
@@ -184,6 +209,9 @@ public class DirectPlayerController : MonoBehaviour
         combat.OnHit += MeleeCombatHit;
         defense = new PlayerMeleeDefense(core, animatorFacade);
         defense.OnShake += ShakeCamera;
+        stealth = new PlayerStealthKill(core, animatorFacade);
+        stealth.OnHit += StealthHit;
+        myTarget = core.GetComponent<AiTarget>();
         defense.OnStunned += Defense_OnStunned;
         core.MeleeDefender = defense.Receive;
         core.SetDirectControl(true);
@@ -199,6 +227,11 @@ public class DirectPlayerController : MonoBehaviour
         velocity = Vector3.zero;
         walking = false;
         sprinting = false;
+        crouching = false;
+        stealthClick = false;
+        noisyUntil = 0f;
+        previousPosition = core.transform.position;
+        currentPivotHeight = pivotHeight;
         yaw = character.transform.eulerAngles.y;
         pitch = RestPitch;
         recoil = pendingRecoil = Vector2.zero;
@@ -218,9 +251,12 @@ public class DirectPlayerController : MonoBehaviour
             animatorFacade.OnMeleeAttackEnd -= MeleeAttackEnd;
             if (!core.IsDead)
             {
+                stealth.Cancel();
                 combat.Cancel();
                 defense.Stop();
             }
+            StopCrouch();
+            stealth = null;
             core.MeleeDefender = null;
             combat = null;
             defense = null;
@@ -252,6 +288,8 @@ public class DirectPlayerController : MonoBehaviour
         animatorFacade.SetHeadLook(Vector2.zero, 0f);
         StopBuilding();
         defense.Stop();
+        stealth.Cancel();
+        StopCrouch();
     }
 
     private void Update()
@@ -277,11 +315,12 @@ public class DirectPlayerController : MonoBehaviour
 
         InputActions.CharacterActions controls = Controls;
         // ogluszony po ciosie moze sie tylko rozgladac
-        bool canAct = canControl && !defense.IsStunned;
+        bool canAct = canControl && !defense.IsStunned && !stealth.IsActive;
         if (canAct)
         {
             HandleWeaponKeys(controls);
             if (controls.ToggleWalk.WasPressedThisFrame()) walking = !walking;
+            if (controls.Crouch.WasPressedThisFrame()) crouching = !crouching;
             if (controls.Interact.WasPressedThisFrame() && !TryStartDemolish()) character.TryInteract();
         }
         pressedSlot = -1;
@@ -291,7 +330,10 @@ public class DirectPlayerController : MonoBehaviour
         bool rangedReady = core.IsRangedInHand && !core.IsRangedChanging;
         bool aimHeld = canAct && controls.Aim.IsPressed();
         bool aiming = aimHeld && rangedReady;
-        bool attackHeld = canAct && controls.Attack.IsPressed();
+        if (!controls.Attack.IsPressed()) stealthClick = false;
+        bool attackPressed = canAct && controls.Attack.WasPressedThisFrame();
+        if (UpdateStealth(attackPressed)) canAct = aimHeld = aiming = attackPressed = false;
+        bool attackHeld = canAct && controls.Attack.IsPressed() && !stealthClick;
 
         if (canControl) Look(controls.Look.ReadValue<Vector2>(), aiming);
         UpdateRecoil();
@@ -301,7 +343,7 @@ public class DirectPlayerController : MonoBehaviour
         bool blockPressed = canAct && controls.Aim.WasPressedThisFrame();
         // blok przerywa zamach
         if (blockPressed && defense.CanBlock && !meleeAttacking) combat.Cancel();
-        UpdateMeleeAttack(canAct && controls.Attack.WasPressedThisFrame(), attackHeld, moveInput);
+        if (!stealth.IsActive) UpdateMeleeAttack(attackPressed, attackHeld, moveInput);
 
         defense.ViewYaw = ViewYaw;
         defense.Tick(blockPressed, aimHeld, Attacking);
@@ -315,12 +357,20 @@ public class DirectPlayerController : MonoBehaviour
         UpdateBuilding(buildHeld, buildInterrupted);
 
         UpdateSprint(controls.Sprint.IsPressed(), canAct && !guarding && CanSprint(moveInput, faceCamera, attackHeld));
-        bool running = moveInput.sqrMagnitude > 0.01f && !faceCamera && !guarding && !Attacking;
+        // sprint i budowanie wstaja
+        if (sprinting || buildSite != null) crouching = false;
+        animatorFacade.SetCrouch(crouching, core.IsRangedInHand, core.IsRangedInHand && core.HasRangedOfType(WeaponType.Rifle));
+        if (Swinging) noisyUntil = Time.time + noiseTime;
+        myTarget.IsSneaking = crouching && Time.time >= noisyUntil;
+
+        bool running = moveInput.sqrMagnitude > 0.01f && !faceCamera && !guarding && !Attacking && !crouching;
         animatorFacade.SetPlayerRun(running, rangedReady && wanted == Held.Rifle, sprinting);
 
         if (buildSite != null) MoveToBuildSite();
         else if (defense.IsStunned) MoveStunned();
+        else if (stealth.IsActive) MoveStealth();
         else Move(moveInput, faceCamera || guarding);
+        MakeMoveNoise();
         UpdateWeaponPose(rangedReady, faceCamera);
         animatorFacade.SetAimPitch(faceCamera ? GetAimPitch() : 0f);
         bool standing = moveInput.sqrMagnitude <= 0.01f && !faceCamera && !guarding && !defense.IsStunned && !Attacking && buildSite == null;
@@ -360,8 +410,10 @@ public class DirectPlayerController : MonoBehaviour
 
     private void UpdateCameraPivot()
     {
+        currentPivotHeight = Mathf.Lerp(
+            currentPivotHeight, crouching ? crouchPivotHeight : pivotHeight, 1f - Mathf.Exp(-cameraBlendSpeed * Time.deltaTime));
         cameraPivot.SetPositionAndRotation(
-            core.transform.position + Vector3.up * pivotHeight,
+            core.transform.position + Vector3.up * currentPivotHeight,
             Quaternion.Euler(ViewPitch, ViewYaw, 0f));
     }
 
@@ -423,6 +475,7 @@ public class DirectPlayerController : MonoBehaviour
         Vector3 direction = cameraYaw * new Vector3(input.x, 0f, input.y);
 
         float speed = faceCamera ? aimMoveSpeed : sprinting ? sprintSpeed : walking ? walkSpeed : runSpeed;
+        if (crouching) speed = faceCamera ? crouchAimSpeed : crouchSpeed;
         if (meleeAttacking) speed *= 0.4f;
 
         bool inCombo = combat.IsAttacking;
@@ -446,6 +499,40 @@ public class DirectPlayerController : MonoBehaviour
             core.transform.rotation = Quaternion.RotateTowards(
                 core.transform.rotation, facing.Value, turnSpeed * Time.deltaTime);
         }
+    }
+
+    /// <summary>Sprint slychac daleko, lekki bieg blisko, a chod i kucanie wcale.</summary>
+    private void MakeMoveNoise()
+    {
+        // liczy sie prawdziwy ruch, wiec bieg w miejscu przy scianie jest cichy
+        Vector3 position = core.transform.position;
+        float speed = Vector3.Distance(position, previousPosition) / Mathf.Max(Time.deltaTime, 0.0001f);
+        previousPosition = position;
+        if (Time.time < nextNoise) return;
+
+        float radius = Swinging ? meleeNoise : 0f;
+        if (!crouching && speed > (walkSpeed + runSpeed) * 0.5f)
+            radius = Mathf.Max(radius, sprinting ? sprintNoise : runNoise);
+        if (radius <= 0f) return;
+
+        nextNoise = Time.time + NoiseInterval;
+        Noise.Make(position, radius, core.transform);
+    }
+
+    /// <summary>Podejscie za plecy ofiary i cios.</summary>
+    private void MoveStealth()
+    {
+        velocity = stealth.Velocity;
+        core.DirectMove(velocity);
+        core.transform.rotation = Quaternion.RotateTowards(core.transform.rotation, stealth.Facing, turnSpeed * Time.deltaTime);
+    }
+
+    private void StopCrouch()
+    {
+        crouching = false;
+        animatorFacade.SetCrouch(false, false, false);
+        if (myTarget != null) myTarget.IsSneaking = false;
+        core.StealthKillReady = false;
     }
 
     /// <summary>Ogluszony: leci tam, gdzie pchnal go cios.</summary>
@@ -656,7 +743,10 @@ public class DirectPlayerController : MonoBehaviour
         if (Mathf.Abs(Mathf.DeltaAngle(core.transform.eulerAngles.y, ViewYaw)) > 10f) return;
 
         if (core.DirectShoot(GetAimPoint(), aiming ? aimedSpread : hipFireSpread))
+        {
             AddRecoil(core.RangedType, aiming ? aimedRecoil : 1f);
+            noisyUntil = Time.time + noiseTime;
+        }
     }
 
     private void AddRecoil(WeaponTypeSO weapon, float multiplier)
@@ -697,7 +787,7 @@ public class DirectPlayerController : MonoBehaviour
     /// <summary>Kat od barkow postaci do punktu pod celownikiem: minus w gore, plus w dol.</summary>
     private float GetAimPitch()
     {
-        Vector3 shoulders = core.transform.position + Vector3.up * shoulderHeight;
+        Vector3 shoulders = core.transform.position + Vector3.up * (crouching ? crouchShoulderHeight : shoulderHeight);
         Vector3 toAim = GetAimPoint() - shoulders;
         float flat = new Vector2(toAim.x, toAim.z).magnitude;
 
@@ -732,6 +822,31 @@ public class DirectPlayerController : MonoBehaviour
         return point;
     }
 
+    // ===== Ciche zabojstwo =====
+
+    /// <summary>Zwraca true, gdy trwa ciche zabojstwo. Wtedy gracz moze sie tylko rozgladac.</summary>
+    private bool UpdateStealth(bool attackPressed)
+    {
+        if (stealth.IsActive)
+        {
+            stealth.Tick();
+            core.StealthKillReady = false;
+            return stealth.IsActive;
+        }
+
+        Vector3 view = Quaternion.Euler(0f, ViewYaw, 0f) * Vector3.forward;
+        bool canKill = crouching && !Swinging && !defense.IsStunned && !defense.IsBlocking && wanted == Held.Melee;
+        core.StealthKillReady = canKill && stealth.HasVictim(view);
+        if (!core.StealthKillReady || !attackPressed || !stealth.TryStart(view)) return false;
+
+        combat.Cancel();
+        stealthClick = true;
+        core.StealthKillReady = false;
+        return true;
+    }
+
+    private void StealthHit(StealthAttack attack) => ShakeCamera(attack.cameraKick);
+
     // ===== Walka wrecz =====
 
     /// <summary>Bron z seria (siekiera): klikniecia i mocny cios. Bez serii (noz) oraz rozbijanie mebla pod E: stary cios.</summary>
@@ -758,6 +873,7 @@ public class DirectPlayerController : MonoBehaviour
 
     private void Defense_OnStunned()
     {
+        stealth.Cancel();
         combat.Cancel();
         meleeAttacking = false;
         demolishTarget = null;

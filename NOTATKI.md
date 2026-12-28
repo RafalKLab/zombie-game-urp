@@ -5,7 +5,7 @@
 - Najpierw sprawdzamy, czy da się wykorzystać istniejące skrypty. Jeśli nie, tworzymy nowe obok starych.
 
 ## Do zrobienia: nowe sterowanie postacią
-Status (2026-12-26): WASD, mysz, bron pod 1/2/3, celowanie, strzelanie i sprint (Shift) sa zrobione. C i Spacja jeszcze NIE.
+Status (2026-12-26): WASD, mysz, bron pod 1/2/3, celowanie, strzelanie i sprint (Shift) sa zrobione. C (kucanie) tez, Spacja jeszcze NIE.
 
 Skrypty: `Assets/Scripts/ThirdPerson/DirectPlayerController.cs` i `Assets/Scripts/Character/CharacterCoreDirectControl.cs`.
 Powrot do starego sterowania w scenie: wylacz `DirectControl`, wlacz komponenty `MovementHandler` i `AttackHandler`.
@@ -18,7 +18,7 @@ Dotychczas postać chodziła po NavMeshu tam, gdzie kliknęło się myszką. W n
 | Myszka | obracanie |
 | Shift | sprint |
 | B | widok bazy z góry (Command center), działa z każdego miejsca. Zamyka B, Esc, E albo F |
-| C | przysiad (jeszcze nie zrobiony, klawisz jest wolny) |
+| C | kucanie (wcisnij, zeby kucnac albo wstac; sprint tez wstaje) |
 | N | menu postaci (też Tab) |
 | Spacja | skok |
 
@@ -94,7 +94,7 @@ Potem stop i granie. Jeśli wciąga, dokładamy resztę. Nowe pomysły trafiają
 ## Na później
 - Fabuła.
 - Wrak czołgu z karabinem i auto jako raidy wyjątkowe.
-- C i Spacja w sterowaniu.
+- Spacja w sterowaniu.
 - Animacja wyciągania pistoletu z kabury.
 
 ## Znane błędy do naprawy
@@ -147,7 +147,7 @@ Broń palna to luksus, AK47 i snajperka to rarytas. Na co dzień siekiera, nóż
 - 2 (w trakcie): zrobione kondycja (`CharacterStamina`, koszt ciosu: Stamina Cost w broni), blok z idealnym momentem, groźniejsze zombie i ogłuszenie gracza. Zostaje unik (Spacja).
 - Podniesiona broń zakłada się od razu, gdy jej miejsce (palna albo biała) jest puste (`InteractableActionPickUpStack`).
 - 3: umiejętności Axe, Knife, Sword i odcinanie kończyn. `zombo.fbx` ma już animacje czołgania (`Crawl`, `Running_Crawl`).
-- 4: nóż, skradanie na C, ciche zabójstwa, zombie dostają wzrok i słuch.
+- 4 (w trakcie): zrobione kucanie na C, skradanie i ciche zabójstwa. Zombie mają wzrok i słuch. Zostaje seria ciosów nożem.
 - 5: miecz.
 - 6: ludzie z osady walczą tak samo, broń palna i naboje rzadkie i głośne.
 
@@ -161,11 +161,18 @@ Broń palna to luksus, AK47 i snajperka to rarytas. Na co dzień siekiera, nóż
 - Nowe modele zombie: `Prefab/Zombies` (Ripped, Patient, Butcher, Burned), warianty prefabu `Zombie`: skrypty i liczby dziedziczą, zmieniony jest tylko wygląd i hitboxy. Modele i tekstury: `3Dmodels/Characters/Zombies`. Pliki robocze i skrypty Blendera: `D:/UNITY/_zombie_work`. Ciała i kości bazowe: Human Base Meshes z blender.org (CC0).
 - Ruchomy zamek AK47: `WeaponBolt` na prefabie `WeaponAK47` (część `Tiro`, cofnięcie 7 cm, czasy ruchu). Inna broń: dodaj `WeaponBolt`, wskaż ruchomą część i wpisz go w `Weapon` > Bolt. Glock ma osobny `slide` i `mag`, AK magazynek `Cargador`.
 - HUD w grze: `Prefab/UI/PlayerHudUI` (paski, sloty broni, skróty). Białe ikonki: `Textures/HUD`, każda broń ma pole `Hud Icon` w swoim WeaponItemSO. Stary panel `SelectedCharacterUI` jest tylko wyłączony (`Show Panel`).
+- Ekwipunek (I) i powiadomienia: białe ikonki z pola `Hud Icon`, które ma teraz każdy przedmiot (ItemDefinitionSO). Puste = pokazuje się zwykła ikona (`Icon`, stare zdjęcia zostały). Nowe ikonki: `Textures/HUD/Item_*`. Sloty: `Prefab/UI/Inventory`, powiadomienie: `Prefab/UI/ItemNotificationEntry`, okna: `Canvas/InventoryUI` w scenach `StartingBase` i `TestingTown`.
 - Menu (B / N): każdy surowiec ma pola `Icon` i `Color` w swoim ResourceTypeSO, ikonki są w `Textures/HUD`. Zakładki Community i Raids są na razie wyszarzone. Zmiana postaci to cięcie kamery z krótkim ściemnieniem (`ScreenFadeUI`).
 - Scena wyboru postaci: `Prefab/SelectCharacterStage/CharacterStageCabin` (chata, ognisko, światła). Pozy: `ScriptableObjects/PreviewPoses`, postać wybiera swoją w polu `Preview Pose` w CharacterSO (puste = zwykłe stanie). `StageAtmosphere` na czas menu wyłącza słońce i mgłę mapy. Stare ściany sceny są tylko wyłączone. Model źródłowy: `D:/UNITY/_stage_work`.
 - Zeke2: `Prefab/CharacterZeke2` (wariant `CharacterZeke_NoAxe`, ten sam szkielet i awatar), model i tekstura w `3Dmodels/Characters/Zeke2`, dane w `ScriptableObjects/Characters/CharacterZeke2`. Pliki Blendera i skrypty: `D:/UNITY/_zeke2_work`. Nowa postać musi być wpisana też w swoim prefabie (`CharacterCore` > `Character SO`).
 - Ashley, Conor, Eren: zrobione tak samo jak Zeke2 (`Prefab/Character*`, `3Dmodels/Characters/*`, `ScriptableObjects/Characters/*`), startują w `StartingBase` (`CommunityManager` > `Other Starting Characters`). Pozy w menu: `Pose_KnifeHip`, `Pose_AxeLowered`, `Pose_AxeHold` (stara `Pose_AxeReady` została). Statystyki na razie takie same jak Zeke. Menu ma 9 miejsc, zajęte 7. Pliki Blendera i skrypty: `D:/UNITY/_postacie_work` (`bash all.sh`).
 - Aktualny wygląd całej czwórki (Zeke2, Ashley, Conor, Eren): skrypty w `D:/UNITY/_styl_work` (`bash all.sh`), ok. 60 tys. trójkątów na postać. Styl własny, wzorowany na `Adventure Character`, bez jego plików; zdjęcia tylko jako pomysł. Poprzednia wersja: `D:/UNITY/_styl_work/stare_wersje`. Ashley (28.12.2026): czarna kurtka z bordowymi wstawkami i bojówki wg `_zdjecia_postaci/Low-Poly Survivor in Abandoned Town.png`, materiał z dużych trójkątów (`facet` w `paint.py`), ok. 84 tys. trójkątów. Starsze wersje: `D:/UNITY/_styl_work/ashley_tshirt` i `ashley_przed`.
+- Kucanie: `DirectPlayerController`, pola Crouch Speed (1.6), Crouch Aim Speed (1.2), Noise Time. Klawisz: akcja `Crouch` w `Settings/Input/InputActions`. Animacje: `Animations/Mixamo/Crouch`, stan `Crouch` w Animatorze (osobno z bronią palną i bez), warstwa `CrouchArms`. Karabin w kucki trzyma warstwa `RifleCarry`, tak samo jak w staniu. Po zmianie prędkości zmień w tej samej proporcji Time Scale chodów w tym stanie.
+- Wzrok i słuch zombie: `ZombieAiSenses.cs`. Widzi tylko przed sobą (130 stopni, 13 m) i nie przez ściany, słyszy dookoła. Hałas idzie sprawdzić (`Investigate`): do kroków idzie, do strzału biegnie, na miejscu się rozgląda i wraca do włóczenia. Gdy 5 s nie widzi i nie słyszy celu, gubi go. Liczby: `ScriptableObjects/Zombies/BasicZombie`, sekcja Senses, Detect Radius i Lose Sight Time.
+- Hałas (z ilu metrów słychać): gracz w `DirectPlayerController`, sekcja Noise (sprint 18, bieg 8, ciosy 6, chód i kucanie 0). Strzał: broń, pole Noise Radius (Glock 30, M4 40, AK 45, Barrett 60). Nowe źródło hałasu: `Noise.Make(miejsce, promień, sprawca)`.
+- Skradanie: kucającego wróg widzi tylko z przodu i z 40% zwykłej odległości (`AiTarget.CanBeNoticedBy`). Strzał albo cios zdradza na 1.5 s.
+- Ciche zabójstwo: w kucki, z bronią białą, za plecami wroga, który nie goni gracza: lewy przycisk. Zabija zawsze, zombie i ludzi. Liczby: broń, pole Stealth (stan animacji, moment trafienia, odległość). Nowa broń biała ma domyślnie ruch siekiery. Skrypty: `PlayerStealthKill`, `IStealthVictim`.
+- Trafienie kulą: `BulletHitReaction` na prefabach zombie i postaci: krew i szarpnięcie trafionej części ciała. Zombie zwalnia, po mocniejszych trafieniach staje na chwilę, goni strzelca i pada w stronę lotu kuli (`ZombieAi.TakeBulletHit`).
 - Zombie przerywa budowanie, gdy trafi gracza.
 - Skrypty: `Scripts/Combat`, reakcja zombie w `ZombieAi.TakeMeleeHit`. Broń z pustym Combo (nóż) bije po staremu, rozbijanie mebli pod E i walka AI też.
 

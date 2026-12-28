@@ -18,6 +18,11 @@ public class ItemDefinitionSO : ScriptableObject
 
     [Header("Visual")]
     public Sprite icon;
+    [Tooltip("Biala ikonka do HUD, ekwipunku i powiadomien. Puste = zwykla ikona.")]
+    public Sprite hudIcon;
+
+    /// <summary>Ikonka do interfejsu: biala, a gdy jej nie ma, zwykla.</summary>
+    public Sprite UiIcon => hudIcon != null ? hudIcon : icon;
 
     [Header("Stacking")]
     public bool stackable = true;

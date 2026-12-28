@@ -9,6 +9,13 @@ public class NormalSlotInventoryUI : MonoBehaviour, IPointerEnterHandler, IPoint
     [Header("Slot")]
     [SerializeField] private Image itemImage;
     [SerializeField] private TextMeshProUGUI itemAmount;
+    [Tooltip("Nazwa pod ikonka. Moze byc puste.")]
+    [SerializeField] private TextMeshProUGUI itemName;
+    [Tooltip("Obrot dlugiej ikonki broni, zeby wypelniala kwadratowy slot.")]
+    [SerializeField] private float weaponIconAngle = 0f;
+
+    [Tooltip("Podswietlenie slotu pod kursorem. Moze byc puste.")]
+    [SerializeField] private GameObject hoverMark;
 
     [Header("Item actions")]
     [SerializeField] private Transform actionMenu;
@@ -25,6 +32,8 @@ public class NormalSlotInventoryUI : MonoBehaviour, IPointerEnterHandler, IPoint
 
         this.itemStack = itemStack;
 
+        if (hoverMark != null) hoverMark.SetActive(false);
+
         // ukryj menu przy re-inicie
         if (actionMenu != null)
             actionMenu.gameObject.SetActive(false);
@@ -40,13 +49,21 @@ public class NormalSlotInventoryUI : MonoBehaviour, IPointerEnterHandler, IPoint
         {
             itemImage.gameObject.SetActive(false);
             itemAmount.gameObject.SetActive(false);
+            if (itemName != null) itemName.gameObject.SetActive(false);
             return;
         }
 
         itemImage.gameObject.SetActive(true);
         itemAmount.gameObject.SetActive(true);
-        itemImage.sprite = itemStack.definition.icon;
-        itemAmount.text = itemStack.amount.ToString();
+        itemImage.sprite = itemStack.definition.UiIcon;
+        itemImage.transform.localRotation = Quaternion.Euler(0f, 0f, itemStack.definition is WeaponItemSO ? weaponIconAngle : 0f);
+        // przy rzeczach, ktorych nie da sie skladac, liczba 1 nic nie mowi
+        itemAmount.text = itemStack.definition.stackable ? itemStack.amount.ToString() : string.Empty;
+        if (itemName != null)
+        {
+            itemName.gameObject.SetActive(true);
+            itemName.text = itemStack.definition.displayName;
+        }
 
         if (initItemActions)
         {
@@ -77,12 +94,14 @@ public class NormalSlotInventoryUI : MonoBehaviour, IPointerEnterHandler, IPoint
     {
         if (itemStack == null) return;
 
+        if (hoverMark != null) hoverMark.SetActive(true);
         if (actionMenu != null)
             actionMenu.gameObject.SetActive(true);
     }
 
     public void OnPointerExit(PointerEventData eventData)
     {
+        if (hoverMark != null) hoverMark.SetActive(false);
         if (actionMenu != null)
             actionMenu.gameObject.SetActive(false);
     }

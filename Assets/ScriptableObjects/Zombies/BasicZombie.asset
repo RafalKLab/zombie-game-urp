@@ -19,9 +19,16 @@ MonoBehaviour:
   wanderRadius: 5
   idleTimeMin: 2
   idleTimeMax: 4
+  viewAngle: 130
+  hearing: 1
+  investigateWalkSpeed: 2
+  investigateRunSpeed: 3.5
+  lookAroundTime: {x: 4, y: 7}
+  idleTurnChance: 0.35
   chaseSpeed: 4.7
   detectRadius: 13
   loseRadius: 24
+  loseSightTime: 5
   chaseSpeedSpread: 0.12
   attackDamage: 35
   attackRange: 1

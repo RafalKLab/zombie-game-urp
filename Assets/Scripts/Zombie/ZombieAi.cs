@@ -6,7 +6,7 @@ using UnityEngine.AI;
 [RequireComponent(typeof(ZombieAnimatorFacade))]
 [RequireComponent(typeof(NavMeshAgent))]
 [RequireComponent(typeof(AiTarget))]
-public class ZombieAi : MonoBehaviour
+public partial class ZombieAi : MonoBehaviour, IStealthVictim
 {
     [Header("Debug")]
     [SerializeField] bool debugFreeze = false;
@@ -23,8 +23,8 @@ public class ZombieAi : MonoBehaviour
 
     private float idleTimer = 0f;
     private bool isIdling = false;
+    private bool turnsWhileIdle;
 
-    private float detectionCooldown = 1f; // raz na sekunde
     private float detectionTimer = 0;
 
     private float chaseDistanceCheckCooldown = 0.5f; // dwa razy na sekunde
@@ -53,6 +53,22 @@ public class ZombieAi : MonoBehaviour
     private float pushTimer;
     private float hitFreeze;
     private bool fallBackwards;
+    private bool fallForward;
+    private float fallForwardStart = 0.95f;
+
+    // pociski: kazdy szarpie i zwalnia, a kilka szybko po sobie zatrzymuje
+    private const float BulletSlowTime = 0.3f;
+    private const float BulletSlow = 0.45f;
+    private const float BulletStagger = 0.45f;
+    private const float BulletPainToStagger = 50f;
+    private const float BulletPainFade = 50f;
+    private const float BulletStaggerPause = 1f;
+    private const float LegPain = 2.5f;
+    private float bulletPain;
+    private float bulletSlowTimer;
+    private float nextBulletStagger;
+
+    private bool heldForStealth;
     private bool parried;
 
     // nowe ataki (EnemyTypeSO, Attacks)
@@ -73,6 +89,7 @@ public class ZombieAi : MonoBehaviour
 
     private enum State {
         Wander,
+        Investigate,
         Chase,
         Dead,
     }
@@ -90,6 +107,7 @@ public class ZombieAi : MonoBehaviour
         entityFaction = GetComponent<AiTarget>().GetFaction();
 
         attackCooldownTimer = 0f;
+        detectionTimer = UnityEngine.Random.Range(0f, SightInterval);
 
         zombieSoundManager = GetComponent<ZombieSoundManager>();
         if (zombieSoundManager != null)
@@ -99,6 +117,7 @@ public class ZombieAi : MonoBehaviour
     private void OnEnable()
     {
         health.OnDied += Health_OnDied;
+        Noise.OnNoise += HearNoise;
 
         zombieAnimatorFacade.AttackHit += ZombieAnimatorFacade_AttackHit;
         zombieAnimatorFacade.AttackEnd += ZombieAnimatorFacade_AttackEnd;
@@ -107,6 +126,7 @@ public class ZombieAi : MonoBehaviour
     private void OnDisable()
     {
         health.OnDied -= Health_OnDied;
+        Noise.OnNoise -= HearNoise;
 
         zombieAnimatorFacade.AttackHit -= ZombieAnimatorFacade_AttackHit;
         zombieAnimatorFacade.AttackEnd -= ZombieAnimatorFacade_AttackEnd;
@@ -115,14 +135,20 @@ public class ZombieAi : MonoBehaviour
 
     private void Update()
     {
+        if (heldForStealth) return;
         if (UpdateMeleeHit()) return;
         if (debugFreeze) return;
+        UpdateBulletPain();
+        UpdateHearing();
 
         switch (activeState)
         {
             default:
             case State.Wander:
                 HandleWanderState();
+                break;
+            case State.Investigate:
+                HandleInvestigateState();
                 break;
             case State.Chase:
                 HandleChaseState();
@@ -160,12 +186,79 @@ public class ZombieAi : MonoBehaviour
         zombieAnimatorFacade.PlayHit(staggerTimer);
 
         // uderzony od tylu tez rusza na napastnika
-        if (activeState == State.Wander && attacker != null && attacker.TryGetComponent(out Health attackerHealth))
+        NoticeAttacker(attacker);
+    }
+
+    // ===== Pociski =====
+
+    /// <summary>Trafienie pociskiem, po TakeDamage. Trafiony od razu rusza na strzelca.</summary>
+    public void TakeBulletHit(Vector3 direction, float damage, bool leg, Transform shooter)
+    {
+        Vector3 flat = new Vector3(direction.x, 0f, direction.z).normalized;
+        Vector3 push = flat * Mathf.Clamp(damage * 0.0015f, 0.03f, 0.5f);
+        pushVelocity = push / PushTime;
+        pushTimer = PushTime;
+
+        if (health.IsDead)
         {
-            chaseTarget = attacker;
-            chaseTargetHealth = attackerHealth;
-            SetStateChase();
+            // pada w te strone, w ktora lecial pocisk
+            fallForward = Vector3.Dot(transform.forward, flat) > 0f;
+            fallBackwards = !fallForward;
+            return;
         }
+
+        bulletSlowTimer = BulletSlowTime;
+        bulletPain += damage * (leg ? LegPain : 1f);
+        if (bulletPain >= BulletPainToStagger && Time.time >= nextBulletStagger)
+        {
+            bulletPain = 0f;
+            nextBulletStagger = Time.time + BulletStagger + BulletStaggerPause;
+            TakeMeleeHit(push * 2f, BulletStagger, 0f, false, shooter);
+        }
+        else NoticeAttacker(shooter);
+    }
+
+    private void UpdateBulletPain()
+    {
+        bulletPain = Mathf.MoveTowards(bulletPain, 0f, BulletPainFade * Time.deltaTime);
+        if (bulletSlowTimer <= 0f) return;
+
+        bulletSlowTimer -= Time.deltaTime;
+        if (activeState == State.Chase) agent.speed = bulletSlowTimer > 0f ? chaseSpeed * BulletSlow : chaseSpeed;
+    }
+
+    private void NoticeAttacker(Transform attacker)
+    {
+        if (debugFreeze || activeState == State.Chase || attacker == null || !attacker.TryGetComponent(out Health attackerHealth)) return;
+
+        chaseTarget = attacker;
+        chaseTargetHealth = attackerHealth;
+        SetStateChase();
+    }
+
+    // ===== Ciche zabojstwo =====
+
+    public bool CanBeStealthKilledBy(CharacterCore attacker)
+    {
+        return !health.IsDead && !heldForStealth && chaseTarget != attacker.transform;
+    }
+
+    public void HoldForStealth(bool held)
+    {
+        heldForStealth = held;
+        if (health.IsDead || !agent.isOnNavMesh) return;
+
+        CancelAttack();
+        agent.isStopped = held;
+        if (held) agent.velocity = Vector3.zero;
+    }
+
+    public void KillByStealth(float fallStart)
+    {
+        fallForwardStart = fallStart;
+        heldForStealth = false;
+        fallForward = true;
+        health.TakeDamage(health.CurrentHealth + health.MaxHealth);
     }
 
     // ===== Nowe ataki =====
@@ -307,38 +400,7 @@ public class ZombieAi : MonoBehaviour
 
     private void HandleWanderState()
     {
-        // try to detect
-        if (detectionTimer <= 0)
-        {
-            Collider[] hits = GetHitsSortedByDistance(transform.position, enemyTypeSO.detectRadius, targetableMask);
-
-            foreach (Collider hit in hits)
-            {
-                AiTarget target = hit.GetComponentInParent<AiTarget>();
-                if (target == null) continue;
-
-                // avoid self kill
-                if (hit.transform.root == transform.root) continue;
-
-                if (target.GetFaction() == entityFaction) continue;
-
-                chaseTargetHealth = target.GetComponentInParent<Health>();
-                if (chaseTargetHealth == null) continue;
-                if (chaseTargetHealth.IsDead) continue;
-
-                chaseTarget = target.transform;
-
-                SetStateChase();
-
-                detectionTimer = detectionCooldown;
-
-                return;
-            }
-
-            detectionTimer = detectionCooldown;
-        }
-        detectionTimer -= Time.deltaTime;
-
+        if (TrySpotTarget()) return;
 
         if (!agent.isOnNavMesh)
         {
@@ -356,6 +418,7 @@ public class ZombieAi : MonoBehaviour
             }
             else
             {
+                if (turnsWhileIdle) LookAround(IdleTurnSpeed, true);
                 return;
             }
         }
@@ -366,6 +429,8 @@ public class ZombieAi : MonoBehaviour
             {
                 isIdling = true;
                 idleTimer = UnityEngine.Random.Range(enemyTypeSO.idleTimeMin, enemyTypeSO.idleTimeMax);
+                turnsWhileIdle = UnityEngine.Random.value < enemyTypeSO.idleTurnChance;
+                StartLookAround(UnityEngine.Random.Range(0.3f, 1.2f));
                 agent.ResetPath();
                 agent.isStopped = true;
 
@@ -399,9 +464,11 @@ public class ZombieAi : MonoBehaviour
             return;
         }
 
-        if (!IsTargetInDetectRange(sqrTargetDistance))
+        // uciekl za daleko albo schowal sie: idzie tam, gdzie ostatnio go widzialo lub slyszalo
+        bool tracked = KeepsTrackOfTarget();
+        if (currentAttack == null && !isAttacking && (!tracked || !IsTargetInDetectRange(sqrTargetDistance)))
         {
-            SetStateWander();
+            StartInvestigating(lastSensedPosition, true);
 
             return;
         }
@@ -466,7 +533,8 @@ public class ZombieAi : MonoBehaviour
     {
         if (!isDeathAnimationPlayed)
         {
-            if (fallBackwards) zombieAnimatorFacade.PlayDeathBackwards();
+            if (fallForward) zombieAnimatorFacade.PlayDeathForward(fallForwardStart);
+            else if (fallBackwards) zombieAnimatorFacade.PlayDeathBackwards();
             else zombieAnimatorFacade.PlayDeath();
             isDeathAnimationPlayed = true;
         }
@@ -539,6 +607,8 @@ public class ZombieAi : MonoBehaviour
 
     private void SetStateChase()
     {
+        SenseTarget(chaseTarget.position);
+        reactAt = -1f;
         isIdling = false;
         agent.isStopped = false;
 

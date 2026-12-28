@@ -176,7 +176,7 @@ public partial class CharacterCore : MonoBehaviour, IMoveModeProvider
 
     private void Update()
     {
-        if (isDead) return;
+        if (isDead || heldForStealth) return;
 
         characterMoveHandler.AutoRevertRunToWalkIfStopped();
         characterWeaponHandler.TickWeaponCooldown(Time.deltaTime);
@@ -269,7 +269,9 @@ public partial class CharacterCore : MonoBehaviour, IMoveModeProvider
         characterAnimatorFacade.DisableAim();
         characterAnimatorFacade.DisableRifleIdle();
 
-        if (e.killedByWeaponTypeSO != null)
+        if (fallForward)
+            characterAnimatorFacade.PlayDeathForward(fallStart);
+        else if (e.killedByWeaponTypeSO != null)
             characterAnimatorFacade.PlayWeaponDeath();
         else
             characterAnimatorFacade.PlayMeleeDeath();

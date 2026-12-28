@@ -22,6 +22,8 @@ public class MeleeWeaponTypeSO : ScriptableObject
     [Min(0.05f)] public float heavyHoldTime = 0.22f;
     public MeleeEffectsSO effects;
     public MeleeBlock block = new MeleeBlock();
+    [Tooltip("Ciche zabojstwo od tylu, w kucaniu. Zawsze zabija.")]
+    public StealthAttack stealth = new StealthAttack();
 
     public bool HasCombo => combo != null && combo.Length > 0;
 
