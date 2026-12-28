@@ -14,7 +14,10 @@ public class HealthBarUI : MonoBehaviour
     private void Awake()
     {
         health = GetComponentInParent<Health>();
-        if (health != null) health.OnDamaged += HealthBarUI_OnDamaged;
+        if (health == null) return;
+
+        health.OnDamaged += HealthBarUI_OnDamaged;
+        health.OnHealed += UpdateVisual;
     }
 
     private void HealthBarUI_OnDamaged(object sender, Health.OnDamagedEventArgs e)
@@ -35,6 +38,7 @@ public class HealthBarUI : MonoBehaviour
 
 
         healthBar.fillAmount = normalizedHealth;
+        healthBar.color = startColor;
 
         if (normalizedHealth < 0.7f)
         {

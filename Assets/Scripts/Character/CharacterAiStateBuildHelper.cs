@@ -14,6 +14,7 @@ public class CharacterAiStateBuildHelper
     [SerializeField] private float maxWalkTime = 40f;
 
     private const float StandingStillTime = 0.7f;
+    private const float MaxHeightDifference = 1f;
 
     private enum BuildSubState
     {
@@ -82,6 +83,9 @@ public class CharacterAiStateBuildHelper
     {
         if ((position - lastPosition).magnitude > 0.2f * Time.deltaTime) standingSince = Time.time;
         lastPosition = position;
+
+        // inne pietro: stoi pod swoim miejscem, a nie na nim
+        if (Mathf.Abs(position.y - spot.standPoint.y) > MaxHeightDifference) return false;
 
         float distance = FlatDistance(position, spot.standPoint);
         if (distance <= arriveDistance) return true;

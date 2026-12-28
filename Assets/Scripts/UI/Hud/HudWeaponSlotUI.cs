@@ -34,12 +34,15 @@ public class HudWeaponSlotUI : MonoBehaviour
         selectedMark.SetActive(inHand);
     }
 
+    /// <summary>Na wiezy naboje sie nie koncza.</summary>
+    public const int Unlimited = -1;
+
     public void ShowAmmo(int magazine, int reserve)
     {
         if (magazine == shownMagazine && reserve == shownReserve) return;
 
         shownMagazine = magazine;
         shownReserve = reserve;
-        ammoText.text = $"{magazine} <size=75%><alpha=#A0>/ {reserve}</size>";
+        ammoText.text = $"{magazine} <size=75%><alpha=#A0>/ {(reserve == Unlimited ? "\u221E" : reserve.ToString())}</size>";
     }
 }

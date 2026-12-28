@@ -16,6 +16,9 @@ public class Health : MonoBehaviour
         public float currentHealthNormalized;
     }
 
+    /// <summary>Po leczeniu, z nowym zdrowiem 0-1.</summary>
+    public event Action<float> OnHealed;
+
     private float maxHealth;
 
     public float MaxHealth => maxHealth;
@@ -68,6 +71,14 @@ public class Health : MonoBehaviour
         }
     }
 
+
+    public void Heal(float amount)
+    {
+        if (isDead || amount <= 0f || currentHealth >= maxHealth) return;
+
+        currentHealth = Mathf.Min(maxHealth, currentHealth + amount);
+        OnHealed?.Invoke(GetNormalizedHealth());
+    }
 
     private IEnumerator InvokeEventsWithDelay(float delay, bool died, WeaponTypeSO weaponTypeSO)
     {

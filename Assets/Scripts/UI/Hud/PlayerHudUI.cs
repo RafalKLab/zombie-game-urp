@@ -121,6 +121,6 @@ public class PlayerHudUI : MonoBehaviour
     {
         WeaponItemSO weapon = core.GetCarriedRanged(type, out int magazine);
         slot.Show(weapon, core.IsRangedInHand && core.HasRangedOfType(type));
-        if (weapon != null) slot.ShowAmmo(magazine, core.inventory.GetTotalAmount(weapon.weaponTypeSO.requiredAmmoItemSO));
+        if (weapon != null) slot.ShowAmmo(magazine, core.HasUnlimitedAmmo ? HudWeaponSlotUI.Unlimited : core.inventory.GetTotalAmount(weapon.weaponTypeSO.requiredAmmoItemSO));
     }
 }

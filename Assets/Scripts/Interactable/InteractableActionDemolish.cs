@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -41,6 +42,9 @@ public class InteractableActionDemolish : MonoBehaviour, IInteractableActionTwoS
 
     public int Priority => priority;
     public bool IsDepleted => isDepleted;
+
+    /// <summary>W chwili ostatniego ciosu.</summary>
+    public event Action OnBroken;
 
     private void Awake()
     {
@@ -95,6 +99,7 @@ public class InteractableActionDemolish : MonoBehaviour, IInteractableActionTwoS
         BreakIntoPieces.Break(gameObject, interactor.transform.position);
         HideObject();
         interactor.ClearCurrentInteractable();
+        OnBroken?.Invoke();
 
         if (rewardItem != null && rewardAmount > 0)
         {
@@ -146,7 +151,7 @@ public class InteractableActionDemolish : MonoBehaviour, IInteractableActionTwoS
         }
 
         var rest = new List<Quaternion>();
-        Quaternion lean = Quaternion.Euler(Random.Range(-leanPerHit, leanPerHit), 0f, Random.Range(-leanPerHit, leanPerHit));
+        Quaternion lean = Quaternion.Euler(UnityEngine.Random.Range(-leanPerHit, leanPerHit), 0f, UnityEngine.Random.Range(-leanPerHit, leanPerHit));
         foreach (Transform part in parts) rest.Add(lean * part.localRotation);
 
         for (float time = 0f; time < shakeTime; time += Time.deltaTime)

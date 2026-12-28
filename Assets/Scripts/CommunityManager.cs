@@ -9,6 +9,8 @@ public class CommunityManager : MonoBehaviour
     [SerializeField] private bool spawnOtherCharacters = true;
     [Tooltip("Pozostali ludzie na start. Pierwsza postac przejmuje gracz, ci chodza sami.")]
     [SerializeField] private List<CharacterSO> otherStartingCharacters = new();
+    [Tooltip("Ilu ludzi z listy pojawia sie na start, liczac od gory.")]
+    [SerializeField, Min(0)] private int maxOtherCharacters = 10;
     [SerializeField] private float otherCharactersSpawnRadius = 5f;
 
     public event EventHandler<OnPlayableCharacterSpawnedEventArgs> OnPlayableCharacterSpawned;
@@ -46,9 +48,10 @@ public class CommunityManager : MonoBehaviour
 
         if (!spawnOtherCharacters) return;
 
-        foreach (CharacterSO characterSO in otherStartingCharacters)
+        int count = Mathf.Min(maxOtherCharacters, otherStartingCharacters.Count);
+        for (int i = 0; i < count; i++)
         {
-            if (characterSO != null) SpawnCharacter(characterSO, GetSpawnPointNearby());
+            if (otherStartingCharacters[i] != null) SpawnCharacter(otherStartingCharacters[i], GetSpawnPointNearby());
         }
     }
 

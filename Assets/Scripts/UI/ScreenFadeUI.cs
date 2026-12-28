@@ -9,15 +9,23 @@ public class ScreenFadeUI : MonoBehaviour
     [SerializeField, Min(0.01f)] private float fadeTime = 0.45f;
 
     private float alpha;
+    private float holdUntil;
 
     private void Awake() => SetAlpha(0f);
 
-    public void FadeFromBlack() => SetAlpha(1f);
+    public void FadeFromBlack() => FadeFromBlack(0f);
+
+    /// <summary>Najpierw przez chwile calkiem czarno.</summary>
+    public void FadeFromBlack(float holdSeconds)
+    {
+        holdUntil = Time.unscaledTime + holdSeconds;
+        SetAlpha(1f);
+    }
 
     private void Update()
     {
         // ograniczony krok, zeby dluzsza klatka przy zmianie widoku nie zjadla calego efektu
-        if (alpha > 0f) SetAlpha(alpha - Mathf.Min(Time.unscaledDeltaTime, 0.05f) / fadeTime);
+        if (alpha > 0f && Time.unscaledTime >= holdUntil) SetAlpha(alpha - Mathf.Min(Time.unscaledDeltaTime, 0.05f) / fadeTime);
     }
 
     private void SetAlpha(float value)

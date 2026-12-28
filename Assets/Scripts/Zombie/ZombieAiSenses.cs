@@ -101,6 +101,7 @@ public partial class ZombieAi
         if (Time.time >= nextSightCheck)
         {
             nextSightCheck = Time.time + SightInterval;
+            targetInHouse = HouseArea.IsInside(chaseTarget.position);
             // w pogoni patrzy na cel, wiec licza sie tylko przeszkody
             if (HasClearView(chaseTarget, false)) SenseTarget(chaseTarget.position);
         }
@@ -169,7 +170,8 @@ public partial class ZombieAi
         isIdling = false;
         lookingAround = false;
         investigateUntil = Time.time + InvestigateTimeout;
-        investigatePoint = NavMesh.SamplePosition(point, out NavMeshHit hit, 4f, NavMesh.AllAreas) ? hit.position : point;
+        if (WatchPost.TryGetSiegePoint(point, transform.position, out Vector3 underTower)) point = underTower;
+        investigatePoint = NavMesh.SamplePosition(point, out NavMeshHit hit, 10f, agent.areaMask) ? hit.position : point;
         if (!agent.isOnNavMesh) return;
 
         agent.isStopped = false;

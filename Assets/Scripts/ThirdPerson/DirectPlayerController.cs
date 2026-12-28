@@ -148,7 +148,6 @@ public class DirectPlayerController : MonoBehaviour
     private CharacterBuilder builder;
     private ConstructionSite buildSite;
     private float buildApproachStarted;
-    private bool buildKeyBlocked;
 
     // przelacznik: zostaje do nastepnego wcisniecia
     private bool walking;
@@ -313,6 +312,33 @@ public class DirectPlayerController : MonoBehaviour
 
         SetCursorLocked(playing);
 
+        // przejety spiacy najpierw wstaje z lozka, a wartownik z krzesla
+        if (core.IsInBed || core.IsSeated)
+        {
+            if (canControl) Look(Controls.Look.ReadValue<Vector2>(), false);
+            previousPosition = core.transform.position;
+            UpdateCameraPivot();
+            return;
+        }
+
+        // na drabinie rece sa zajete, bron wraca na plecy
+        if (core.IsClimbing)
+        {
+            if (canControl) Look(Controls.Look.ReadValue<Vector2>(), false);
+            StopBuilding();
+            wanted = Held.None;
+            crouching = sprinting = false;
+            velocity = Vector3.zero;
+            UpdateHeldWeapon();
+            animatorFacade.SetPlayerRun(false, false, false);
+            animatorFacade.SetCrouch(false, false, false);
+            animatorFacade.SetHeadLook(Vector2.zero, 0f);
+            crosshair.SetActive(false);
+            previousPosition = core.transform.position;
+            UpdateCameraPivot();
+            return;
+        }
+
         InputActions.CharacterActions controls = Controls;
         // ogluszony po ciosie moze sie tylko rozgladac
         bool canAct = canControl && !defense.IsStunned && !stealth.IsActive;
@@ -352,9 +378,10 @@ public class DirectPlayerController : MonoBehaviour
         if (rangedReady && attackHeld) keepRaisedUntil = Time.time + keepAimAfterShot;
         bool faceCamera = rangedReady && (aiming || Time.time < keepRaisedUntil);
 
-        bool buildHeld = canAct && controls.Interact.IsPressed();
-        bool buildInterrupted = moveInput.sqrMagnitude > 0.01f || attackHeld || aimHeld;
-        UpdateBuilding(buildHeld, buildInterrupted);
+        bool buildPressed = canAct && controls.Interact.WasPressedThisFrame();
+        // przelot kamery nie przerywa, bo E juz nie jest trzymane i budowa by sama nie wrocila
+        bool buildInterrupted = !playing || defense.IsStunned || stealth.IsActive || moveInput.sqrMagnitude > 0.01f || attackHeld || aimHeld;
+        UpdateBuilding(buildPressed, buildInterrupted);
 
         UpdateSprint(controls.Sprint.IsPressed(), canAct && !guarding && CanSprint(moveInput, faceCamera, attackHeld));
         // sprint i budowanie wstaja
@@ -544,22 +571,20 @@ public class DirectPlayerController : MonoBehaviour
 
     // ===== Budowanie =====
 
-    /// <summary>Trzymanie E buduje. Puszczenie, ruch, celowanie albo wyciagniecie broni przerywa, a postep zostaje.</summary>
-    private void UpdateBuilding(bool held, bool interrupted)
+    /// <summary>E zaczyna budowe i ona trwa sama. Drugie E, ruch, celowanie albo wyciagniecie broni przerywa, a postep zostaje.</summary>
+    private void UpdateBuilding(bool pressed, bool interrupted)
     {
         if (builder == null) return;
 
-        if (!held) buildKeyBlocked = false;
-        // bron wyciagnieta w czasie budowania: dalej buduje dopiero po ponownym wcisnieciu E
-        else if (buildSite != null && wanted != Held.None) buildKeyBlocked = true;
-
-        if (!held || interrupted || buildKeyBlocked)
+        if (buildSite != null)
         {
-            StopBuilding();
+            if (pressed || interrupted || wanted != Held.None) StopBuilding();
             return;
         }
 
-        if (buildSite != null) return;
+        // budowa skonczona albo anulowana
+        if (builder.IsWorking) StopBuilding();
+        if (!pressed || interrupted) return;
         if (!(interactor.GetCurrentInteractable() is ConstructionSite site) || site == null) return;
 
         buildSite = site;

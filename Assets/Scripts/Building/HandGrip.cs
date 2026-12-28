@@ -1,7 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Zaciska palce prawej dloni na trzonku. Animacje pracy maja dlon otwarta.</summary>
+/// <summary>
+/// Zaciska prawa dlon na trzonku. Animacje pracy maja dlon otwarta.
+/// Palce licza sie od wyprostowanej dloni, bo w prefabach postaci sa juz roznie zgiete.
+/// </summary>
 public class HandGrip
 {
     private struct Joint
@@ -10,24 +13,42 @@ public class HandGrip
         public Quaternion closed;
     }
 
+    // o ile kolejne czlony palca sa obrocone wzgledem dloni, jako wielokrotnosc zgiecia pierwszego
+    private static readonly float[] bends = { 1f, 2.35f, 3.6f };
+    private const int JointsPerFinger = 3;
+
     private readonly List<Joint> joints = new();
 
-    public HandGrip(Animator animator, float degreesPerJoint)
+    public HandGrip(Animator animator, float firstJointBend)
     {
+        Transform hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
         Transform index = animator.GetBoneTransform(HumanBodyBones.RightIndexProximal);
+        Transform middle = animator.GetBoneTransform(HumanBodyBones.RightMiddleProximal);
         Transform little = animator.GetBoneTransform(HumanBodyBones.RightLittleProximal);
-        if (index == null || little == null) return;
+        if (hand == null || index == null || middle == null || little == null) return;
 
         // palce zginaja sie wokol linii przez kostki dloni
         Vector3 knuckles = (little.position - index.position).normalized;
+        Vector3 straight = Vector3.ProjectOnPlane(middle.position - hand.position, knuckles).normalized;
 
-        for (int i = (int)HumanBodyBones.RightIndexProximal; i <= (int)HumanBodyBones.RightLittleDistal; i++)
+        for (int first = (int)HumanBodyBones.RightIndexProximal; first <= (int)HumanBodyBones.RightLittleProximal; first += JointsPerFinger)
         {
-            Transform bone = animator.GetBoneTransform((HumanBodyBones)i);
-            if (bone == null) continue;
+            for (int i = 0; i < JointsPerFinger; i++)
+            {
+                Transform bone = animator.GetBoneTransform((HumanBodyBones)(first + i));
+                if (bone == null || bone.childCount == 0) break;
 
-            Vector3 axis = bone.InverseTransformDirection(knuckles);
-            joints.Add(new Joint { bone = bone, closed = bone.localRotation * Quaternion.AngleAxis(degreesPerJoint, axis) });
+                Vector3 wanted = Quaternion.AngleAxis(firstJointBend * bends[i], knuckles) * straight;
+                bone.rotation = Quaternion.FromToRotation(bone.GetChild(0).position - bone.position, wanted) * bone.rotation;
+                joints.Add(new Joint { bone = bone, closed = bone.localRotation });
+            }
+        }
+
+        // kciuk w prefabach jest juz zlozony do chwytu
+        for (int i = 0; i < JointsPerFinger; i++)
+        {
+            Transform bone = animator.GetBoneTransform(HumanBodyBones.RightThumbProximal + i);
+            if (bone != null) joints.Add(new Joint { bone = bone, closed = bone.localRotation });
         }
     }
 

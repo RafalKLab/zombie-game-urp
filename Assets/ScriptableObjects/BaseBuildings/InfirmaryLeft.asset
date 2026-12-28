@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 759b4356c23d04b47b238aedda5f4a99, type: 3}
+  m_Name: InfirmaryLeft
+  m_EditorClassIdentifier: Assembly-CSharp::BuildingDefinitionSO
+  canBeBuilt: 1
+  canBeDemolished: 1
+  canBeRepaired: 0
+  buildingType: 4
+  displayName: Infirmary
+  description: Stretchers, an operating table made of barrels and whatever medicine
+    was found. Everyone in the base slowly gets their health back.
+  ruinedPrefab: {fileID: 0}
+  finishedBuildingPrefab: {fileID: 2902208419567748410, guid: 52e4c6288f6439048a66d6d360440426, type: 3}
+  icon: {fileID: 21300000, guid: a763a3ecc420a8548b3db2db43abdd9f, type: 3}
+  buildTime: 5
+  buildConstructionPrefab: {fileID: 3209013799871681260, guid: 8f57f955906902a4786aefcad6c780cd, type: 3}
+  buildCost:
+  - resourceType: {fileID: 11400000, guid: ed7cd3f6d441a734789cf47c23db611e, type: 2}
+    amount: 12
+  - resourceType: {fileID: 11400000, guid: 82a802fe11c556c449c92464aab61ae1, type: 2}
+    amount: 12
+  level: 1
+  upgrade: {fileID: 0}
+  sleepingPlaces: 0
+  buildPoints: 450
+  repairTime: 3
+  repairCost: []
+  repairConstructionPrefab: {fileID: 3209013799871681260, guid: 8f57f955906902a4786aefcad6c780cd, type: 3}

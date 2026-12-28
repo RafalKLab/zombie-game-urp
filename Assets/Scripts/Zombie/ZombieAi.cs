@@ -77,7 +77,10 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
     private const float AttackAimLock = 0.12f;
     private const float AttackKeepDistance = 0.95f;
     private const float ChaseRepathTime = 0.2f;
+    private const float HouseWallSearch = 10f;
     private ZombieAttack currentAttack;
+    // cel jest w domu, wiec mozna tylko stac pod sciana
+    private bool targetInHouse;
     private float attackClock;
     private int nextHit;
     private float chaseSpeed;
@@ -101,6 +104,8 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
 
         agent = GetComponent<NavMeshAgent>();
         agent.speed = enemyTypeSO.wanderSpeed;
+        // dom jest tylko dla ludzi
+        agent.areaMask &= ~HouseArea.Mask;
         activeState = State.Wander;
         chaseSpeed = enemyTypeSO.chaseSpeed * (1f + UnityEngine.Random.Range(-enemyTypeSO.chaseSpeedSpread, enemyTypeSO.chaseSpeedSpread));
 
@@ -325,7 +330,7 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
 
     private void NewAttackHit(ZombieAttack attack, Vector3 toTarget)
     {
-        if (chaseTargetHealth == null || chaseTargetHealth.IsDead) return;
+        if (chaseTargetHealth == null || chaseTargetHealth.IsDead || HouseArea.IsInside(chaseTarget.position)) return;
         if (toTarget.magnitude > attack.reach) return;
         if (toTarget.magnitude > 0.4f && Vector3.Angle(transform.forward, toTarget) > attack.arc * 0.5f) return;
 
@@ -486,6 +491,12 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
             return;
         }
 
+        if (targetInHouse)
+        {
+            WaitOutsideHouse();
+            return;
+        }
+
         if (HasNewAttacks && TryStartNewAttack(Mathf.Sqrt(sqrTargetDistance))) return;
 
         if (IsTargetInAttackRange(sqrTargetDistance))
@@ -529,6 +540,21 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
         }
     }
 
+    /// <summary>Podchodzi pod sciane najblizej celu i stoi tam przodem do niego. Przez sciane nie bije.</summary>
+    private void WaitOutsideHouse()
+    {
+        agent.isStopped = false;
+        chaseDistanceCheckTimer -= Time.deltaTime;
+        if (chaseDistanceCheckTimer <= 0f)
+        {
+            chaseDistanceCheckTimer = chaseDistanceCheckCooldown;
+            if (!WatchPost.TryGetSiegePoint(chaseTarget.position, transform.position, out Vector3 goal)) goal = chaseTarget.position;
+            if (NavMesh.SamplePosition(goal, out NavMeshHit hit, HouseWallSearch, agent.areaMask)) agent.SetDestination(hit.position);
+        }
+
+        if (!agent.pathPending && agent.velocity.sqrMagnitude < 0.05f) FaceTarget();
+    }
+
     private void HandleDeadState()
     {
         if (!isDeathAnimationPlayed)
@@ -553,7 +579,7 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
         for (int i = 0; i < 10; i++)
         {
             Vector3 random = center + UnityEngine.Random.insideUnitSphere * radius;
-            if (NavMesh.SamplePosition(random, out NavMeshHit hit, 2f, NavMesh.AllAreas))
+            if (NavMesh.SamplePosition(random, out NavMeshHit hit, 2f, agent.areaMask))
             {
                 result = hit.position;
 
@@ -608,6 +634,7 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
     private void SetStateChase()
     {
         SenseTarget(chaseTarget.position);
+        targetInHouse = HouseArea.IsInside(chaseTarget.position);
         reactAt = -1f;
         isIdling = false;
         agent.isStopped = false;
@@ -698,7 +725,7 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
         // nowe ataki maja wlasny zegar, zdarzenia z klipu sa dla starego ciosu
         if (!isAttacking || currentAttack != null) return;
 
-        if (chaseTargetHealth != null && !chaseTargetHealth.IsDead)
+        if (chaseTargetHealth != null && !chaseTargetHealth.IsDead && !HouseArea.IsInside(chaseTarget.position))
         {
             float hitRange = enemyTypeSO.attackRange + enemyTypeSO.attackRangeBonus;
             float hitSqr = hitRange * hitRange;

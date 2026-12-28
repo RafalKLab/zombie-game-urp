@@ -7,7 +7,7 @@ using UnityEngine.AI;
 /// Plac budowy na punkty. Powstaje sam na rusztowaniu, gdy budynek ma Build Points.
 /// Rusztowanie i gotowy budynek zlozone z tylu samo czesci zamieniaja sie kawalek po kawalku.
 /// </summary>
-public class ConstructionSite : MonoBehaviour, IInteractable
+public class ConstructionSite : MonoBehaviour, IInteractable, ILookAreas
 {
     // o tyle szerzej niz sama sciana mozna zaczac budowac
     private const float ReachMargin = 0.8f;
@@ -17,8 +17,13 @@ public class ConstructionSite : MonoBehaviour, IInteractable
     private const float SpaceBetweenWorkers = 1.2f;
     // chetniej wybierze kawalek, przy ktorym nikt nie stoi
     private const float TakenPartPenalty = 4f;
+    // miejsce niezwiazane z zadna czescia, wazne do konca budowy
+    private const int AnyPart = -1;
     // przy srodku czesci stoi belka oporowa, wiec staje sie z jej boku
     private static readonly float[] standSides = { 0.2f, 0.8f, 0.5f };
+
+    // przy meblu w pokoju mozna stanac z kazdej strony, byle nie w scianie
+    private static readonly Vector3[] roomSides = { Vector3.back, Vector3.left, Vector3.right, Vector3.forward };
 
     private static readonly IInteractableAction[] noActions = new IInteractableAction[0];
 
@@ -27,6 +32,8 @@ public class ConstructionSite : MonoBehaviour, IInteractable
         public int part;
         public Transform space;
         public Bounds bounds;
+        // puste = miejsce liczy sie z kolizji
+        public Vector3[] standPoints;
     }
 
     /// <summary>Miejsce jednego pracownika: gdzie stoi i w co uderza.</summary>
@@ -90,8 +97,12 @@ public class ConstructionSite : MonoBehaviour, IInteractable
         bool matching = finishedPrefab.transform.childCount == frameCount;
 
         int partIndex = -1;
+        int childIndex = -1;
         foreach (Transform part in finishedPrefab.transform)
         {
+            childIndex++;
+            // przy ulepszaniu: ta sama nazwa w obu prefabach = zostaje z poprzedniego poziomu, bez pracy
+            if (matching && transform.GetChild(childIndex).name == part.name) continue;
             partIndex++;
 
             // samo miejsce pracy bierze sie z kolizji gotowego budynku, bo rusztowanie jej nie ma
@@ -100,14 +111,16 @@ public class ConstructionSite : MonoBehaviour, IInteractable
             space.SetLocalPositionAndRotation(part.localPosition, part.localRotation);
             space.gameObject.layer = LayerMask.NameToLayer("Interactable");
 
-            foreach (BoxCollider box in part.GetComponents<BoxCollider>())
+            if (part.TryGetComponent(out BuildWorkSpots spots))
             {
-                workAreas.Add(new WorkArea { part = partIndex, space = space, bounds = new Bounds(box.center, box.size) });
-
-                var trigger = space.gameObject.AddComponent<BoxCollider>();
-                trigger.isTrigger = true;
-                trigger.center = box.center;
-                trigger.size = box.size + new Vector3(ReachMargin, 0f, ReachMargin) * 2f;
+                workAreas.Add(new WorkArea { part = partIndex, space = space, bounds = spots.Target, standPoints = spots.StandPoints });
+                AddTrigger(space, spots.Target);
+            }
+            else foreach (BoxCollider box in part.GetComponents<BoxCollider>())
+            {
+                var bounds = new Bounds(box.center, box.size);
+                workAreas.Add(new WorkArea { part = partIndex, space = space, bounds = bounds });
+                AddTrigger(space, bounds);
 
                 // przez rusztowanie sie nie przechodzi, inaczej plot moglby zamknac kogos po zlej stronie
                 var obstacle = new GameObject("Block").AddComponent<NavMeshObstacle>();
@@ -119,9 +132,17 @@ public class ConstructionSite : MonoBehaviour, IInteractable
             }
 
             if (!matching) continue;
-            frameParts.Add(transform.GetChild(finishedParts.Count).gameObject);
+            frameParts.Add(transform.GetChild(childIndex).gameObject);
             finishedParts.Add(part.gameObject);
         }
+    }
+
+    private static void AddTrigger(Transform space, Bounds bounds)
+    {
+        var trigger = space.gameObject.AddComponent<BoxCollider>();
+        trigger.isTrigger = true;
+        trigger.center = bounds.center;
+        trigger.size = bounds.size + new Vector3(ReachMargin, 0f, ReachMargin) * 2f;
     }
 
     private void Update()
@@ -162,16 +183,29 @@ public class ConstructionSite : MonoBehaviour, IInteractable
     public bool TryTakeSpot(CharacterBuilder worker, out WorkSpot spot)
     {
         workers.Remove(worker);
+
+        // gdy do ostatniej czesci nie da sie dojsc, praca idzie przy ktorejkolwiek innej
+        return TryFindSpot(worker, false, out spot) || TryFindSpot(worker, true, out spot);
+    }
+
+    private bool TryFindSpot(CharacterBuilder worker, bool anyPart, out WorkSpot spot)
+    {
         spot = default;
         float bestCost = float.MaxValue;
 
         foreach (WorkArea area in workAreas)
         {
-            if (IsPartDone(area.part)) continue;
+            if (!anyPart && IsPartDone(area.part)) continue;
 
-            foreach (float side in standSides)
+            RoomArea room = slot.Point.GetRoom();
+            int spotCount = area.standPoints != null ? area.standPoints.Length : room != null ? roomSides.Length : standSides.Length;
+            for (int i = 0; i < spotCount; i++)
             {
-                if (!TryGetSpot(area, side, out WorkSpot candidate)) continue;
+                WorkSpot candidate;
+                bool found = area.standPoints != null ? TryGetMarkedSpot(area, area.standPoints[i], out candidate) : room != null
+                    ? TryGetRoomSpot(area, roomSides[i], room, out candidate)
+                    : TryGetSpot(area, standSides[i], out candidate);
+                if (!found) continue;
                 if (!IsFree(candidate, out bool partTaken)) continue;
 
                 float cost = Vector3.Distance(worker.transform.position, candidate.standPoint) + (partTaken ? TakenPartPenalty : 0f);
@@ -183,6 +217,7 @@ public class ConstructionSite : MonoBehaviour, IInteractable
         }
 
         if (bestCost == float.MaxValue) return false;
+        if (anyPart) spot.part = AnyPart;
 
         workers.Add(worker, spot);
         return true;
@@ -192,7 +227,7 @@ public class ConstructionSite : MonoBehaviour, IInteractable
 
     public bool IsDone(WorkSpot spot) => IsPartDone(spot.part);
 
-    private bool IsPartDone(int part) => part < frameParts.Count && !frameParts[part].activeSelf;
+    private bool IsPartDone(int part) => part != AnyPart && part < frameParts.Count && !frameParts[part].activeSelf;
 
     private bool IsFree(WorkSpot candidate, out bool partTaken)
     {
@@ -219,6 +254,37 @@ public class ConstructionSite : MonoBehaviour, IInteractable
             standPoint = area.space.TransformPoint(wall + Vector3.forward * (inward * StandDistance)),
         };
 
+        return TrySnapToGround(ref spot);
+    }
+
+    private static bool TryGetRoomSpot(WorkArea area, Vector3 side, RoomArea room, out WorkSpot spot)
+    {
+        Vector3 wall = area.bounds.center + Vector3.Scale(area.bounds.extents, side);
+        wall.y = 0f;
+        spot = new WorkSpot
+        {
+            part = area.part,
+            wallPoint = area.space.TransformPoint(wall),
+            standPoint = area.space.TransformPoint(wall + side * StandDistance),
+        };
+
+        return room.Contains(spot.standPoint + Vector3.up) && TrySnapToGround(ref spot);
+    }
+
+    private static bool TryGetMarkedSpot(WorkArea area, Vector3 standPoint, out WorkSpot spot)
+    {
+        spot = new WorkSpot
+        {
+            part = area.part,
+            wallPoint = area.space.TransformPoint(area.bounds.ClosestPoint(standPoint)),
+            standPoint = area.space.TransformPoint(standPoint),
+        };
+
+        return TrySnapToGround(ref spot);
+    }
+
+    private static bool TrySnapToGround(ref WorkSpot spot)
+    {
         if (!NavMesh.SamplePosition(spot.standPoint, out NavMeshHit hit, 1f, NavMesh.AllAreas)) return false;
 
         Vector3 moved = hit.position - spot.standPoint;
@@ -269,11 +335,22 @@ public class ConstructionSite : MonoBehaviour, IInteractable
         Instantiate(finishedParts[best], transform);
     }
 
-    // ===== IInteractable: samo budowanie prowadzi sterowanie (przytrzymany klawisz) =====
+    // ===== IInteractable: samo budowanie prowadzi sterowanie (klawisz wlacza i wylacza) =====
 
     public bool CanInteract(Interactor interactor) => IsOpen;
-    public string GetInteractPrompt(Interactor interactor) => $"Hold {Interactable.InteractKeyLabel} - Build";
+    public string GetInteractPrompt(Interactor interactor) => $"{Interactable.InteractKeyLabel} - Build";
     public InteractResult Interact(Interactor interactor) => InteractResult.None;
     public Transform GetUIAnchor() => promptAnchor;
+
+    // samo miejsce pracy, bez zapasu, z ktorego mozna je siegnac
+    public void CollectLookAreas(List<LookArea> areas)
+    {
+        foreach (WorkArea area in workAreas)
+            if (!IsPartDone(area.part)) areas.Add(new LookArea(area.space, area.bounds));
+        if (areas.Count > 0) return;
+
+        foreach (WorkArea area in workAreas) areas.Add(new LookArea(area.space, area.bounds));
+    }
+
     public IReadOnlyList<IInteractableAction> GetActions(Interactor interactor) => noActions;
 }

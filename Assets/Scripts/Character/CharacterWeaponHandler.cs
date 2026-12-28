@@ -169,6 +169,32 @@ public class CharacterWeaponHandler
         isWeaponPrepared = false;
     }
 
+    /// <summary>Na wiezy: przeladowanie nie bierze naboi z ekwipunku.</summary>
+    public bool UnlimitedAmmo { get; set; }
+
+    private bool isLeftAside;
+
+    /// <summary>Odklada bron obok, np. gdy wartownik siada. Nie jest dzieckiem tego miejsca, zeby nie zniknela razem z nim.</summary>
+    public void LeaveAt(Transform place)
+    {
+        if (weaponTransform == null || place == null) return;
+
+        weaponTransform.SetParent(null, false);
+        weaponTransform.SetPositionAndRotation(place.position, place.rotation);
+        isWeaponPrepared = false;
+        isLeftAside = true;
+    }
+
+    public void TakeBack()
+    {
+        if (!isLeftAside) return;
+
+        isLeftAside = false;
+        // HolsterWeapon chowa tylko bron wyjeta
+        isWeaponPrepared = true;
+        HolsterWeapon();
+    }
+
     public void TryStartReload()
     {
         if (weaponTypeSO == null) return;
@@ -179,7 +205,7 @@ public class CharacterWeaponHandler
 
         if (weaponTypeSO.requiredAmmoItemSO == null) return;
 
-        int available = inventory.GetTotalAmount(weaponTypeSO.requiredAmmoItemSO);
+        int available = UnlimitedAmmo ? int.MaxValue : inventory.GetTotalAmount(weaponTypeSO.requiredAmmoItemSO);
         if (available <= 0) return;
 
         reloadRoutine = runner.StartCoroutine(ReloadRoutine());
@@ -201,7 +227,11 @@ public class CharacterWeaponHandler
 
         int missingAmmo = weaponTypeSO.magazineCapacity - currentMagazineAmmo;
 
-        if (missingAmmo > 0)
+        if (UnlimitedAmmo)
+        {
+            currentMagazineAmmo = weaponTypeSO.magazineCapacity;
+        }
+        else if (missingAmmo > 0)
         {
             int taken = inventory.TryConsumeUpToAndGetRemaining(
                 weaponTypeSO.requiredAmmoItemSO,

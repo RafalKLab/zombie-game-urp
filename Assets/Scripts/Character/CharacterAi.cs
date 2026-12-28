@@ -9,6 +9,18 @@ public class CharacterAi : MonoBehaviour, ICharacterController
     public bool IsDead => mainState == MainState.Dead;
     public bool IsAiSuspended => isAiSuspended;
 
+    /// <summary>Idzie do lozka, spi albo spokojnie wstaje.</summary>
+    public bool IsSleeping => mainState == MainState.Sleep;
+    public bool IsAsleep => IsSleeping && sleeper != null && sleeper.IsAsleep;
+    /// <summary>Od odpoczynku i od budowy mozna odejsc spac, od obrony nie.</summary>
+    public bool CanGoToBed => !isDead && !isAiSuspended && !characterCore.IsOccupied
+        && (mainState == MainState.Idle || mainState == MainState.Build);
+
+    /// <summary>Idzie na wieze, wartuje albo z niej schodzi.</summary>
+    public bool IsOnWatch => mainState == MainState.Guard;
+    /// <summary>Na warte mozna tez kogos obudzic.</summary>
+    public bool CanGoOnWatch => CanGoToBed || (!isDead && !isAiSuspended && IsSleeping);
+
     [Header("States")]
     [SerializeField] private MainState mainState;
 
@@ -39,6 +51,10 @@ public class CharacterAi : MonoBehaviour, ICharacterController
 
     private Vector3 defendPointPosition;
     private ConstructionSite buildSite;
+    private CharacterSleeper sleeper;
+    private SleepSpot sleepSpot;
+    private CharacterGuard guard;
+    private WatchPost watchPost;
 
     private enum MainState
     {
@@ -46,6 +62,8 @@ public class CharacterAi : MonoBehaviour, ICharacterController
         Defend,
         Dead,
         Build,
+        Sleep,
+        Guard,
     }
 
     private void Awake()
@@ -90,6 +108,9 @@ public class CharacterAi : MonoBehaviour, ICharacterController
     {
         if (isDead) return;
         if (isAiSuspended) return;
+        // najpierw musi wstac z lozka, dopiero potem robi cos innego
+        if (characterCore.IsInBed && mainState != MainState.Sleep) return;
+        if (characterCore.IsClimbing) return;
 
         UpdateCombatTargetAndShooting();
 
@@ -108,6 +129,14 @@ public class CharacterAi : MonoBehaviour, ICharacterController
 
             case MainState.Build:
                 if (!characterAiStateBuildHelper.Tick(characterCore, transform)) SetMainState(MainState.Idle);
+                break;
+
+            case MainState.Sleep:
+                if (!sleeper.IsBusy) SetMainState(MainState.Idle);
+                break;
+
+            case MainState.Guard:
+                if (!guard.IsBusy) SetMainState(MainState.Idle);
                 break;
 
             case MainState.Dead:
@@ -147,6 +176,35 @@ public class CharacterAi : MonoBehaviour, ICharacterController
 
         buildSite = site;
         SetMainState(MainState.Build);
+    }
+
+    public void CommandSleep(SleepSpot spot)
+    {
+        if (!CanGoToBed || spot == null) return;
+
+        sleepSpot = spot;
+        SetMainState(MainState.Sleep);
+    }
+
+    /// <summary>Budzi sie i spokojnie wstaje. Potem sam wraca do odpoczynku.</summary>
+    public void CommandWakeUp()
+    {
+        if (IsSleeping) sleeper.GetUp(quick: false);
+    }
+
+    /// <summary>Idzie na wieze i wartuje, dopoki nie dostanie CommandEndWatch.</summary>
+    public void CommandGuard(WatchPost post)
+    {
+        if (!CanGoOnWatch || post == null) return;
+
+        watchPost = post;
+        SetMainState(MainState.Guard);
+    }
+
+    /// <summary>Schodzi z wiezy, a potem sam wraca do odpoczynku.</summary>
+    public void CommandEndWatch()
+    {
+        if (IsOnWatch) guard.End();
     }
 
     // ===== Active character suspend/resume =====
@@ -205,7 +263,8 @@ public class CharacterAi : MonoBehaviour, ICharacterController
         if (isAiSuspended) return;
 
         // przejety budowniczy zwalnia miejsce, a po oddaniu sterowania sam znajdzie sobie prace
-        if (mainState == MainState.Build) SetMainState(MainState.Idle);
+        // a spiacy sie budzi. Wartownika zastapi ktos inny
+        if (mainState is MainState.Build or MainState.Sleep or MainState.Guard) SetMainState(MainState.Idle);
 
         lastMainStateBeforeSuspend = mainState;
         isAiSuspended = true;
@@ -363,6 +422,16 @@ public class CharacterAi : MonoBehaviour, ICharacterController
                 if (!characterAiStateBuildHelper.TryEnter(characterCore, buildSite)) characterAiStateBuildHelper.Exit();
                 break;
 
+            case MainState.Sleep:
+                if (sleeper == null && !TryGetComponent(out sleeper)) sleeper = gameObject.AddComponent<CharacterSleeper>();
+                sleeper.TryGoToBed(sleepSpot);
+                break;
+
+            case MainState.Guard:
+                if (guard == null && !TryGetComponent(out guard)) guard = gameObject.AddComponent<CharacterGuard>();
+                guard.Begin(watchPost);
+                break;
+
             case MainState.Dead:
                 break;
         }
@@ -371,6 +440,8 @@ public class CharacterAi : MonoBehaviour, ICharacterController
     private void ExitMainState(MainState exitedMainState)
     {
         if (exitedMainState == MainState.Build) characterAiStateBuildHelper.Exit();
+        if (exitedMainState == MainState.Sleep) sleeper.GetUp(quick: true);
+        if (exitedMainState == MainState.Guard) guard.Stop();
     }
 
     private void CharacterCore_OnKilled(object sender, EventArgs e)

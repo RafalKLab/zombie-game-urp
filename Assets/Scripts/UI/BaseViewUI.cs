@@ -11,12 +11,17 @@ public class BaseViewUI : MonoBehaviour
     [SerializeField] private CinemachineBrain cinemachineBrain;
     [SerializeField] private BaseManager baseManager;
     [SerializeField] private List<BaseViewSlotUI> baseViewSlotUIList = new();
+    [Tooltip("Lista pokoi budynku. Moze byc pusta, gdy scena nie ma budynkow z pokojami.")]
+    [SerializeField] private BuildingGroupPanelUI buildingGroupPanelUI;
 
     public bool IsActive => isActive;
 
     private bool isActive;
     private bool isInitialized;
     private Coroutine showLabelsCoroutine;
+    // otwarty budynek; null = cala mapa
+    private BaseBuildingGroup openGroup;
+    private bool isDetailOpen;
 
     #region Initialization
 
@@ -27,7 +32,8 @@ public class BaseViewUI : MonoBehaviour
         foreach (BaseViewSlotUI baseViewSlotUI in baseViewSlotUIList)
         {
             baseViewSlotUI.SetBaseManager(baseManager);
-            baseViewSlotUI.InitButton(PreviewBaseSlotAction);
+            if (baseViewSlotUI.Group != null) baseViewSlotUI.InitGroupButton(OpenGroup);
+            else baseViewSlotUI.InitButton(PreviewBaseSlotAction);
         }
 
         isInitialized = true;
@@ -53,11 +59,79 @@ public class BaseViewUI : MonoBehaviour
 
         StopShowLabelsRoutine();
         HideBaseDetailSlotViewUIInternal();
+        LeaveGroup();
         HideLabels();
 
         baseViewUiCameraController.DisableAllCameras();
 
         gameObject.SetActive(false);
+    }
+
+    /// <summary>Jeden krok wstecz: pokoj, budynek, mapa. False, gdy to juz mapa.</summary>
+    public bool TryGoBack()
+    {
+        if (!isActive) return false;
+
+        if (isDetailOpen)
+        {
+            HideBaseDetailSlotViewUI();
+            return true;
+        }
+        if (openGroup != null)
+        {
+            CloseGroup();
+            return true;
+        }
+        return false;
+    }
+
+    #endregion
+
+    #region Building with rooms
+
+    private void OpenGroup(BaseBuildingGroup group)
+    {
+        openGroup = group;
+        ShowGroup();
+    }
+
+    private void ShowGroup()
+    {
+        HideLabels();
+        openGroup.ShowInside(true);
+        baseViewUiCameraController.ShowGroupCamera(openGroup);
+        if (buildingGroupPanelUI != null) buildingGroupPanelUI.Show(openGroup, baseManager, PreviewBaseSlotAction, CloseGroup);
+        ShowLabels();
+    }
+
+    private void CloseGroup()
+    {
+        LeaveGroup();
+        HideLabels();
+        baseViewUiCameraController.ShowDefaultCamera();
+        ShowLabels();
+    }
+
+    private void LeaveGroup()
+    {
+        if (buildingGroupPanelUI != null) buildingGroupPanelUI.Hide();
+        if (openGroup == null) return;
+
+        openGroup.ShowInside(false);
+        openGroup = null;
+    }
+
+    /// <summary>Na mapie sa ploty i budynki, a w budynku tylko jego pokoje.</summary>
+    private bool IsLabelVisible(BaseViewSlotUI label)
+    {
+        if (openGroup != null) return label.Group == null && openGroup.Contains(label.SlotId);
+        if (label.Group != null) return true;
+
+        foreach (BaseViewSlotUI other in baseViewSlotUIList)
+        {
+            if (other.Group != null && other.Group.Contains(label.SlotId)) return false;
+        }
+        return true;
     }
 
     #endregion
@@ -105,7 +179,7 @@ public class BaseViewUI : MonoBehaviour
 
         foreach (BaseViewSlotUI baseViewSlotUI in baseViewSlotUIList)
         {
-            baseViewSlotUI.gameObject.SetActive(true);
+            baseViewSlotUI.gameObject.SetActive(IsLabelVisible(baseViewSlotUI));
         }
 
         showLabelsCoroutine = null;
@@ -126,6 +200,10 @@ public class BaseViewUI : MonoBehaviour
     private void PreviewBaseSlotAction(BaseSlotRef baseSlotRef)
     {
         HideLabels();
+        if (buildingGroupPanelUI != null) buildingGroupPanelUI.Hide();
+        isDetailOpen = true;
+        // caly dom oglada sie z zewnatrz, z dachem
+        if (openGroup != null) openGroup.ShowInside(baseSlotRef.Point.GetRoom() != null);
         baseViewUiCameraController.ShowSlotCamera(baseSlotRef.Point);
         ShowBaseDetailSlotViewUI(baseSlotRef);
     }
@@ -146,12 +224,19 @@ public class BaseViewUI : MonoBehaviour
         if (!isActive) return;
 
         HideBaseDetailSlotViewUIInternal();
+        if (openGroup != null)
+        {
+            ShowGroup();
+            return;
+        }
+
         baseViewUiCameraController.ShowDefaultCamera();
         ShowLabels();
     }
 
     private void HideBaseDetailSlotViewUIInternal()
     {
+        isDetailOpen = false;
         if (baseDetailSlotViewUI == null) return;
 
         baseDetailSlotViewUI.Hide();

@@ -176,7 +176,7 @@ public partial class CharacterCore : MonoBehaviour, IMoveModeProvider
 
     private void Update()
     {
-        if (isDead || heldForStealth) return;
+        if (isDead || heldForStealth || IsOccupied) return;
 
         characterMoveHandler.AutoRevertRunToWalkIfStopped();
         characterWeaponHandler.TickWeaponCooldown(Time.deltaTime);
@@ -538,6 +538,7 @@ public partial class CharacterCore : MonoBehaviour, IMoveModeProvider
         {
             if (h.collider.transform.IsChildOf(transform) || transform.IsChildOf(h.collider.transform))
                 continue;
+            if (IsOwnCover(h.collider)) continue;
 
             return h.collider.GetComponentInParent<AiTarget>() == target;
         }
@@ -574,6 +575,7 @@ public partial class CharacterCore : MonoBehaviour, IMoveModeProvider
         {
             if (h.collider.transform.IsChildOf(transform) || transform.IsChildOf(h.collider.transform))
                 continue;
+            if (IsOwnCover(h.collider)) continue;
 
             return h.collider.GetComponentInParent<AiTarget>() == target;
         }

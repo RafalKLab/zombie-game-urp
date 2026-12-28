@@ -8,6 +8,9 @@ public class BaseViewUiCameraController : MonoBehaviour
     [SerializeField] private int activePriority = 100;
     [SerializeField] private int inactivePriority = 0;
 
+    // kamera calego budynku, spoza listy miejsc
+    private CinemachineCamera groupCamera;
+
     private void SetAllSlotCamerasInactive()
     {
         BaseManager baseManager = FactionBaseRegistry.Instance.GetBaseManagerByFaction(Faction.Player);
@@ -21,6 +24,15 @@ public class BaseViewUiCameraController : MonoBehaviour
 
             slotCamera.Priority = inactivePriority;
         }
+    }
+
+    public void ShowGroupCamera(BaseBuildingGroup group)
+    {
+        DisableAllCameras();
+        if (group.ViewCamera == null) return;
+
+        groupCamera = group.ViewCamera;
+        groupCamera.Priority = activePriority;
     }
 
     public void ShowDefaultCamera()
@@ -77,6 +89,12 @@ public class BaseViewUiCameraController : MonoBehaviour
             if (slotCamera == null) continue;
 
             slotCamera.Priority = inactivePriority;
+        }
+
+        if (groupCamera != null)
+        {
+            groupCamera.Priority = inactivePriority;
+            groupCamera = null;
         }
 
         // disable default camera

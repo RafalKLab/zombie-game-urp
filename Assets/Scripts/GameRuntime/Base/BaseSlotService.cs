@@ -20,12 +20,20 @@ public class BaseSlotService
         return baseSlotData.SlotState == BaseSlotState.Active;
     }
 
-    public bool TryStartBuild(BaseSlotData baseSlotData, BaseBuildingType buildingType, float buildTime)
+    public bool TryStartBuild(BaseSlotData baseSlotData, BaseBuildingType buildingType, float buildTime, int requiredPoints = 0)
     {
         if (!CanBuildOnSlot(baseSlotData)) return false;
 
         baseSlotData.SetBuildingType(buildingType);
-        baseSlotData.StartConstruction(buildTime);
+        baseSlotData.StartConstruction(buildTime, requiredPoints);
+        return true;
+    }
+
+    public bool TryStartUpgrade(BaseSlotData baseSlotData, float buildTime, int requiredPoints = 0)
+    {
+        if (baseSlotData == null || baseSlotData.SlotState != BaseSlotState.Active) return false;
+
+        baseSlotData.StartConstruction(buildTime, requiredPoints);
         return true;
     }
 

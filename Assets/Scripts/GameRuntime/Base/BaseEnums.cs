@@ -23,5 +23,7 @@ public enum BaseBuildingType
     Workshop,
     Medbay,
     Watchtower,
-    Fence
+    Fence,
+    Bedroom,
+    House
 }

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using Unity.AI.Navigation;
 using Unity.Cinemachine;
 using UnityEngine;
@@ -15,10 +16,33 @@ public class BaseSlotPoint : MonoBehaviour
 
     [SerializeField] private CinemachineCamera slotViewCamera;
 
+    [Header("Room")]
+    [Tooltip("Co mozna tu zbudowac, gdy miejsce jest puste. Pusta lista = nic.")]
+    [SerializeField] private List<BuildingDefinitionSO> buildOptions = new();
+    [Tooltip("Pokoj, ktory trzeba najpierw oczyscic. Moze byc pusty.")]
+    [SerializeField] private RoomArea room;
+    [Tooltip("Nazwa miejsca, ktore nie jest pokojem, np. caly dom.")]
+    [SerializeField] private string placeName = "Empty slot";
+
+    public IReadOnlyList<BuildingDefinitionSO> GetBuildOptions() => buildOptions;
+    public bool HasBuildOptions => buildOptions.Count > 0;
+    public RoomArea GetRoom() => room;
+    public bool IsCluttered => room != null && !room.IsClear;
+
+    public string GetPlaceName() => room != null ? room.DisplayName : placeName;
+
+    /// <summary>Nazwa budynku, a gdy nic tu nie stoi, nazwa pokoju.</summary>
+    public string GetDisplayName()
+    {
+        if (currentBuildingDefinition != null) return currentBuildingDefinition.displayName;
+        return GetPlaceName();
+    }
+
     public CinemachineCamera GetSlotViewCamera() => slotViewCamera;
 
     private GameObject spawnedBuilding;
     private BuildingDefinitionSO currentBuildingDefinition;
+    private BuildingDefinitionSO levelBeforeUpgrade;
 
     public string GetSlotId() => slotId;
     public Transform GetTransform() => transform;
@@ -51,6 +75,21 @@ public class BaseSlotPoint : MonoBehaviour
     public void AttachBuildingDefinition(BuildingDefinitionSO buildingDefinitionSO)
     {
         currentBuildingDefinition = buildingDefinitionSO;
+    }
+
+    /// <summary>Od teraz stoi tu nastepny poziom. Poprzedni jest pamietany na wypadek przerwania budowy.</summary>
+    public void StartUpgrade(BuildingDefinitionSO nextLevel)
+    {
+        levelBeforeUpgrade = currentBuildingDefinition;
+        currentBuildingDefinition = nextLevel;
+    }
+
+    public void CancelUpgrade()
+    {
+        if (levelBeforeUpgrade == null) return;
+
+        currentBuildingDefinition = levelBeforeUpgrade;
+        levelBeforeUpgrade = null;
     }
 
     public void DettachBuildingDefinition()

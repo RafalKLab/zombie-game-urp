@@ -35,9 +35,24 @@ public class BuildProgressUI : MonoBehaviour
         hitTextHome = hitText.rectTransform.anchoredPosition;
         hitText.alpha = 0f;
         canvasGroup.alpha = 0f;
+        RoomArea.OnClutterBroken += ShowRoom;
     }
 
-    private void OnDestroy() => SetCharacter(null);
+    private void OnDestroy()
+    {
+        RoomArea.OnClutterBroken -= ShowRoom;
+        SetCharacter(null);
+    }
+
+    private void ShowRoom(RoomArea room)
+    {
+        int cleared = room.ClutterTotal - room.ClutterLeft;
+        SetFill((float)cleared / room.ClutterTotal);
+        nameText.text = room.DisplayName;
+        pointsText.text = $"Cleared {cleared} / {room.ClutterTotal}";
+        skillText.text = room.IsClear ? "Ready to build. Choose a room at the map table" : "Break the rest of the old furniture";
+        finishedUntil = Time.time + messageTime;
+    }
 
     private void Update()
     {
@@ -76,8 +91,10 @@ public class BuildProgressUI : MonoBehaviour
         SetFill(shownFill);
         nameText.text = site.DisplayName;
         pointsText.text = $"{site.BuildPoints} / {site.RequiredPoints}";
-        if (Time.time >= messageUntil) skillText.text = $"Building level {builder.Level}   +{builder.PointsPerHit} per hit";
+        if (Time.time >= messageUntil) skillText.text = GetSkillLabel() + (builder.IsWorking ? $"   {Interactable.InteractKeyLabel} - stop" : "");
     }
+
+    private string GetSkillLabel() => $"Building level {builder.Level}   +{builder.PointsPerHit} per hit";
 
     private void SetFill(float value) => fill.anchorMax = new Vector2(Mathf.Clamp01(value), 1f);
 
@@ -113,6 +130,7 @@ public class BuildProgressUI : MonoBehaviour
     {
         SetFill(1f);
         pointsText.text = "Finished!";
+        if (Time.time >= messageUntil) skillText.text = GetSkillLabel();
         finishedUntil = Time.time + messageTime;
     }
 

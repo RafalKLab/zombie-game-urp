@@ -20,13 +20,19 @@ public class CharacterBuilder : MonoBehaviour
     [SerializeField] private GameObject hammerPrefab;
     [SerializeField] private Vector3 hammerPosition;
     [SerializeField] private Vector3 hammerRotation;
-    [Tooltip("O ile stopni zgina sie kazdy staw palcow na trzonku.")]
+    [Tooltip("O ile stopni zgina sie pierwszy staw palcow na trzonku. Nastepne zginaja sie proporcjonalnie.")]
     [SerializeField] private float fingerBend = 65f;
+    [Tooltip("Animacja uderza dlonia wnetrzem w dol. Ten obrot stawia kciuk u gory, wiec trzonek stoi, a obuch leci w sciane.")]
+    [SerializeField] private float wristTurn = -75f;
+    [Tooltip("Jaka czesc obrotu robi przedramie, zeby nadgarstek sie nie skrecal.")]
+    [SerializeField, Range(0f, 1f)] private float forearmShare = 0.5f;
 
     [Header("Hit effect")]
     [SerializeField] private ParticleSystem sparksPrefab;
     [SerializeField] private AudioClip hitSound;
     [SerializeField, Range(0f, 1f)] private float hitVolume = 0.6f;
+
+    private const float WristTurnTime = 0.25f;
 
     /// <summary>Po uderzeniu: ile punktow dodalo.</summary>
     public event Action<int> OnHit;
@@ -39,6 +45,7 @@ public class CharacterBuilder : MonoBehaviour
     private HandGrip grip;
     private float swing;
     private bool swinging;
+    private float wristWeight;
 
     public ConstructionSite Site { get; private set; }
     public bool IsWorking => Site != null;
@@ -94,7 +101,17 @@ public class CharacterBuilder : MonoBehaviour
 
     private void LateUpdate()
     {
+        wristWeight = Mathf.MoveTowards(wristWeight, swinging ? 1f : 0f, Time.deltaTime / WristTurnTime);
+        if (wristWeight > 0f) TurnWrist(wristTurn * wristWeight);
         if (swinging) grip.Close();
+    }
+
+    private void TurnWrist(float degrees)
+    {
+        Transform forearm = hand.parent;
+        Quaternion turned = Quaternion.AngleAxis(degrees, hand.up) * hand.rotation;
+        forearm.rotation = Quaternion.AngleAxis(degrees * forearmShare, hand.position - forearm.position) * forearm.rotation;
+        hand.rotation = turned;
     }
 
     private void Hit()

@@ -41,6 +41,6 @@ public class InteractableActionOpenCommandCenter : MonoBehaviour, IInteractableA
         // to samo wcisniecie, ktore otworzylo widok, nie moze go od razu zamknac
         if (Time.frameCount == openedFrame) return;
 
-        if (GameInput.Instance.CloseBaseViewPressed) mainOverviewUI.HideAll();
+        if (GameInput.Instance.CloseBaseViewPressed) mainOverviewUI.BackFromBaseView();
     }
 }

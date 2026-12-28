@@ -132,6 +132,10 @@ public class CharacterAnimatorFacade : MonoBehaviour
     // 0 = stoi, 1 = kuca
     private float crouchBlend;
 
+    private static readonly int climbTimeHash = Animator.StringToHash("ClimbTime");
+    private static readonly int sleepSpeedHash = Animator.StringToHash("SleepSpeed");
+    private float walkInPlace;
+
     // rozgladanie sie: x = gora/dol, y = na boki
     private class LookBone
     {
@@ -193,6 +197,8 @@ public class CharacterAnimatorFacade : MonoBehaviour
             if (agentVelocity > movingSpeedThreshold)
                 targetSpeed = agentVelocity;
         }
+
+        if (walkInPlace > 0f) targetSpeed = walkInPlace;
 
         animator.SetFloat(speedHash, targetSpeed, dampTime, Time.deltaTime);
 
@@ -489,6 +495,23 @@ public class CharacterAnimatorFacade : MonoBehaviour
         animator.SetFloat(buildSpeedHash, hitsPerSecond);
         animator.SetBool(buildingHash, enabled);
     }
+
+    /// <summary>Kladzenie sie, spanie i wstawanie. Speed -1 puszcza klip od tylu.</summary>
+    public void PlaySleepState(string state, float blend, float startTime, float speed)
+    {
+        animator.SetFloat(sleepSpeedHash, speed);
+        animator.CrossFadeInFixedTime(state, blend, 0, startTime);
+    }
+
+    public void PlayStanding(float blend) => animator.CrossFadeInFixedTime("Idle Walk Run", blend, 0);
+
+    public void PlayClimb(float blend) => animator.CrossFadeInFixedTime("Climb Ladder", blend, 0);
+
+    /// <summary>Ktory moment kroku po drabinie: 0-1, dalej od poczatku.</summary>
+    public void SetClimbTime(float time) => animator.SetFloat(climbTimeHash, Mathf.Repeat(time, 1f));
+
+    /// <summary>Kroki w miejscu, np. na drabince, gdzie agent stoi. Zero wylacza.</summary>
+    public void SetWalkInPlace(float speed) => walkInPlace = speed;
 
     public void PlayMeleeEquip()
     {

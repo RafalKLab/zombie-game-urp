@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class Interactor : MonoBehaviour
+public partial class Interactor : MonoBehaviour
 {
     public event EventHandler<OnInteractableChangeEventArgs> OnInteractableChange;
     public class OnInteractableChangeEventArgs : EventArgs
@@ -49,6 +49,14 @@ public class Interactor : MonoBehaviour
         interactableDetectCooldown -= Time.deltaTime;
         if (interactableDetectCooldown > 0) return;
 
+        if (UsesLook)
+        {
+            DetectLookedAt();
+            interactableDetectCooldown = lookDetectInterval;
+            return;
+        }
+
+        HasLookPoint = false;
         DetectInteractables();
         interactableDetectCooldown = interactableDetectCooldownMax;
     }
@@ -173,6 +181,8 @@ public class Interactor : MonoBehaviour
     {
         if (ReferenceEquals(interactableCurrent, newInteractable)) return;
 
+        // lista akcji nalezala do poprzedniej rzeczy
+        IsChoosing = false;
         interactableCurrent = newInteractable;
         OnInteractableChange?.Invoke(this,
             new OnInteractableChangeEventArgs { interactable = newInteractable });

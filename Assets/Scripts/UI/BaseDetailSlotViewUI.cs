@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,7 +16,27 @@ public class BaseDetailSlotViewUI : MonoBehaviour
     [Tooltip("Koszt naprawy albo czas do konca prac. Moze byc puste.")]
     [SerializeField] private TextMeshProUGUI costText;
 
+    [Header("Rooms")]
+    [Tooltip("Opis budynku. Moze byc pusty.")]
+    [SerializeField] private TextMeshProUGUI descriptionText;
+    [Tooltip("Wybor pomieszczenia w pustym pokoju. Moze byc pusty.")]
+    [SerializeField] private GameObject roomOptionsPanel;
+    [Tooltip("Czesc panelu chowana na czas wyboru, bo jest w tym samym miejscu. Moze byc pusta.")]
+    [SerializeField] private GameObject hiddenByRoomOptions;
+    [Tooltip("Naglowek nad wyborem. Moze byc pusty.")]
+    [SerializeField] private TextMeshProUGUI optionsHeaderText;
+    [SerializeField] private RoomOptionUI[] roomOptions = Array.Empty<RoomOptionUI>();
+
+    [Header("Upgrade")]
+    [SerializeField] private Button upgradeButton;
+    [Tooltip("Widoczne, gdy pokoj ma nastepny poziom.")]
+    [SerializeField] private GameObject upgradePanel;
+    [SerializeField] private TextMeshProUGUI upgradeText;
+
     private BaseManager baseManager;
+    private BuildingDefinitionSO chosenOption;
+    private string defaultDescription;
+    private bool confirmDemolish;
     private BaseSlotRef shownSlot;
     private BaseSlotState shownState;
 
@@ -30,6 +52,9 @@ public class BaseDetailSlotViewUI : MonoBehaviour
     private void RefreshAll()
     {
         shownState = shownSlot.Data.SlotState;
+        confirmDemolish = false;
+        ShowRoomOptions();
+        ShowUpgrade();
         RefreshContent(shownSlot);
         ShowActionButton(shownSlot);
         RefreshCost();
@@ -38,20 +63,93 @@ public class BaseDetailSlotViewUI : MonoBehaviour
     private void RefreshCost()
     {
         bool ruined = shownSlot.Data.SlotState == BaseSlotState.Ruined;
-        actionButton.interactable = !ruined || (baseManager != null && baseManager.CanAffordRepair(shownSlot));
+        bool empty = shownSlot.Data.SlotState == BaseSlotState.Empty;
+        actionButton.interactable = baseManager != null
+            && (!ruined || baseManager.CanAffordRepair(shownSlot))
+            && (!empty || baseManager.CanBuild(shownSlot, chosenOption));
 
-        slotStateText.text = GetStateLabel(shownSlot.Data);
-        slotStateText.color = GetStateColor(shownSlot.Data.SlotState);
-        if (costText != null) costText.text = ruined ? GetRepairCostLabel() : string.Empty;
+        slotStateText.text = GetStateLabel(shownSlot);
+        slotStateText.color = GetStateColor(shownSlot);
+        if (upgradeButton != null) upgradeButton.interactable = baseManager != null && baseManager.CanUpgrade(shownSlot);
+        if (costText == null) return;
+
+        if (ruined) costText.text = GetCostLabel(shownSlot.Point.GetAttachBuildingDefinition()?.repairCost);
+        else if (empty) costText.text = GetCostLabel(chosenOption != null ? chosenOption.buildCost : null);
+        else if (confirmDemolish) costText.text = "Half of the materials will return";
+        else costText.text = GetCostLabel(GetNextLevel()?.buildCost);
     }
 
-    private string GetRepairCostLabel()
+    private void ShowRoomOptions()
     {
+        bool empty = shownSlot.Data.SlotState == BaseSlotState.Empty;
+        IReadOnlyList<BuildingDefinitionSO> options = shownSlot.Point.GetBuildOptions();
+        if (!empty || options.Count == 0) chosenOption = null;
+        else if (chosenOption == null || !options.Contains(chosenOption)) chosenOption = options[0];
+
+        if (roomOptionsPanel != null) roomOptionsPanel.SetActive(chosenOption != null);
+        if (hiddenByRoomOptions != null) hiddenByRoomOptions.SetActive(chosenOption == null);
+        if (optionsHeaderText != null) optionsHeaderText.text = shownSlot.Point.GetRoom() != null ? "CHOOSE A ROOM" : "FIRST LEVEL";
+        for (int i = 0; i < roomOptions.Length; i++)
+        {
+            if (chosenOption == null || i >= options.Count)
+            {
+                roomOptions[i].Hide();
+                continue;
+            }
+
+            BuildingDefinitionSO option = options[i];
+            roomOptions[i].Show(option, option == chosenOption, () => ChooseOption(option));
+        }
+
+        if (descriptionText == null) return;
+
+        defaultDescription ??= descriptionText.text;
+        BuildingDefinitionSO described = chosenOption != null ? chosenOption : shownSlot.Point.GetAttachBuildingDefinition();
+        bool hasOwn = described != null && !string.IsNullOrEmpty(described.description);
+        descriptionText.text = hasOwn ? described.description : defaultDescription;
+    }
+
+    private BuildingDefinitionSO GetNextLevel()
+    {
+        if (shownSlot.Data.SlotState != BaseSlotState.Active) return null;
+
         BuildingDefinitionSO building = shownSlot.Point.GetAttachBuildingDefinition();
-        if (building == null || building.repairCost == null || baseManager == null) return string.Empty;
+        return building != null ? building.upgrade : null;
+    }
+
+    private void ShowUpgrade()
+    {
+        BuildingDefinitionSO next = GetNextLevel();
+        if (upgradePanel != null)
+        {
+            upgradePanel.SetActive(next != null);
+            if (next != null && hiddenByRoomOptions != null) hiddenByRoomOptions.SetActive(false);
+        }
+        if (upgradeText != null && next != null) upgradeText.text = $"<color=#E3B04A>Level {next.level}</color>\n{next.description}";
+        if (upgradeButton == null) return;
+
+        upgradeButton.gameObject.SetActive(next != null);
+        upgradeButton.onClick.RemoveAllListeners();
+        upgradeButton.onClick.AddListener(CallUpgrade);
+    }
+
+    private void CallUpgrade()
+    {
+        if (baseManager.TryUpgrade(shownSlot)) RefreshAll();
+    }
+
+    private void ChooseOption(BuildingDefinitionSO option)
+    {
+        chosenOption = option;
+        RefreshAll();
+    }
+
+    private string GetCostLabel(List<ResourceCost> costs)
+    {
+        if (costs == null || baseManager == null) return string.Empty;
 
         string label = string.Empty;
-        foreach (ResourceCost cost in building.repairCost)
+        foreach (ResourceCost cost in costs)
         {
             int owned = baseManager.GetResourceManager().GetResourceAmount(cost.resourceType);
             if (label.Length > 0) label += "   ";
@@ -61,6 +159,27 @@ public class BaseDetailSlotViewUI : MonoBehaviour
         }
 
         return label;
+    }
+
+    public static Color GetStateColor(BaseSlotRef slot)
+    {
+        if (slot.Data.SlotState != BaseSlotState.Empty || !slot.Point.HasBuildOptions) return GetStateColor(slot.Data.SlotState);
+
+        // zagracony jak zniszczony, oczyszczony czeka na budowe
+        return GetStateColor(slot.Point.IsCluttered ? BaseSlotState.Ruined : BaseSlotState.UnderConstruction);
+    }
+
+    public static string GetStateLabel(BaseSlotRef slot)
+    {
+        BuildingDefinitionSO building = slot.Point.GetAttachBuildingDefinition();
+        if (slot.Data.SlotState == BaseSlotState.Active && building != null && building.level > 0)
+            return building.sleepingPlaces > 0 ? $"Level {building.level}, sleeps {building.sleepingPlaces}" : $"Level {building.level}";
+
+        if (slot.Data.SlotState != BaseSlotState.Empty || !slot.Point.HasBuildOptions) return GetStateLabel(slot.Data);
+        if (!slot.Point.IsCluttered) return "Ready to build";
+
+        RoomArea room = slot.Point.GetRoom();
+        return $"Cluttered, cleared {room.ClutterTotal - room.ClutterLeft} / {room.ClutterTotal}";
     }
 
     public static Color GetStateColor(BaseSlotState state) => state switch
@@ -88,6 +207,7 @@ public class BaseDetailSlotViewUI : MonoBehaviour
         if (displayNameText == null) return;
         if (slotStateText == null) return;
 
+        chosenOption = null;
         shownSlot = baseSlotRef;
         ShowCloseButton(closeAction);
         RefreshAll();
@@ -109,18 +229,7 @@ public class BaseDetailSlotViewUI : MonoBehaviour
 
     private void RefreshContent(BaseSlotRef baseSlotRef)
     {
-        BuildingDefinitionSO buildingDefinitionSO = baseSlotRef.Point.GetAttachBuildingDefinition();
-
-        if (buildingDefinitionSO != null)
-        {
-            displayNameText.text = buildingDefinitionSO.displayName;
-        }
-        else
-        {
-            displayNameText.text = "Empty slot";
-        }
-
-        slotStateText.text = baseSlotRef.Data.SlotState.ToString();
+        displayNameText.text = baseSlotRef.Point.GetDisplayName();
     }
 
     private void ShowCloseButton(Action closeAction)
@@ -209,7 +318,7 @@ public class BaseDetailSlotViewUI : MonoBehaviour
 
     private void CallBuild(BaseSlotRef baseSlotRef)
     {
-        Debug.Log("Build action called");
+        if (baseManager.TryBuild(baseSlotRef, chosenOption)) RefreshAll();
     }
 
     private void CallRepair(BaseSlotRef baseSlotRef)
@@ -224,6 +333,14 @@ public class BaseDetailSlotViewUI : MonoBehaviour
 
     private void CallDemolish(BaseSlotRef baseSlotRef)
     {
-        Debug.Log("Demolish action called");
+        // drugie klikniecie potwierdza
+        if (!confirmDemolish)
+        {
+            confirmDemolish = true;
+            actionButtonText.text = "Sure?";
+            return;
+        }
+
+        if (baseManager.TryDemolish(baseSlotRef)) RefreshAll();
     }
 }

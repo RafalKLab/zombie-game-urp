@@ -3,6 +3,9 @@ using UnityEngine;
 
 public class BaseManager : MonoBehaviour
 {
+    // jaka czesc materialow wraca po rozbiorce
+    private const float DemolishRefund = 0.5f;
+
     [SerializeField] private Faction faction;
 
     [SerializeField] private Transform center;
@@ -106,6 +109,81 @@ public class BaseManager : MonoBehaviour
         return true;
     }
 
+    public bool CanBuild(BaseSlotRef slotRef, BuildingDefinitionSO building)
+    {
+        return building != null && building.canBeBuilt
+            && baseSlotService.CanBuildOnSlot(slotRef.Data)
+            && !slotRef.Point.IsCluttered
+            && resourceManager.CanAfford(building.buildCost);
+    }
+
+    /// <summary>Pobiera koszt i zaczyna budowe w pustym miejscu, np. w oczyszczonym pokoju.</summary>
+    public bool TryBuild(BaseSlotRef slotRef, BuildingDefinitionSO building)
+    {
+        if (!CanBuild(slotRef, building)) return false;
+        if (!baseSlotService.TryStartBuild(slotRef.Data, building.buildingType, building.buildTime, building.buildPoints)) return false;
+
+        resourceManager.TrySpend(building.buildCost);
+        if (slotRef.Point.GetRoom() != null) slotRef.Point.GetRoom().RemoveRubble();
+
+        slotRef.Point.AttachBuildingDefinition(building);
+        slotRef.Point.SyncVisual(slotRef.Data);
+        if (slotRef.Data.UsesBuildPoints) ConstructionSite.Create(this, slotRef);
+        return true;
+    }
+
+    public bool CanUpgrade(BaseSlotRef slotRef)
+    {
+        BuildingDefinitionSO building = slotRef.Point.GetAttachBuildingDefinition();
+        return slotRef.Data.SlotState == BaseSlotState.Active
+            && building != null && building.upgrade != null
+            && resourceManager.CanAfford(building.upgrade.buildCost);
+    }
+
+    /// <summary>Zaczyna przebudowe na nastepny poziom.</summary>
+    public bool TryUpgrade(BaseSlotRef slotRef)
+    {
+        if (!CanUpgrade(slotRef)) return false;
+
+        BuildingDefinitionSO next = slotRef.Point.GetAttachBuildingDefinition().upgrade;
+        if (!baseSlotService.TryStartUpgrade(slotRef.Data, next.buildTime, next.buildPoints)) return false;
+
+        resourceManager.TrySpend(next.buildCost);
+        slotRef.Point.StartUpgrade(next);
+        slotRef.Point.SyncVisual(slotRef.Data);
+        if (slotRef.Data.UsesBuildPoints) ConstructionSite.Create(this, slotRef);
+        return true;
+    }
+
+    /// <summary>Rozbiera gotowy budynek i oddaje czesc materialow. Miejsce jest znowu puste.</summary>
+    public bool TryDemolish(BaseSlotRef slotRef)
+    {
+        BuildingDefinitionSO building = slotRef.Point.GetAttachBuildingDefinition();
+        if (building == null || !building.canBeDemolished) return false;
+        if (!baseSlotService.TryDemolish(slotRef.Data)) return false;
+
+        RefundAllLevels(slotRef.Point, building);
+        slotRef.Point.DettachBuildingDefinition();
+        slotRef.Point.SyncVisual(slotRef.Data);
+        return true;
+    }
+
+    private void RefundAllLevels(BaseSlotPoint point, BuildingDefinitionSO builtLevel)
+    {
+        foreach (BuildingDefinitionSO option in point.GetBuildOptions())
+        {
+            var levels = new List<BuildingDefinitionSO>();
+            for (BuildingDefinitionSO level = option; level != null && !levels.Contains(level); level = level.upgrade)
+            {
+                levels.Add(level);
+                if (level != builtLevel) continue;
+
+                foreach (BuildingDefinitionSO paid in levels) resourceManager.Refund(paid.buildCost, DemolishRefund);
+                return;
+            }
+        }
+    }
+
     /// <summary>Przerywa prace i oddaje koszt. Przy budowie na punkty tylko za czesc, ktorej jeszcze nie zbudowano.</summary>
     public bool TryCancelConstruction(BaseSlotRef slotRef)
     {
@@ -117,6 +195,19 @@ public class BaseManager : MonoBehaviour
         BuildingDefinitionSO building = slotRef.Point.GetAttachBuildingDefinition();
         if (building != null && slotRef.Data.SlotState == BaseSlotState.Ruined)
             resourceManager.Refund(building.repairCost, left);
+
+        if (building != null && slotRef.Data.SlotState == BaseSlotState.Active)
+        {
+            resourceManager.Refund(building.buildCost, left);
+            slotRef.Point.CancelUpgrade();
+        }
+
+        if (building != null && slotRef.Data.SlotState == BaseSlotState.Empty)
+        {
+            resourceManager.Refund(building.buildCost, left);
+            slotRef.Data.SetBuildingType(BaseBuildingType.None);
+            slotRef.Point.DettachBuildingDefinition();
+        }
 
         slotRef.Point.SyncVisual(slotRef.Data);
         return true;

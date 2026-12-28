@@ -90,6 +90,12 @@ public class MainOverviewUI : MonoBehaviour
         if (baseViewEnabled && !baseViewUI.IsActive) ShowBaseView();
     }
 
+    /// <summary>Cofa o jeden poziom w widoku bazy (pokoj, budynek, mapa), a z mapy wychodzi do gry.</summary>
+    public void BackFromBaseView()
+    {
+        if (!baseViewUI.TryGoBack()) HideAll();
+    }
+
     public void ShowCharacterSelectStage()
     {
         HideAllOverviewUi();

@@ -82,6 +82,49 @@ Status: tylko plan, jeszcze NIE programujemy. Start dopiero, gdy Rafał powie.
 
 **Miejsce na fabułę:** radio z dziwnym sygnałem, etapy osady, przeszłość nowych ludzi.
 
+## Noce (pomysł Rafała, 2026-12-28)
+Status: tylko pomysł, jeszcze NIE programujemy.
+
+**Ustalone**
+- Nie robimy fal: noc nie oznacza za każdym razem ataku zombie albo bandytów.
+- Każda noc może być inna i gracz nie wie, jaka będzie:
+  - spokojna, nic się nie dzieje,
+  - zombie idą obok i mogą do nas zajść, ale nie muszą,
+  - przychodzą bandyci,
+  - przychodzą zwykli, dobrzy ludzie.
+- Najważniejszy jest klimat i niepewność, a nie liczba wrogów.
+
+**Propozycje Claude'a (do potwierdzenia lub zmiany)**
+- Noc losuje wydarzenie, ale gracz ma na to wpływ: hałas i światło ściągają zombie, pełny magazyn ściąga bandytów. To samo wydarzenie nie wypada dwa razy z rzędu, a po ciężkiej nocy zwykle jest spokojna.
+- Zombie przechodzące obok: grupa idzie swoją trasą koło bazy. Cicho i po ciemku minie nas, a strzał albo bieg ją ściągnie (słuch i wzrok zombie już działają).
+- Obcy przy bramie: z daleka nie wiadomo, kim są. Można wpuścić, pohandlować, odprawić albo celować. Dobrzy proszą o nocleg lub leki, wymieniają się albo chcą dołączyć. Bandyci mogą udawać dobrych.
+- Zapowiedzi zamiast napisu na ekranie: jęki w lesie, szczekanie psa, światło latarki między drzewami, pukanie do bramy.
+- Decyzje wracają: komu pomogliśmy, ten kiedyś pomoże. Kogo okradliśmy albo odprawiliśmy, ten może wrócić z kolegami.
+- Kolejność: 1. losowanie nocy + spokojna noc + zombie przechodzące obok, 2. obcy przy bramie (dobrzy), 3. bandyci.
+
+## Rozbudowa domu (pomysł Rafała, 2026-12-28)
+Status: zrobione pokoje na piętrze (sypialnia z 3 poziomami albo ambulatorium), wzmocnione okna i drzwi oraz wieża na dachu. Reszta to pomysł.
+
+**Ustalone**
+- Trafiamy na opuszczoną farmę. Poza płotem odbudowujemy też dom.
+- Najpierw trzeba oczyścić dom z gratów, dopiero wtedy można w nim budować.
+- Zombie nigdy nie wchodzą do domu, to nasza baza (umowna zasada, działa też bez drzwi).
+- Dziura w dachu: można tam wejść i zrobić wieżę obronną.
+- W pokojach powstają różne pomieszczenia, np. kuchnia, sypialnia, siłownia.
+
+**Dom teraz (zmierzone):** parter: salon ok. 6 x 7,5 m (stół dowodzenia, skrzynia, schody) i kuchnia ok. 3,5 x 7,5 m. Piętro: dwa pokoje ok. 4,7 x 4,7 m i korytarz. Największa dziura w dachu jest nad prawym pokojem, od strony podwórka i drogi; druga nad schodami, od strony tyłu domu.
+
+**Propozycje Claude'a (do potwierdzenia lub zmiany)**
+- Każde miejsce ma kroki: zagracone, oczyszczone, zbudowane, ulepszone. Graty dają deski i złom na budowę.
+- Salon: serce domu, zostaje. Ulepszenia: kominek, wspólny stół, radio.
+- Kuchnia: zawsze kuchnia. Posiłki zużywają mniej jedzenia i poprawiają nastrój.
+- Lewy i prawy pokój: gracz wybiera sypialnię (więcej ludzi, szybszy odpoczynek) albo ambulatorium (leczenie). Siłowni na razie nie robimy (ustalone). Pomieszczenia są gotowe, całość buduje ekipa, gracz nie ustawia mebli (ustalone). Pokoi jest mniej niż pomysłów, więc wybór ma znaczenie. Można przebudować za część kosztów.
+- Korytarz: zbrojownia albo magazyn.
+- Dach: załatać (sucho, lepszy sen) albo zrobić wieżę z drabiną z prawego pokoju. Wieża: strażnik widzi dalej i ostrzega w nocy, gracz może z niej strzelać, ale strzały ściągają zombie.
+- Okna i drzwi: deski, potem wzmocnienie złomem.
+- Stodoła (ustalone: bez zwierząt): warsztat, później garaż. Chlew: do wymyślenia.
+- Kolejność: 1. (zrobione) sprzątanie i pokoje z wyborem, 2. (zrobione) okna, drzwi i wieża na dachu, 3. (zrobione) nocna warta na wieży, 4. kuchnia, 5. stodoła i chlew.
+
 ## Kolejność budowania pierwszej wersji
 1. Baza i 4 osoby, chodzenie i przełączanie widoku.
 2. Zasoby i czas: jedzenie znika, dzień mija.
@@ -111,15 +154,17 @@ Potem stop i granie. Jeśli wciąga, dokładamy resztę. Nowe pomysły trafiają
 - Centrum dowodzenia: stolik z mapą w salonie. E pokazuje bazę z góry i zasoby, E, F albo Esc wraca. Poza stolikiem widoku z góry nie ma. Skrypt: `InteractableActionOpenCommandCenter`.
 - Skrzynia obok stolika: E oddaje z plecaka wszystkie surowce do bazy (`InteractableActionDepositResources`). Deski i złom idą do Materials, konserwa to 5 Food. Baza startuje od zera.
 - W sterowaniu WASD interakcja jest pod E, a F nadal działa.
+- Interakcja wybiera to, na co gracz patrzy (`InteractorLook`), z rzeczy w zasięgu ręki. Tolerancja: pola Look Side Angle i Look Up Angle w `Interactor` na postaci. Drabina, drzwi i plac budowy same mówią, gdzie trzeba patrzeć (`ILookAreas`). Postacie bez gracza nadal biorą najbliższą rzecz.
+- Wygląd podpowiedzi: `Prefab/UI/InteractionUIManager`, obiekt `InteractionPrompt`. Stara podpowiedź została w prefabie. Wraca, gdy pole Prompt View jest puste.
 - Płot: 4 strony na systemie slotów (`BaseSlotPoint`, obiekt `Fence slots`). W widoku z góry klikasz stronę, potem Repair. Koszt i punkty budowy: `ScriptableObjects/BaseBuildings/Fence...`, pola Repair Cost (8 Wood + 8 Scrap) i Build Points (1000). Cancel oddaje koszt za niezbudowaną część. Płot pojawia się dopiero po wciśnięciu Play.
 - Płot po odbudowie jest ze złomu (`SB_ScrapFence...`, `Fence..._Scrap`). Stary drewniany (`SB_FenceNew`, `Fence..._New`) zostaje w projekcie, można go wpiąć w `ScriptableObjects/BaseBuildings`.
 - Zasoby bazy: `ResourceMaterials` to teraz drewno (Wood), złom ma osobny `ResourceScrap`.
 - DO TESTÓW: baza startuje z zapasem (Wood 200, Scrap 200 itd.). Przed prawdziwą grą wyzerować w scenie: obiekt z `Resource Manager`, pole Init Resource Data.
-- Budowa na punkty: po Repair staje rusztowanie, a gracz podchodzi i trzyma E. Uderzenie co 2 s, poziom Building 1 = 10 punktów, każdy następny +2. Build Points = 0 w budynku oznacza po staremu, na czas.
+- Budowa na punkty: po Repair staje rusztowanie, a gracz podchodzi i klika E raz. Drugie E, ruch, atak, celowanie albo menu przerywa, a postęp zostaje. Uderzenie co 2 s, poziom Building 1 = 10 punktów, każdy następny +2. Build Points = 0 w budynku oznacza po staremu, na czas.
 - Ustawienia budowania na prefabie postaci: `CharacterBuilder` (tempo, punkty, młotek, iskry, dźwięk) i `CharacterSkills` (poziomy). Skrypty: `Assets/Scripts/Building`. Pasek: `Prefab/UI/BuildProgressUI`.
 - Animacja młotka i model: paczka Human Crafting Animations FREE (Kevin Iglesias, Asset Store), użyte pliki w `Assets/Animations/Crafting`. Dźwięk `build_hammer.wav` zrobiony w skrypcie.
 - Ludzie w osadzie: `CommunityManager`, pole Other Starting Characters (teraz Dina Fritz i SWAT Operator, bez broni). Chodzą w promieniu Base Radius (13) z `BaseManager`.
-- DO TESTÓW WALKI: `CommunityManager`, pole Spawn Other Characters jest odznaczone (ludzi nie ma), a obiekt `TEST Zombies` ma 8 zombie. Potem zaznaczyć pole i wyłączyć obiekt.
+- DO TESTÓW WALKI: `CommunityManager`, pole Spawn Other Characters włącza ludzi, a obiekt `TEST Zombies` (teraz wyłączony) ma 8 zombie.
 - Dzień i noc: obiekt `DayNightManager` w StartingBase. Day Minutes i Night Minutes to długość w prawdziwych minutach (teraz 5 i 5), Start Hour to godzina startu (8). Dzień 6:00-18:00, noc 18:00-6:00.
 - Jasność nocy: Night Brightness w `DayNightManager` (1 = teraz, 2 = jaśniej, 0.5 = ciemniej). Jak daleko widać: Night Preset, Fog End (45 m). Blade kolory i ciemne rogi: `Assets/Settings/NightProfile`. W menu i widoku bazy noc jest jaśniejsza.
 - Świece: prefaby `SB_Candle` i `SB_CandleGroup` w `Prefab/StartingBase`. Skrypt `NightLight` sam zapala je około 18:30 i gasi rano. Nie stawiać na meblach do rozbicia, bo zawisną w powietrzu.
@@ -133,7 +178,32 @@ Potem stop i granie. Jeśli wciąga, dokładamy resztę. Nowe pomysły trafiają
 - Brama jest na razie zawsze otwarta.
 - Powiadomienia o przedmiotach: `ItemNotificationsUI` w Canvas, wyglad w prefabie `Prefab/UI/ItemNotificationEntry`. Nowe miejsce, ktore daje przedmiot, wola `ItemNotifications.Notify`.
 - Rozbijanie: mebel rozpada sie na swoje deski (`BreakIntoPieces`). Model musi miec w imporcie wlaczone Read/Write, inaczej poleca tylko drzazgi. Wstrzasy, drzazgi i start dzwieku ustawia sie w `InteractableActionDemolish`.
-- Następny krok: okna i dach tym samym systemem.
+- Pokoje: obiekt `Room slots` (Left room, Right room). `RoomArea`: lista gratów Clutter i gruz, który sprząta ekipa. Nowy mebel do rozbicia trzeba dopisać do Clutter. `BaseSlotPoint`, pole Build Options: co można tu zbudować.
+- Pomieszczenia: `ScriptableObjects/BaseBuildings/Bedroom...` i `Infirmary...` (osobno na lewy i prawy pokój): Build Cost, Build Points (350, poziom 2: 500, poziom 3: 150, ambulatorium 450), opis, ikona. Układ mebli: `Prefab/StartingBase/Rooms`. Wersja `_Construction` musi mieć tyle samo części w tej samej kolejności, a każda część `Box Collider`, inaczej ekipa nie skończy budowy.
+- Widok bazy jest zagnieżdżony: mapa, `Main building` (kamera nad domem bez dachu i lista pokoi), pokój. Esc, E i F cofają o krok, B zamyka całość. Nowy pokój: dopisz do Rooms w `BaseBuildingGroup` na obiekcie `Room slots`.
+- Poziomy: pole Upgrade w budynku wskazuje następny poziom (koszt i punkty bierze z niego). Sypialnia: 1 = dwa łóżka z odzysku, 2 = dwie piętrówki (4 miejsca), 3 = jeszcze dwa materace (6 miejsc). Podczas przebudowy pokój nie działa. Część o tej samej nazwie w obu prefabach (gotowym i `_Construction`) zostaje z poprzedniego poziomu bez pracy.
+- Spanie ludzi: `CommunitySleep` (na tym samym obiekcie co `BuildCrew`). Każdy ma na każdą noc własne losowe godziny: Bed From / Bed To (23-2), Wake From / Wake To (6-7:30), Stay Awake Hours (ile jeszcze nie śpi ktoś oddany przez gracza albo obudzony alarmem), Health Per Hour (8). Mechaniki wpływające na sen dopisywać w `PickBedHour`.
+- Gracz sam nie śpi i nie ma żadnego przeskoku nocy (ustalone). Przejęty śpiący budzi się, a oddana postać kładzie się po chwili. Kto pilnuje posterunku, nie idzie spać. Dla kogo zabraknie łóżka, ten nie śpi.
+- Alarm: cios budzi wszystkich. Zombie bliżej niż Wake Distance (12 m) budzi tylko śpiących poza domem, bo do domu i tak nie wejdzie.
+- Miejsce do spania: `SleepSpot` na prefabie łóżka, na wierzchu materaca, przód w stronę poduszki. Entry: Side (siada na brzegu), Floor, Ladder. Działa tylko w gotowym pokoju (`SleepingRoom`).
+- Kładzenie się i wstawanie: `CharacterSleeper` prowadzi biodra, klipy z `Animations/Mixamo` dają tylko pozę (stany `Sleep...` w Animatorze). Wstawanie to `Lying Down` puszczone od tyłu.
+- Budowa pokoju: rozbij graty, potem widok bazy, `Main building`, pokój, wybór, Build. Anulowanie oddaje koszt za niezbudowaną część, rozbiórka połowę ze wszystkich poziomów.
+- Ambulatorium: ludzie w bazie odzyskują 30 zdrowia na minutę (`HealingRoom` na prefabie).
+- Modele mebli: `BlenderSources/rooms.py`.
+- Ulepszenie domu: `Main building`, `House`. Poziom 1 `HouseFortified` (30 drewna, 20 złomu, 700 punktów): 6 zabitych okien na parterze, 5 otwartych na piętrze, drzwi. Poziom 2 `HouseTower` (40 i 30, 900 punktów): wieża i drabina z prawego pokoju. Prefaby: `Prefab/StartingBase/House`, modele: `BlenderSources/house_up.py`.
+- Stare okna i dach zostają w scenie, tylko się chowają: `ReplacesParts` na nowej części mówi, co zasłania. Po rozbiórce wracają.
+- Skąd ludzie budują okna i wieżę: `BuildWorkSpots` na części (Stand Points).
+- Drzwi: `HouseDoor` (Close After 4 s, Open Angle, dźwięki). Gracz otwiera E, ekipie otwierają się same.
+- Drabina: `TowerLadder`, ruch postaci w `CharacterClimber` (klip `Climbing Ladder`, stan `Climb Ladder` w Animatorze, a dłonie i stopy skrypt dosuwa do szczebli). Tempo: stała ClimbSpeed w tym skrypcie. Postać zostawiona na wieży w dzień sama schodzi po 3 s.
+- Zombie i dom: wnętrze ma na NavMesh obszar `House` (dwa obiekty `(people only)` pod `NavMesh`), a zombie mają go wyłączony (`HouseArea`). Gdy cel jest w środku, stoją pod ścianą i nie biją. Po zmianie tych obiektów trzeba kliknąć Bake na `NavMesh`.
+- Młotek: `CharacterBuilder`, pola Hammer Position, Hammer Rotation i Wrist Turn (obrót nadgarstka w zamachu).
+- Do testów dom startuje od razu na poziomie 2: `Room slots` / `House`, `BaseSlotPoint`, Start State = Active, Start Building Definition = `HouseTower`. Powrót do normalnej gry: Empty i None.
+- Nocna warta: `NightWatch` (obok `CommunitySleep`). Watch From / Watch To (19-6), Nap Chance (0,65), Nap Hours (3,5-4,5). Zawsze jedna osoba, wybiera się sama: najpierw ten, kto najdawniej wartował, w razie potrzeby kogoś budzi. Gracz o tym nie decyduje. Gdy przejmie wartownika, idzie ktoś inny.
+- Wartownik: `CharacterGuard` (stoi z bronią, chodzi, siada na krześle, strzela do zombie do 28 m). Stany w Animatorze: `Watch Sit Down`, `Watch Sit`, `Watch Stand Up`. Animacje `Male Sitting Pose` i `Scared` są jeszcze wolne.
+- Na wieży amunicja nie schodzi z ekwipunku, ale trzeba przeładowywać (wartownik i gracz). Zapasowego karabinu na wieży nie ma. Na wartę idą najpierw ludzie z bronią palną, a gdy nikt jej nie ma, ktoś stoi bez broni i tylko patrzy. Siadając, wartownik opiera własną broń obok krzesła.
+- Rzeczy na wieży: prefab `House/Tower_Things`, modele `BlenderSources/tower_things.py`.
+- Zombie, które widzą albo słyszą kogoś na wieży, stają na podwórku ok. 11 m od niej, bo pod ścianą wartownik ich nie widzi.
+- Następny krok: kuchnia.
 - Na później: zadania rozdziału 1 (budowa płotu, wzmocnienie okien, naprawa dachu), widok z góry, magazyn na materiały.
 
 ---
@@ -182,7 +252,7 @@ Broń palna to luksus, AK47 i snajperka to rarytas. Na co dzień siekiera, nóż
 - Pobrane paczki (ZIP) leza poza projektem: `D:\UNITY\MixamoPaczki`. Do `Assets/Animations/Mixamo` trafia tylko to, czego uzywamy.
 - Etap 1 (zrobiony): sprint na Shift. Predkosci: `DirectControl`, pola Run Speed (4.2) i Sprint Speed (6). Stan `Player Run` w Animatorze (bieg i sprint, z karabinem i bez) wlacza tylko gracz, AI nie.
 - Sprint zużywa kondycję: `CharacterStamina`, sekcja Sprint (12 na sekundę, start od 15). Gdy się skończy, postać wraca do biegu, a Shift trzeba puścić i wcisnąć znowu. Tempo animacji sprintu (Time Scale w `Player Run`): 1.02, z karabinem 0.83, dobrane do 6 m/s. Po zmianie Sprint Speed zmień je w tej samej proporcji.
-- Na start jest tylko Conor (`CommunityManager`: Starting Character SO, odznaczone Spawn Other Characters). Lista reszty została w `StartingBase`.
+- Na start gra się Conorem (`CommunityManager`: Starting Character SO), a do ekipy są Dina i SWAT: Max Other Characters = 2, liczone od góry listy. Sam Conor: odznacz Spawn Other Characters. Lista reszty została w `StartingBase`.
 - Bieg gracza: `Slow Run`. Z karabinem miks: nogi `Slow Run`, tulow i rece z `rifle idle` (warstwa `RifleCarry`, maska `HumanoidAimMask`, sila: `Rifle Carry Weight`). `Rifle Run.fbx` jest teraz nieuzywany. W biegu bron jest opuszczona, chod zostaje przy celowaniu.
 - Celowanie gora/dol: tulow, rece i glowa ida za celownikiem (Animation Rigging, `BodyAim`). Ustawienia: `CharacterAnimatorFacade`, sekcja Aim Up/Down. AI celuje jak dawniej.
 - Rozgladanie: gdy gracz stoi, glowa lagodnie idzie za wzrokiem, a przy kamerze z przodu wraca do neutralnej. Ustawienia: `DirectControl`, sekcja Rozgladanie sie glowa.
