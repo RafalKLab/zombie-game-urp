@@ -85,8 +85,19 @@ public class CommunityManager : MonoBehaviour
 
     public void SpawnCharacter(CharacterSO characterSO, Vector3 spawnPosition)
     {
-        Transform characterTransform = Instantiate(characterSO.prefab, spawnPosition, Quaternion.identity);
+        // pod wylaczonym obiektem Awake czeka, az postac dowie sie, kim jest (wspolny prefab bohaterow)
+        var waitingRoom = new GameObject("Spawning character");
+        waitingRoom.SetActive(false);
+
+        Transform characterTransform = Instantiate(characterSO.prefab, spawnPosition, Quaternion.identity, waitingRoom.transform);
         CharacterCore characterCore = characterTransform.GetComponent<CharacterCore>();
+        if (characterCore != null) characterCore.SetCharacterSO(characterSO);
+
+        characterTransform.SetParent(null);
+        Destroy(waitingRoom);
+
+        if (characterSO.hero != null) characterTransform.GetComponentInChildren<HeroBody>().Dress(characterSO.hero);
+
         if (characterCore == null)
         {
             Debug.LogError($"Prefab {characterSO.name} missing CharacterCore!");

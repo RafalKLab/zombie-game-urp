@@ -9,6 +9,8 @@ public class CharacterSO : ScriptableObject
     public Sprite sprite;
     [Tooltip("Poza w menu wyboru postaci. Puste = zwykle stanie.")]
     public PreviewPoseSO previewPose;
+    [Tooltip("Wyglad z kreatora postaci. Wtedy prefab to wspolny CharacterHero, a mesh to mesh_hero_stage. Puste = stara postac z wlasnym modelem.")]
+    public HeroLookSO hero;
 
     [Header("Identity")]
     public string characterName;

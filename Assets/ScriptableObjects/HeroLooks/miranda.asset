@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f1361b349f2f3c4e9ea0b110b0d3fae, type: 3}
+  m_Name: miranda
+  m_EditorClassIdentifier: Assembly-CSharp::HeroLookSO
+  heroName: miranda
+  parts: {fileID: 11400000, guid: 5a3757552e4c85b45b092ab8555c13a3, type: 2}
+  look:
+    face: 5
+    hair: 14
+    beard: 0
+    top: 4
+    pants: 12
+    boots: 10
+    skinColor: 0
+    hairColor: 0
+    eyeColor: 1
+    topColor: 4
+    scarfColor: 2
+    pantsColor: 3
+    bootsColor: 0

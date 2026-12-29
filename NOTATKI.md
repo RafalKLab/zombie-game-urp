@@ -106,6 +106,40 @@ Status: pomysły na później, jeszcze NIE programujemy. Całość: `koncepcja_g
 - Co wyróżnia grę: walka wręcz przy rzadkiej broni palnej oraz niepewne noce, których nie da się przespać.
 - Naprawa samochodu jako pierwszy duży cel.
 
+## Generator bohaterów (2026-12-29)
+Cel: gra sama składa ludzi z części. Styl wybrany przez Rafała: ubranie kanciaste jak dom, twarz, dłonie i włosy gładkie. Najpierw wygląd, imiona, historie i umiejętności później.
+
+**Zrobione (mężczyzna)**
+- Scena `CharacterCreator`: strzałki przy częściach i kolorach, Random, Crowd of 12, 16 animacji.
+- Create: wpisujesz imię i powstaje plik `ScriptableObjects/HeroLooks/<imię>.asset` (`HeroLookSO`: imię, zestaw części, wygląd). Wybrana w Saved postać pod tym samym imieniem jest poprawiana, cudzego imienia nie nadpisze. Claude dodaje te postacie do sceny gry.
+- Palce skrócone o 1/4 i pogrubione przy eksporcie (`kitrigm.py`, `kitrigf.py`, blok "palce").
+- 10 twarzy, 14 fryzur i łysy, 6 opcji zarostu (gładko, zarost, krótka i długa broda, wąsy, kozia bródka), kolory skóry, włosów, oczu, kurtki, chusty, spodni i butów.
+- 15 kurtek, 10 par spodni, 10 par butów. Wysokie buty (`isTall`) używają drugiej siatki spodni z wpuszczonymi nogawkami (`tuckedMesh`).
+- Części i kolory są w `HeroParts_Male`, składa je `HeroBody`. Kolory to paleta 64x64 na postać, układ wierszy musi zostać.
+- Modele robi skrypt `D:\UNITY\_low_work\kit.py` (Blender), eksport `kitrig.py`. Ubrania: `kit2.py` i `kitrig2.py`, plik `HeroKit_MaleClothes.fbx`.
+- Głowy mężczyzn są nowe (druga wersja, robione tak jak kobiety): `facem.py` (jeden wiersz liczb w `FACES` na twarz), `hairm.py` (fryzury), `beardm.py` (zarost osobno do każdej twarzy), składa je `kitm.py`, a `kitrigm.py` robi `HeroKit_Male.fbx`. Stara wersja leży w `_low_work\v7m`. `kit.py` dalej daje ciało, dłonie i pierwsze ubrania.
+- Mężczyźni, do poprawy: krótka fryzura (Crew cut) w jasnych kolorach wygląda trochę jak łuski, irokez od przodu jak warkoczyk, duże loki jak bąbelki.
+
+**Zrobione (kobieta, `HeroParts_Female`)**
+- 10 twarzy, 18 fryzur i łysa, 23 góry, 15 dołów, 13 par butów. 15 gór, 10 spodni i 10 butów jest wspólnych z mężczyzną, reszta tylko dla niej.
+- Ten sam szkielet i animacje. Wspólne ubrania skrypt sam dopasowuje do jej sylwetki.
+- Skrypty: `kit3.py` (jej ubrania), `kitf.py` (twarze, fryzury, dopasowanie), `kitrigf.py` (eksport `HeroKit_Female.fbx`).
+- Twarze kobiet, trzecia wersja (wzór: zdjęcia Rafała w `D:\UNITY\WomenCharExamples`): prawdziwa rzeźba głowy, duże oczy, mały nos, miękkie światło. Robi je `facef.py` (jeden wiersz liczb w `FACES` na twarz), włosy z osobnych pasm robi `hairf.py`. Poprzednie wersje: `_low_work\v3` i `v4`.
+- W `HeroParts_Female`: `shadeTint` to malowany cień i makijaż oczu, `browShade` to ciemność brwi.
+- Każdy nowy wygląd najpierw ocenia osobny agent, dopiero potem ogląda Rafał.
+- Do poprawy: krótkie fryzury (Buzz cut, Mohawk, Afro) są słabsze od reszty, wiele fryzur ma podobną grzywkę.
+- Kamera kreatora używa drugiego renderera (`Mobile_Renderer`, dopisany w `PC_RPAsset`), bo cienie SSAO z bliska wyglądały na twarzy jak brud.
+
+**Wpięte do gry (2026-12-29)**
+- Conor, Paul i Miranda z kreatora są w `StartingBase`. Każde ma pusty plecak i te same statystyki (życie 300, chód 2, bieg 4.5). Gra zaczyna się nowym Conorem (`CharacterConor2`), stary Conor został w projekcie i na liście.
+- Nie ma osobnego prefabu na postać. Wszyscy bohaterowie z kreatora używają wspólnego `CharacterHero` (gra) i `mesh_hero_stage` (menu), a wygląd bierze się z pola `hero` w `CharacterSO`. Dzięki temu gra może kiedyś sama tworzyć ludzi w trakcie zabawy: wystarczy utworzyć `HeroLookSO` i `CharacterSO` w pamięci i dać je `CommunityManager`.
+- `HeroBody.Dress` ubiera postać i łączy części w jeden model. Modele HeroKit muszą mieć włączone Read/Write.
+- Poprawienie postaci w kreatorze zmienia ją też w grze, tylko portret (`Assets/Photos/<imię>_portrait.png`) trzeba zrobić od nowa.
+- Obiekt `Test Weapons` w `StartingBase`: siekiera, nóż, Glock, M4, AK47, Barrett i amunicja przed graczem, do sprawdzania animacji. Do usunięcia przed prawdziwą grą.
+
+**Do zrobienia**
+- Losowi ludzie tworzeni przez grę: losowy wygląd i imię, portret robiony w grze, zapis.
+
 ## Noce (pomysł Rafała, 2026-12-28)
 Status: tylko pomysł, jeszcze NIE programujemy.
 

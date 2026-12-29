@@ -133,6 +133,9 @@ public partial class CharacterCore : MonoBehaviour, IMoveModeProvider
     public float RunSpeed => characterSO.runSpeed;
     public float WalkSpeed => characterSO.walkSpeed;
 
+    /// <summary>Kim jest ta postac. Dziala tylko przed Awake, bo stamtad ida statystyki.</summary>
+    public void SetCharacterSO(CharacterSO character) => characterSO = character;
+
     private void Awake()
     {
         // 1) Cache components

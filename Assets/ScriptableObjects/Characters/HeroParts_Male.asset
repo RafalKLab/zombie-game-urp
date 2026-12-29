@@ -1,0 +1,325 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2ef70f5085dda494598650dac4f9ce20, type: 3}
+  m_Name: HeroParts_Male
+  m_EditorClassIdentifier: Assembly-CSharp::HeroPartsSO
+  genderName: Male
+  always:
+  - name: Hands
+    mesh: {fileID: 8662617239381368188, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  faces:
+  - name: Regular
+    mesh: {fileID: 3848968750745923247, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Tough
+    mesh: {fileID: -4037066216289980174, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Young
+    mesh: {fileID: -4074435180317947317, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Old
+    mesh: {fileID: -7293851518846828446, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Heavy
+    mesh: {fileID: 1606228157235294111, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Sharp
+    mesh: {fileID: -12224512356889382, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Scarred
+    mesh: {fileID: -2155276384341248600, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Long
+    mesh: {fileID: -4833868925382083729, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Friendly
+    mesh: {fileID: 4554458711232860238, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Eyepatch
+    mesh: {fileID: -2496385166614548322, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  hairs:
+  - name: Swept back
+    mesh: {fileID: 8606850126055251941, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Buzz cut
+    mesh: {fileID: -1483415937688127442, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Bun
+    mesh: {fileID: 8139303100950131514, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Side part
+    mesh: {fileID: 1741471324306409669, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Mohawk
+    mesh: {fileID: -4735188734068829202, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Curly
+    mesh: {fileID: -3929030429491952325, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Long
+    mesh: {fileID: -4316048778737078306, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Undercut
+    mesh: {fileID: -3263735197787189017, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Dreadlocks
+    mesh: {fileID: 7473281400251085226, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Messy
+    mesh: {fileID: -4040109717410237748, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Crew cut
+    mesh: {fileID: -7380023187809444261, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Ponytail
+    mesh: {fileID: 9177042410598273514, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Afro
+    mesh: {fileID: -264864729549198109, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Fringe
+    mesh: {fileID: -1541954776883518784, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  beards:
+  - name: Shaved
+    stubble: 0.1
+    meshPerFace: []
+  - name: Stubble
+    stubble: 0.45
+    meshPerFace: []
+  - name: Short beard
+    stubble: 0.6
+    meshPerFace:
+    - {fileID: -7461439262428327174, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: 3966271587508537188, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: -5052325454281637508, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: 1434996337643251598, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: 2368525635654586434, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: -890603103431633390, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: 1210830207596199505, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: -1350387573045494811, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: 673919106959176346, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: 5318159639186145267, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Long beard
+    stubble: 0.6
+    meshPerFace:
+    - {fileID: -8809768889244438299, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: 3419706337309739352, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: 985848477461016472, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: 5983751008555257751, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: 154354549037931109, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: -7813939325292744852, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: 8149046369961886733, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: -1513408159860850469, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: 6826437715030836776, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: -3079649902066058388, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Moustache
+    stubble: 0.25
+    meshPerFace:
+    - {fileID: -8396148829141752440, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: 5960984798431900552, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: -5207339607757147623, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: -8375218650873210563, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: 7526489860677128660, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: 5613194584353476883, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: 8729149841362082683, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: 2224910723971815873, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: -7071944294251164911, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: 2604621984659470482, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Goatee
+    stubble: 0.25
+    meshPerFace:
+    - {fileID: -4796724880040413521, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: 5649715373419801329, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: -4722129378790076237, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: -3864976461477366540, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: 7060301559059779570, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: 3141572684601960414, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: -5226079611369135461, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: -5920812347640100797, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: -1287086945135357401, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    - {fileID: -6064939634661894489, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  tops:
+  - name: Work jacket
+    mesh: {fileID: 1934631459172238773, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+  - name: Hoodie
+    mesh: {fileID: -3849077708077342557, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+  - name: Bomber
+    mesh: {fileID: 3786602087145236096, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+  - name: Denim vest
+    mesh: {fileID: 5092275370339182536, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+  - name: Puffer
+    mesh: {fileID: -2256964934256399911, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+  - name: Long coat
+    mesh: {fileID: -5333937369850576617, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+  - name: T-shirt
+    mesh: {fileID: 5624137055359121405, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+  - name: Tank top
+    mesh: {fileID: 4215733905091157377, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+  - name: Plaid shirt
+    mesh: {fileID: 3126833596306260833, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+  - name: Biker jacket
+    mesh: {fileID: -8344478546631952752, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+  - name: Tactical vest
+    mesh: {fileID: -1251136410396621152, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+  - name: Parka
+    mesh: {fileID: -1213575165194289806, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+  - name: Sweater
+    mesh: {fileID: -1527789635986857002, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+  - name: Scrap armor
+    mesh: {fileID: 6658685391498677975, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+  - name: Road vest
+    mesh: {fileID: 2362309513062453561, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+  pants:
+  - name: Jeans
+    mesh: {fileID: 8212081485869349811, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    tuckedMesh: {fileID: 5067802192748663247, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+  - name: Cargo
+    mesh: {fileID: 663754918256288732, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+    tuckedMesh: {fileID: -1065870243536007575, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+  - name: Shorts
+    mesh: {fileID: 4540333168283100120, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+    tuckedMesh: {fileID: 0}
+  - name: Combat
+    mesh: {fileID: 624238942158351151, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+    tuckedMesh: {fileID: -3181646268603899562, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+  - name: Plain jeans
+    mesh: {fileID: 792235978497876613, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+    tuckedMesh: {fileID: -6149859028585211819, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+  - name: Knee pads
+    mesh: {fileID: 793896894854620932, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+    tuckedMesh: {fileID: 8725035970427571255, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+  - name: Track pants
+    mesh: {fileID: 1884780699812662359, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+    tuckedMesh: {fileID: -1492280341185267583, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+  - name: Leg wraps
+    mesh: {fileID: 5185255338830304391, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+    tuckedMesh: {fileID: -7372372902784682180, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+  - name: Shin plates
+    mesh: {fileID: -7399159514340363793, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+    tuckedMesh: {fileID: -1514537124327112751, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+  - name: Holster
+    mesh: {fileID: -2693128167657964412, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+    tuckedMesh: {fileID: -1354424272203369429, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+  boots:
+  - name: Work boots
+    mesh: {fileID: -5472658598103244201, guid: 09d8bd9376cddd45839f0d7eb160a4cf, type: 3}
+    isTall: 0
+  - name: Sneakers
+    mesh: {fileID: -4604019586081539143, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+    isTall: 0
+  - name: Combat boots
+    mesh: {fileID: -3066337469451020027, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+    isTall: 1
+  - name: Rubber boots
+    mesh: {fileID: -546437766307716600, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+    isTall: 1
+  - name: Cowboy boots
+    mesh: {fileID: 2983507475631173472, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+    isTall: 1
+  - name: Hiking boots
+    mesh: {fileID: -7890216495200926314, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+    isTall: 0
+  - name: Buckled boots
+    mesh: {fileID: 5585751157547013334, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+    isTall: 1
+  - name: Rag wraps
+    mesh: {fileID: 569120118515033822, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+    isTall: 0
+  - name: High-tops
+    mesh: {fileID: -4583056297273709047, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+    isTall: 0
+  - name: Winter boots
+    mesh: {fileID: -7002725874635589597, guid: a9d4e7e2c9481c058e8c75176bda9d58, type: 3}
+    isTall: 1
+  skinColors:
+  - name: Fair
+    color: {r: 0.8901961, g: 0.7176471, b: 0.6039216, a: 1}
+    accent: {r: 0.5019608, g: 0.5019608, b: 0.5019608, a: 1}
+  - name: Light
+    color: {r: 0.8, g: 0.6, b: 0.47058824, a: 1}
+    accent: {r: 0.5019608, g: 0.5019608, b: 0.5019608, a: 1}
+  - name: Tan
+    color: {r: 0.6392157, g: 0.44313726, b: 0.30980393, a: 1}
+    accent: {r: 0.5019608, g: 0.5019608, b: 0.5019608, a: 1}
+  - name: Dark
+    color: {r: 0.41960785, g: 0.2784314, b: 0.19607843, a: 1}
+    accent: {r: 0.5019608, g: 0.5019608, b: 0.5019608, a: 1}
+  hairColors:
+  - name: Brown
+    color: {r: 0.36078432, g: 0.21960784, b: 0.14117648, a: 1}
+    accent: {r: 0.5019608, g: 0.5019608, b: 0.5019608, a: 1}
+  - name: Black
+    color: {r: 0.16862746, g: 0.14117648, b: 0.13333334, a: 1}
+    accent: {r: 0.5019608, g: 0.5019608, b: 0.5019608, a: 1}
+  - name: Blond
+    color: {r: 0.7254902, g: 0.56078434, b: 0.32156864, a: 1}
+    accent: {r: 0.5019608, g: 0.5019608, b: 0.5019608, a: 1}
+  - name: Ginger
+    color: {r: 0.6117647, g: 0.2901961, b: 0.13333334, a: 1}
+    accent: {r: 0.5019608, g: 0.5019608, b: 0.5019608, a: 1}
+  - name: Grey
+    color: {r: 0.5568628, g: 0.5411765, b: 0.52156866, a: 1}
+    accent: {r: 0.5019608, g: 0.5019608, b: 0.5019608, a: 1}
+  eyeColors:
+  - name: Grey green
+    color: {r: 0.27058825, g: 0.32941177, b: 0.3019608, a: 1}
+    accent: {r: 0.5019608, g: 0.5019608, b: 0.5019608, a: 1}
+  - name: Blue
+    color: {r: 0.2901961, g: 0.43137255, b: 0.54901963, a: 1}
+    accent: {r: 0.5019608, g: 0.5019608, b: 0.5019608, a: 1}
+  - name: Brown
+    color: {r: 0.30588236, g: 0.2, b: 0.13333334, a: 1}
+    accent: {r: 0.5019608, g: 0.5019608, b: 0.5019608, a: 1}
+  - name: Green
+    color: {r: 0.30980393, g: 0.41960785, b: 0.22745098, a: 1}
+    accent: {r: 0.5019608, g: 0.5019608, b: 0.5019608, a: 1}
+  topColors:
+  - name: Canvas
+    color: {r: 0.56078434, g: 0.4, b: 0.23137255, a: 1}
+    accent: {r: 0.4, g: 0.27058825, b: 0.16078432, a: 1}
+  - name: Olive
+    color: {r: 0.37254903, g: 0.39215687, b: 0.2509804, a: 1}
+    accent: {r: 0.25490198, g: 0.27058825, b: 0.17254902, a: 1}
+  - name: Slate
+    color: {r: 0.29803923, g: 0.3529412, b: 0.40784314, a: 1}
+    accent: {r: 0.20392157, g: 0.24313726, b: 0.28627452, a: 1}
+  - name: Rust
+    color: {r: 0.49019608, g: 0.24705882, b: 0.16862746, a: 1}
+    accent: {r: 0.33333334, g: 0.16078432, b: 0.11372549, a: 1}
+  - name: Charcoal
+    color: {r: 0.27058825, g: 0.25490198, b: 0.24705882, a: 1}
+    accent: {r: 0.18039216, g: 0.16862746, b: 0.16470589, a: 1}
+  scarfColors:
+  - name: Red
+    color: {r: 0.6, g: 0.21176471, b: 0.16078432, a: 1}
+    accent: {r: 0.5019608, g: 0.5019608, b: 0.5019608, a: 1}
+  - name: Mustard
+    color: {r: 0.6901961, g: 0.5137255, b: 0.18431373, a: 1}
+    accent: {r: 0.5019608, g: 0.5019608, b: 0.5019608, a: 1}
+  - name: Teal
+    color: {r: 0.23529412, g: 0.41568628, b: 0.4117647, a: 1}
+    accent: {r: 0.5019608, g: 0.5019608, b: 0.5019608, a: 1}
+  - name: Sand
+    color: {r: 0.65882355, g: 0.5882353, b: 0.47843137, a: 1}
+    accent: {r: 0.5019608, g: 0.5019608, b: 0.5019608, a: 1}
+  pantsColors:
+  - name: Denim
+    color: {r: 0.27058825, g: 0.34117648, b: 0.41960785, a: 1}
+    accent: {r: 0.34901962, g: 0.4392157, b: 0.5411765, a: 1}
+  - name: Khaki
+    color: {r: 0.5176471, g: 0.44313726, b: 0.30980393, a: 1}
+    accent: {r: 0.6117647, g: 0.53333336, b: 0.38431373, a: 1}
+  - name: Black
+    color: {r: 0.20784314, g: 0.20392157, b: 0.22745098, a: 1}
+    accent: {r: 0.2901961, g: 0.28627452, b: 0.31764707, a: 1}
+  - name: Brown
+    color: {r: 0.36862746, g: 0.27450982, b: 0.20392157, a: 1}
+    accent: {r: 0.46666667, g: 0.35686275, b: 0.27058825, a: 1}
+  bootsColors:
+  - name: Brown
+    color: {r: 0.32941177, g: 0.21960784, b: 0.16078432, a: 1}
+    accent: {r: 0.16862746, g: 0.14117648, b: 0.12941177, a: 1}
+  - name: Black
+    color: {r: 0.18431373, g: 0.17254902, b: 0.17254902, a: 1}
+    accent: {r: 0.11372549, g: 0.105882354, b: 0.105882354, a: 1}
+  - name: Tan
+    color: {r: 0.5411765, g: 0.38431373, b: 0.23529412, a: 1}
+    accent: {r: 0.22745098, g: 0.17254902, b: 0.13333334, a: 1}
+  shirt: {r: 0.8, g: 0.76, b: 0.66, a: 1}
+  leather: {r: 0.3, g: 0.19, b: 0.13, a: 1}
+  metal: {r: 0.62, g: 0.6, b: 0.56, a: 1}
+  lace: {r: 0.66, g: 0.58, b: 0.44, a: 1}
+  eyeWhite: {r: 0.88, g: 0.86, b: 0.81, a: 1}
+  pupil: {r: 0.07, g: 0.06, b: 0.06, a: 1}
+  highVisibility: {r: 0.86, g: 0.42, b: 0.12, a: 1}
+  lipTint: {r: 0.86, g: 0.62, b: 0.58, a: 1}
+  shadeTint: {r: 0.64, g: 0.47, b: 0.43, a: 1}
+  browShade: 0.55
+  material: {fileID: 2100000, guid: 0d190025356fd4f69a91a8825ac45113, type: 2}

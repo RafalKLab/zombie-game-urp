@@ -34,6 +34,7 @@ public class CharacterPreviewSlot : MonoBehaviour
         if (characterSO == null) return;
 
         characterVisual = Instantiate(characterSO.mesh, characterPreviewVisualContainer);
+        if (characterSO.hero != null) characterVisual.GetComponentInChildren<HeroBody>().Dress(characterSO.hero);
 
         CharacterLookAtTarget characterLookAtTarget = characterVisual.GetComponentInChildren<CharacterLookAtTarget>();
         PreviewPoseSO pose = characterSO.previewPose;
