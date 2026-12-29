@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.AI;
 
 public class ItemDropHandler : MonoBehaviour
 {
@@ -21,12 +22,19 @@ public class ItemDropHandler : MonoBehaviour
         bool success = characterCore.inventory.RemoveStack(stack);
         if (!success) return;
 
-        Transform characterTransform = characterCore.transform;
+        PutInFront(stack, characterCore.transform);
+    }
 
-        Vector3 spawnPosition =
-            characterTransform.position +
-            characterTransform.forward * 0.5f +
-            Vector3.up * 0.01f;
+    /// <summary>Kladzie przedmiot na ziemi przed postacia.</summary>
+    public void PutInFront(ItemStack stack, Transform characterTransform)
+    {
+        if (pickableInteractableItemStackPrefab == null) return;
+
+        // przy scianie przedmiot laduje blizej, zeby nie wypadl na druga strone
+        Vector3 spawnPosition = characterTransform.position + characterTransform.forward * 0.5f;
+        if (NavMesh.Raycast(characterTransform.position, spawnPosition, out NavMeshHit edge, NavMesh.AllAreas))
+            spawnPosition = edge.position;
+        spawnPosition += Vector3.up * 0.01f;
 
         Quaternion spawnRotation = Quaternion.Euler(0f, characterTransform.eulerAngles.y, 0f);
 

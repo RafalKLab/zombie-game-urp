@@ -638,6 +638,23 @@ public class DirectPlayerController : MonoBehaviour
         else if (controls.Melee.WasPressedThisFrame()) Toggle(Held.Melee);
 
         if (controls.Reload.WasPressedThisFrame() && core.IsRangedInHand && !core.IsRangedChanging) core.Reload();
+        if (controls.Drop.WasPressedThisFrame()) DropHeldWeapon();
+    }
+
+    /// <summary>Wyrzuca to, co postac trzyma w rece. Schowanej broni nie rusza.</summary>
+    private void DropHeldWeapon()
+    {
+        if (core.IsMeleeChanging || core.IsRangedChanging) return;
+
+        bool melee = core.IsMeleeInHand;
+        if (!melee && !core.IsRangedInHand) return;
+
+        meleeAttacking = false;
+        combat.Cancel();
+        drawingRanged = false;
+        weaponRaised = false;
+        wanted = Held.None;
+        core.TryDropEquipped(melee);
     }
 
     private void Toggle(Held weapon)

@@ -135,6 +135,9 @@ Cel: gra sama składa ludzi z części. Styl wybrany przez Rafała: ubranie kanc
 - Nie ma osobnego prefabu na postać. Wszyscy bohaterowie z kreatora używają wspólnego `CharacterHero` (gra) i `mesh_hero_stage` (menu), a wygląd bierze się z pola `hero` w `CharacterSO`. Dzięki temu gra może kiedyś sama tworzyć ludzi w trakcie zabawy: wystarczy utworzyć `HeroLookSO` i `CharacterSO` w pamięci i dać je `CommunityManager`.
 - `HeroBody.Dress` ubiera postać i łączy części w jeden model. Modele HeroKit muszą mieć włączone Read/Write.
 - Poprawienie postaci w kreatorze zmienia ją też w grze, tylko portret (`Assets/Photos/<imię>_portrait.png`) trzeba zrobić od nowa.
+- Na starcie w bazie są tylko Conor, Paul i Miranda (`CommunityManager`, `maxOtherCharacters` 2). Dina, SWAT i reszta zostali na liście.
+- Chwyt broni białej: warstwa animatora `MeleeGrip` (same palce prawej dłoni, klip `Melee Grip`) zaciska dłoń, a położenie broni ustawia obiekt `WeaponPositionInHand` w prefabie siekiery i noża, tak jak w broni palnej.
+- Wyrzucanie: G wyrzuca to, co jest w ręce, a w ekwipunku (I) założona broń ma po najechaniu przycisk Drop. Naboje w magazynku zostają w broni.
 - Obiekt `Test Weapons` w `StartingBase`: siekiera, nóż, Glock, M4, AK47, Barrett i amunicja przed graczem, do sprawdzania animacji. Do usunięcia przed prawdziwą grą.
 
 **Do zrobienia**

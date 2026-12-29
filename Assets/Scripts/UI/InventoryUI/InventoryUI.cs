@@ -220,8 +220,8 @@ public class InventoryUI : MonoBehaviour
 
     public void ShowMain()
     {
-        equippedInventoryUI.Init(characterCore.GetWeaponItemSO(), characterCore.GetAmmoInfo());
-        equippedMeleeInventoryUI.Init(characterCore.GetMeleeWeaponItemSO(), new AmmoInfo());
+        equippedInventoryUI.Init(characterCore.GetWeaponItemSO(), characterCore.GetAmmoInfo(), () => DropEquipped(false));
+        equippedMeleeInventoryUI.Init(characterCore.GetMeleeWeaponItemSO(), new AmmoInfo(), () => DropEquipped(true));
 
         UpdateSlots(
             characterInventory.GetHugeSlots(),
@@ -248,6 +248,11 @@ public class InventoryUI : MonoBehaviour
         ShowCount(normalSlotCountText, characterInventory.GetNormalSlots());
 
         inventoryBlock.gameObject.SetActive(true);
+    }
+
+    private void DropEquipped(bool melee)
+    {
+        if (characterCore != null && characterCore.TryDropEquipped(melee)) ShowMain();
     }
 
     private static void ShowCount(TextMeshProUGUI label, IReadOnlyList<ItemStack> slots)

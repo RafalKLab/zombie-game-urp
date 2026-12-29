@@ -1,9 +1,11 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using static CharacterWeaponHandler;
 
-public class EquippedInventoryUI : MonoBehaviour
+public class EquippedInventoryUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
     [SerializeField] private Image weaponImage;
     [SerializeField] private TextMeshProUGUI weaponName;
@@ -13,8 +15,19 @@ public class EquippedInventoryUI : MonoBehaviour
     [Tooltip("Kreska pod zalozona bronia. Moze byc pusta.")]
     [SerializeField] private GameObject equippedMark;
 
-    public void Init(WeaponItemSO weaponItemSO, AmmoInfo ammoInfo)
+    [Header("Drop button (moze byc pusty)")]
+    [SerializeField] private GameObject hoverMark;
+    [Tooltip("Przycisk wyrzucenia, widoczny po najechaniu myszka.")]
+    [SerializeField] private InventoryItemActionButtonUI dropButton;
+
+    private bool hasWeapon;
+
+    public void Init(WeaponItemSO weaponItemSO, AmmoInfo ammoInfo, UnityAction onDrop)
     {
+        hasWeapon = weaponItemSO != null;
+        ShowHover(false);
+        if (dropButton != null) dropButton.Init("Drop", onDrop);
+
         if (weaponImage == null) return;
         if (weaponName == null) return;
         if (weaponAmmo == null) return;
@@ -45,5 +58,14 @@ public class EquippedInventoryUI : MonoBehaviour
         {
             weaponAmmo.text = $"{ammoInfo.CurrentAmmo} / {ammoInfo.MagazineSize}";
         }
+    }
+
+    public void OnPointerEnter(PointerEventData eventData) => ShowHover(hasWeapon);
+    public void OnPointerExit(PointerEventData eventData) => ShowHover(false);
+
+    private void ShowHover(bool visible)
+    {
+        if (hoverMark != null) hoverMark.SetActive(visible);
+        if (dropButton != null) dropButton.gameObject.SetActive(visible);
     }
 }

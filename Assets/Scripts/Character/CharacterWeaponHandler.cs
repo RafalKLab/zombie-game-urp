@@ -130,16 +130,7 @@ public class CharacterWeaponHandler
             return;
         }
 
-        weaponTransform.SetParent(weaponSocket, worldPositionStays: false);
-        weaponTransform.localPosition = Vector3.zero;
-        weaponTransform.localRotation = Quaternion.identity;
-
-        WeaponPositionInHand weaponPositionInHand = weaponTransform.GetComponentInChildren<WeaponPositionInHand>();
-        if (weaponPositionInHand != null)
-        {
-            weaponTransform.localPosition += weaponPositionInHand.transform.localPosition;
-            weaponTransform.localRotation = Quaternion.Inverse(weaponPositionInHand.transform.localRotation);
-        }
+        WeaponPositionInHand.PlaceInHand(weaponTransform, weaponSocket);
 
         weaponCooldown = 0f;
         isWeaponPrepared = true;
@@ -313,6 +304,26 @@ public class CharacterWeaponHandler
         InstantiateWeapon(weaponItemSO, weaponRuntimeState);
 
         return previousWeaponRuntimeState;
+    }
+
+    /// <summary>Zabiera bron postaci (np. do wyrzucenia). Zwraca jej stan z nabojami w magazynku albo null, gdy broni nie ma.</summary>
+    public WeaponRuntimeState TakeWeapon()
+    {
+        WeaponRuntimeState state = SnapshotWeapon();
+        if (state == null) return null;
+
+        CancelReload();
+        weapon.DestroySelf();
+
+        weapon = null;
+        weaponTransform = null;
+        weaponItemSO = null;
+        weaponTypeSO = null;
+        isWeaponPrepared = false;
+        isLeftAside = false;
+        currentMagazineAmmo = 0;
+
+        return state;
     }
 
     private WeaponRuntimeState SnapshotWeapon()

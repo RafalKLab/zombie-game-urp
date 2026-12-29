@@ -115,12 +115,25 @@ public sealed class CharacterMeleeWeaponHandler
         Transform target = inHand ? weaponSocket : meleeIdleShoulderPosition;
         if (target == null) return;
 
-        meleeWeapon.transform.SetParent(target, false);
-        meleeWeapon.transform.localPosition = Vector3.zero;
-        meleeWeapon.transform.localRotation = Quaternion.identity;
+        if (inHand)
+        {
+            WeaponPositionInHand.PlaceInHand(meleeWeapon.transform, target);
+        }
+        else
+        {
+            meleeWeapon.transform.SetParent(target, false);
+            meleeWeapon.transform.localPosition = Vector3.zero;
+            meleeWeapon.transform.localRotation = Quaternion.identity;
+        }
 
-        MeleeWeaponInHand = inHand;
+        SetInHand(inHand);
         MeleeWeaponPositionPending = false;
+    }
+
+    private void SetInHand(bool inHand)
+    {
+        MeleeWeaponInHand = inHand;
+        if (characterAnimatorFacade != null) characterAnimatorFacade.SetMeleeGrip(inHand);
     }
 
     /// <summary>
@@ -194,6 +207,14 @@ public sealed class CharacterMeleeWeaponHandler
         return previousWeaponRuntimeState;
     }
 
+    /// <summary>Zabiera bron postaci (np. do wyrzucenia). Zwraca null, gdy broni nie ma.</summary>
+    public WeaponRuntimeState TakeWeapon()
+    {
+        WeaponRuntimeState state = SnapshotWeapon();
+        DestroyMeleeWeapon();
+        return state;
+    }
+
     private WeaponRuntimeState SnapshotWeapon()
     {
         if (HasMeleeWeapon == false) return null;
@@ -208,7 +229,7 @@ public sealed class CharacterMeleeWeaponHandler
         Object.Destroy(meleeWeapon.gameObject);
         meleeWeapon = null;
         MeleeWeaponItemSO = null;
-        MeleeWeaponInHand = false;
+        SetInHand(false);
         MeleeWeaponPositionPending = false;
     }
 

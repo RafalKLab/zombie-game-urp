@@ -921,6 +921,34 @@ public partial class CharacterCore : MonoBehaviour, IMoveModeProvider
         }
     }
 
+    /// <summary>Wyrzuca na ziemie zalozona bron: biala albo palna. Naboje z magazynka zostaja w broni.</summary>
+    public bool TryDropEquipped(bool melee)
+    {
+        if (isDead || ItemDropHandler.Instance == null) return false;
+
+        if (!melee) HolsterWeapon();
+
+        WeaponRuntimeState dropped = melee ? characterMeleeWeaponHandler.TakeWeapon() : characterWeaponHandler.TakeWeapon();
+        if (dropped == null) return false;
+
+        if (melee)
+        {
+            meleeWeaponItemSO = null;
+        }
+        else
+        {
+            weaponItemSO = null;
+            IsRangedChanging = false;
+        }
+        OnWeaponChanged?.Invoke();
+        OnAmmoChanged?.Invoke();
+
+        ItemStack stack = new ItemStack(dropped.WeaponItemSO, 1);
+        stack.weaponRuntimeState = dropped;
+        ItemDropHandler.Instance.PutInFront(stack, transform);
+        return true;
+    }
+
     public bool TryGetRejectedAiTarget(out AiTarget rejectedTarget)
     {
         rejectedTarget = rejectedAiTarget;

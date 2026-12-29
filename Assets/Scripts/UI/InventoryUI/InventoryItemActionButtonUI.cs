@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 public class InventoryItemActionButtonUI : MonoBehaviour
@@ -8,14 +9,18 @@ public class InventoryItemActionButtonUI : MonoBehaviour
 
     public void Init(ItemActionSO itemAction, ItemStack itemStack, CharacterCore characterCore)
     {
-        buttonText.text = itemAction.actionName;
+        Init(itemAction.actionName, () => itemAction.Execute(itemStack, characterCore));
+    }
+
+    public void Init(string label, UnityAction onClick)
+    {
+        buttonText.text = label;
 
         Button button = gameObject.GetComponent<Button>();
         if (button != null)
         {
             button.onClick.RemoveAllListeners();
-            button.onClick.RemoveAllListeners();
-            button.onClick.AddListener(() => itemAction.Execute(itemStack, characterCore));
+            button.onClick.AddListener(onClick);
         }
 
     }

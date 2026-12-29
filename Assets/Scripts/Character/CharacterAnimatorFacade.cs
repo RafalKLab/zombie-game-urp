@@ -50,6 +50,10 @@ public class CharacterAnimatorFacade : MonoBehaviour
     [SerializeField] private string crouchArmsLayerName = "CrouchArms";
     [SerializeField] private float crouchBlendSpeed = 6f;
 
+    [Header("Melee Grip")]
+    [Tooltip("Warstwa z samymi palcami prawej dloni, zacisnietymi na trzonku broni bialej.")]
+    [SerializeField] private string meleeGripLayerName = "MeleeGrip";
+
     [Header("Aim Up/Down")]
     [Tooltip("Jak szybko cialo podaza za celownikiem.")]
     [SerializeField] private float aimFollowSpeed = 14f;
@@ -117,6 +121,8 @@ public class CharacterAnimatorFacade : MonoBehaviour
     private float aimPitch;
     private bool crouchMovedTargets;
 
+    private int meleeGripLayer = -1;
+    private bool meleeGrip;
     private int rifleCarryLayer = -1;
     private bool carryRifle = false;
 
@@ -179,6 +185,7 @@ public class CharacterAnimatorFacade : MonoBehaviour
 
         rifleCarryLayer = animator.GetLayerIndex(rifleCarryLayerName);
         crouchArmsLayer = animator.GetLayerIndex(crouchArmsLayerName);
+        meleeGripLayer = animator.GetLayerIndex(meleeGripLayerName);
 
         neck = CreateLookBone(HumanBodyBones.Neck);
         head = CreateLookBone(HumanBodyBones.Head);
@@ -221,6 +228,14 @@ public class CharacterAnimatorFacade : MonoBehaviour
             animator.SetLayerWeight(
                 rifleCarryLayer,
                 Mathf.MoveTowards(animator.GetLayerWeight(rifleCarryLayer), carryWeight, aimLerpSpeed * Time.deltaTime)
+            );
+        }
+
+        if (meleeGripLayer >= 0)
+        {
+            animator.SetLayerWeight(
+                meleeGripLayer,
+                Mathf.MoveTowards(animator.GetLayerWeight(meleeGripLayer), meleeGrip ? 1f : 0f, aimLerpSpeed * Time.deltaTime)
             );
         }
 
@@ -512,6 +527,9 @@ public class CharacterAnimatorFacade : MonoBehaviour
 
     /// <summary>Kroki w miejscu, np. na drabince, gdzie agent stoi. Zero wylacza.</summary>
     public void SetWalkInPlace(float speed) => walkInPlace = speed;
+
+    /// <summary>Zaciska prawa dlon na trzonku. Animacje chodu i stania maja otwarte palce.</summary>
+    public void SetMeleeGrip(bool enabled) => meleeGrip = enabled;
 
     public void PlayMeleeEquip()
     {
