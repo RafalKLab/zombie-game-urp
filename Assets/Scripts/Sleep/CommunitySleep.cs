@@ -44,7 +44,7 @@ public class CommunitySleep : MonoBehaviour
         public bool wasPlayer;
         public bool alarmed;
         public Vector3 guardPoint;
-        public float health;
+        public float damageTaken;
     }
 
     private readonly Dictionary<PlayableCharacter, Plan> plans = new();
@@ -101,7 +101,7 @@ public class CommunitySleep : MonoBehaviour
     {
         if (!plans.TryGetValue(person, out Plan plan))
         {
-            plan = new Plan { health = person.GetComponent<Health>().CurrentHealth };
+            plan = new Plan { damageTaken = person.GetComponent<Health>().DamageTaken };
             plans.Add(person, plan);
         }
 
@@ -163,13 +163,13 @@ public class CommunitySleep : MonoBehaviour
         {
             Plan plan = GetPlan(person, now);
             CharacterAi ai = person.GetCharacterAi();
-            float health = person.GetComponent<Health>().CurrentHealth;
+            float damageTaken = person.GetComponent<Health>().DamageTaken;
 
             // przejety przez gracza sam decyduje, co robi
             if (ai.IsAiSuspended) plan.alarmed = false;
             if (ai.IsSleeping || plan.alarmed) anyoneInvolved = true;
-            if (ai.IsSleeping && health < plan.health) hurtInBed = true;
-            plan.health = health;
+            if (ai.IsSleeping && damageTaken > plan.damageTaken) hurtInBed = true;
+            plan.damageTaken = damageTaken;
         }
         if (!anyoneInvolved) return;
 

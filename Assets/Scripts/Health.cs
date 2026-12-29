@@ -20,8 +20,14 @@ public class Health : MonoBehaviour
     public event Action<float> OnHealed;
 
     private float maxHealth;
+    private float fullMaxHealth;
 
+    /// <summary>Najwiecej zdrowia, ile postac moze miec teraz (glod to zmniejsza).</summary>
     public float MaxHealth => maxHealth;
+    /// <summary>Najwiecej zdrowia u najedzonej postaci.</summary>
+    public float FullMaxHealth => fullMaxHealth;
+    /// <summary>Suma otrzymanych obrazen. Glod jej nie zmienia, bo tylko obniza maksimum.</summary>
+    public float DamageTaken { get; private set; }
     public float CurrentHealth => currentHealth;
     public bool IsDead => isDead;
 
@@ -31,6 +37,7 @@ public class Health : MonoBehaviour
     public void Initialize(float newMaxHealth)
     {
         maxHealth = newMaxHealth;
+        fullMaxHealth = newMaxHealth;
         currentHealth = maxHealth;
         isDead = false;
     }
@@ -41,6 +48,7 @@ public class Health : MonoBehaviour
 
         damage = Mathf.Max(0f, damage);
 
+        DamageTaken += damage;
         currentHealth -= damage;
         if (currentHealth < 0f) currentHealth = 0f;
 
@@ -71,6 +79,15 @@ public class Health : MonoBehaviour
         }
     }
 
+
+    /// <summary>Zmienia maksimum zdrowia: 1 = pelne, 0.3 = o 70% mniejsze. Nadmiar zdrowia przepada.</summary>
+    public void SetMaxPart(float part)
+    {
+        if (isDead) return;
+
+        maxHealth = Mathf.Max(1f, fullMaxHealth * Mathf.Clamp01(part));
+        currentHealth = Mathf.Min(currentHealth, maxHealth);
+    }
 
     public void Heal(float amount)
     {

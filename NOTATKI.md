@@ -143,6 +143,50 @@ Cel: gra sama składa ludzi z części. Styl wybrany przez Rafała: ubranie kanc
 **Do zrobienia**
 - Losowi ludzie tworzeni przez grę: losowy wygląd i imię, portret robiony w grze, zapis.
 
+## Jedzenie i głód (zasada Rafała, 2026-12-29)
+**Zasada (ustalone)**
+- Ludzie nie jedzą z plecaka. Jedzenie wkłada się do bazy i baza je trzyma.
+- O północy (24:00) każdy zjada z bazy 1 jednostkę. Posiłek leczy i daje dobry nastrój.
+- Zapas nie spada poniżej 0. Gdy brakuje, spada maksymalne zdrowie i kondycja: 1. dzień -15%, 2. dzień -35%, 3. dzień -70%, 4. dzień -90%, 5. dzień śmierć.
+- Na początku gry głównym celem jest szukanie jedzenia.
+
+**Zrobione**
+- `CommunityMeals` (obiekt `FirstBase` w `StartingBase`): kary, leczenie i liczba porcji są w inspektorze. `CharacterHunger` trzyma głód jednej osoby.
+- Posiłek leczy 30% zdrowia i kasuje cały głód (wybór Claude'a). Gdy jedzenia starczy tylko dla części, najpierw jedzą najbardziej głodni (wybór Claude'a).
+- Powiadomienia: kto zjadł, ile zostało, kto głoduje, kto umarł. Na paskach zdrowia i kondycji brązowa część to to, co zabrał głód.
+- Test: baza zaczyna z 10 jedzenia. Jedna puszka to 5 jednostek (`resourceUnits`).
+
+**Do zrobienia**
+- Nastrój: w grze nie ma go jeszcze wcale, posiłek na razie tylko leczy.
+- Pierwszy raid, na który gracz idzie sam, potem raid w tle.
+
+## Mapa na ścianie i raidy (pomysł Rafała, 2026-12-29)
+Status: mapa z jednym punktem i wyborem osoby jest zrobiona. Samej wyprawy jeszcze nie ma: ekran ciemnieje i jest napis "To be continued".
+
+**Ustalone**
+- Na eksploracji się nie ginie. Osoba może wrócić ranna, bez łupu, a nawet bez swojej broni, ale zawsze żywa.
+- Podczas wyprawy czas w bazie płynie normalnie. Droga też trwa kilka godzin gry.
+- Na wyprawę idzie na razie jedna osoba.
+
+**Zrobione**
+- Tablica nad stolikiem w salonie: E otwiera mapę. Klik w punkt, wybór osoby, Send. E, F albo Esc zamyka. Skrypty: `Assets/Scripts/Expedition`.
+- Nowy punkt: Create > ScriptableObjects > Map Location (wzór: `ScriptableObjects/MapLocations/AbandonedGoodsStore`), potem dopisać go w `ExpeditionMapUI`, pole Locations. Kreskowana linia od bazy jest wyłączona (decyzja Rafała), włącza ją pole Show Lines.
+- Mapa pokazuje dużą okolicę, żeby zmieściło się wiele punktów. Narysowane miejsca pod przyszłe punkty: miasteczko ze szpitalem i kościołem, dwie wioski, stacja kolejowa, tartak, kamieniołom, obóz wojskowy, domek nad jeziorem, farmy.
+- Droga do sklepu ma 2 godziny (Travel Hours), na razie tylko do pokazania. Napis "Not visited" jest na stałe, bo nie ma jeszcze wypraw.
+
+**Pomysł Rafała**
+- Mapa na ścianie obok centrum dowodzenia. Na początku zaznaczona jest tylko nasza baza, od niej idą kreskowane linie do punktów (na start 2, np. opuszczony sklep).
+- Eksploracja: wysyłamy kogoś, a on działa sam, jak w Fallout Shelter. Trwa 2-3 godziny gry (do ustalenia), wraca z łupem, czasem ranny.
+- Wyprawa do punktu: klikamy miejsce, wybieramy, kto idzie, i gramy. Krótka scenka wyjścia z bazy i wejścia do nowego miejsca, w tym czasie ładuje się scena.
+- Później może być kilka różnych map.
+- Na później: na eksploracji można się z kimś zaprzyjaźnić.
+
+**Propozycje Claude'a (do potwierdzenia)**
+- Eksploracja odkrywa nowe punkty na mapie, a do punktów gracz idzie sam.
+- 1 godzina gry to 25 sekund, więc eksploracja 6-8 godzin (2,5-3,5 minuty) zamiast 2-3 godzin (ok. minuty).
+- Baza zostaje w pamięci, a miejsce wyprawy doczytuje się obok niej, żeby nic nie przepadło bez systemu zapisu.
+- Kolejność: 1. mapa i eksploracja, 2. wyprawa do sklepu bez scenki, 3. scenki.
+
 ## Noce (pomysł Rafała, 2026-12-28)
 Status: tylko pomysł, jeszcze NIE programujemy.
 

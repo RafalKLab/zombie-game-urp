@@ -10,9 +10,24 @@ public class ItemNotificationsUI : MonoBehaviour
 
     private readonly List<ItemNotificationEntryUI> entries = new();
 
-    private void OnEnable() => ItemNotifications.OnNotify += Show;
+    private void OnEnable()
+    {
+        ItemNotifications.OnNotify += Show;
+        ItemNotifications.OnMessage += ShowMessage;
+    }
 
-    private void OnDisable() => ItemNotifications.OnNotify -= Show;
+    private void OnDisable()
+    {
+        ItemNotifications.OnNotify -= Show;
+        ItemNotifications.OnMessage -= ShowMessage;
+    }
+
+    private void ShowMessage(CommunityMessage message)
+    {
+        ItemNotificationEntryUI entry = Instantiate(entryPrefab, transform);
+        entry.InitMessage(message);
+        AddEntry(entry);
+    }
 
     private void Show(CharacterCore character, ItemDefinitionSO item, int amount, ItemNotificationType type)
     {
@@ -27,11 +42,17 @@ public class ItemNotificationsUI : MonoBehaviour
         {
             entry = Instantiate(entryPrefab, transform);
             entry.Init(item, type, 0f);
-            entries.Insert(0, entry);
+            entry.Add(amount, CountInBag(character.inventory, item));
+            AddEntry(entry);
+            return;
         }
 
         entry.Add(amount, CountInBag(character.inventory, item));
+    }
 
+    private void AddEntry(ItemNotificationEntryUI entry)
+    {
+        entries.Insert(0, entry);
         if (entries.Count > maxEntries) Remove(entries.Count - 1);
         UpdateEntries();
     }

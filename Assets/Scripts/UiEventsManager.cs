@@ -45,4 +45,10 @@ public class UiEventsManager : MonoBehaviour
     {
         return mainOverviewUI.IsGameplayUi;
     }
+
+    /// <summary>Menu na caly ekran, pod ktorym kamera zostaje za postacia, wiec po zamknieciu nie musi wracac.</summary>
+    public bool KeepsPlayerCamera()
+    {
+        return mainOverviewUI.IsExpeditionMapOpen;
+    }
 }

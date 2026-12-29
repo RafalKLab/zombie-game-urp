@@ -296,7 +296,7 @@ public class DirectPlayerController : MonoBehaviour
         if (core == null) return;
 
         bool gameplay = UiEventsManager.Instance.IsGameplayUi();
-        thirdPersonCamera.Priority = gameplay ? activeCameraPriority : 0;
+        thirdPersonCamera.Priority = gameplay || UiEventsManager.Instance.KeepsPlayerCamera() ? activeCameraPriority : 0;
 
         if (core.IsDead)
         {

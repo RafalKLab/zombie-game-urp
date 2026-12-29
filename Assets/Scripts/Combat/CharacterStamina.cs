@@ -22,10 +22,14 @@ public class CharacterStamina : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float tiredStrength = 0.5f;
 
     private float current;
+    private float maxPart = 1f;
     private float recoverAt;
 
     public float Current => current;
+    /// <summary>Ile kondycji zostalo z pelnej, u glodnego nigdy nie dojdzie do 1.</summary>
     public float Normalized => current / maxStamina;
+    /// <summary>Jaka czesc pelnej kondycji postac moze teraz miec (glod to zmniejsza).</summary>
+    public float MaxPart => maxPart;
     public float TiredSpeed => tiredSpeed;
     public float TiredStrength => tiredStrength;
 
@@ -35,7 +39,14 @@ public class CharacterStamina : MonoBehaviour
 
     private void Update()
     {
-        if (Time.time >= recoverAt) current = Mathf.MoveTowards(current, maxStamina, recoveryPerSecond * Time.deltaTime);
+        if (Time.time >= recoverAt) current = Mathf.MoveTowards(current, maxStamina * maxPart, recoveryPerSecond * Time.deltaTime);
+    }
+
+    /// <summary>Zmienia maksimum kondycji: 1 = pelna, 0.3 = o 70% mniejsza.</summary>
+    public void SetMaxPart(float part)
+    {
+        maxPart = Mathf.Clamp01(part);
+        current = Mathf.Min(current, maxStamina * maxPart);
     }
 
     /// <summary>Powolne zuzycie, np. trzymanie bloku.</summary>

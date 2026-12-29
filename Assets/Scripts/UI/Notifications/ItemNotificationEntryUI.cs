@@ -19,6 +19,8 @@ public class ItemNotificationEntryUI : MonoBehaviour
 
     [Header("Animation")]
     [SerializeField] private float stayTime = 3f;
+    [Tooltip("Wiadomosci spolecznosci, np. o glodzie, wisza dluzej.")]
+    [SerializeField] private float messageStayTime = 8f;
     [SerializeField] private float fadeTime = 0.35f;
     [SerializeField] private float slideDistance = 120f;
     [SerializeField] private float moveSpeed = 14f;
@@ -38,14 +40,9 @@ public class ItemNotificationEntryUI : MonoBehaviour
 
     public void Init(ItemDefinitionSO item, ItemNotificationType type, float startHeight)
     {
-        rect = (RectTransform)transform;
         Item = item;
         Type = type;
         height = startHeight;
-
-        icon.sprite = item.UiIcon;
-        icon.enabled = icon.sprite != null;
-        nameText.text = item.displayName;
 
         Color color = type switch
         {
@@ -53,6 +50,24 @@ public class ItemNotificationEntryUI : MonoBehaviour
             ItemNotificationType.StoredInBase => storedColor,
             _ => pickedUpColor,
         };
+        SetLook(item.UiIcon, item.displayName, color);
+    }
+
+    public void InitMessage(CommunityMessage message)
+    {
+        SetLook(message.icon, message.title, message.isBad ? droppedColor : pickedUpColor);
+        detailText.text = message.detail;
+        amountText.text = message.amount;
+        hideAt = Time.time + messageStayTime;
+        pulse = 1f;
+    }
+
+    private void SetLook(Sprite sprite, string title, Color color)
+    {
+        rect = (RectTransform)transform;
+        icon.sprite = sprite;
+        icon.enabled = sprite != null;
+        nameText.text = title;
         accent.color = color;
         amountText.color = color;
     }

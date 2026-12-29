@@ -18,6 +18,9 @@ public class PlayerHudUI : MonoBehaviour
     [SerializeField] private Image healthFill;
     [Tooltip("Jasny slad po obrazeniach, dogania pasek zycia.")]
     [SerializeField] private Image healthTrail;
+    [Tooltip("Czesc paska zabrana przez glod, od prawej strony. Moze byc puste.")]
+    [SerializeField] private Image healthLost;
+    [SerializeField] private Image staminaLost;
     [SerializeField] private float trailSpeed = 0.5f;
     [SerializeField] private Color staminaColor = new Color(0.90f, 0.88f, 0.80f);
     [SerializeField] private Color staminaLowColor = new Color(0.86f, 0.52f, 0.18f);
@@ -44,6 +47,7 @@ public class PlayerHudUI : MonoBehaviour
 
     private CharacterCore core;
     private CharacterStamina stamina;
+    private Health health;
 
     private void Start()
     {
@@ -88,7 +92,8 @@ public class PlayerHudUI : MonoBehaviour
         {
             core = activeCore;
             stamina = core.GetComponent<CharacterStamina>();
-            healthTrail.fillAmount = core.GetNormalizedHealth();
+            health = core.GetComponent<Health>();
+            healthTrail.fillAmount = health.CurrentHealth / health.FullMaxHealth;
         }
 
         UpdateBars();
@@ -98,9 +103,12 @@ public class PlayerHudUI : MonoBehaviour
 
     private void UpdateBars()
     {
-        float health = core.GetNormalizedHealth();
-        healthFill.fillAmount = health;
-        healthTrail.fillAmount = Mathf.Max(health, healthTrail.fillAmount - trailSpeed * Time.deltaTime);
+        // paski licza sie od pelnego maksimum, wiec widac, ile zabral glod
+        float healthLeft = health.CurrentHealth / health.FullMaxHealth;
+        healthFill.fillAmount = healthLeft;
+        if (healthLost != null) healthLost.fillAmount = 1f - health.MaxHealth / health.FullMaxHealth;
+        if (staminaLost != null) staminaLost.fillAmount = stamina != null ? 1f - stamina.MaxPart : 0f;
+        healthTrail.fillAmount = Mathf.Max(healthLeft, healthTrail.fillAmount - trailSpeed * Time.deltaTime);
 
         float left = stamina != null ? stamina.Normalized : 1f;
         staminaFill.fillAmount = left;

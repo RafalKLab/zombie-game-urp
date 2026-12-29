@@ -12,6 +12,8 @@ public class MainOverviewUI : MonoBehaviour
     [Header("Overview UI")]
     [SerializeField] private SelectCharacterStageUI selectCharacterStageUI;
     [SerializeField] private BaseViewUI baseViewUI;
+    [Tooltip("Mapa okolicy. Moze byc puste, gdy scena jej nie ma.")]
+    [SerializeField] private ExpeditionMapUI expeditionMapUI;
 
     [Header("Overview Logic")]
     [SerializeField] private SelectCharacterStage selectCharacterStage;
@@ -34,6 +36,7 @@ public class MainOverviewUI : MonoBehaviour
     public bool CharacterMenuEnabled => characterMenuEnabled;
     public bool BaseViewEnabled => baseViewEnabled;
     public bool IsBaseViewOpen => baseViewUI.IsActive;
+    public bool IsExpeditionMapOpen => expeditionMapUI != null && expeditionMapUI.IsActive;
 
     private void Start()
     {
@@ -123,6 +126,16 @@ public class MainOverviewUI : MonoBehaviour
         SelectNavigationButton(UiOverviewType.BaseView);
     }
 
+    public void ShowExpeditionMap()
+    {
+        if (expeditionMapUI == null) return;
+
+        HideAllOverviewUi();
+        HideGameplayUi();
+        expeditionMapUI.Show();
+        resourcesUI.gameObject.SetActive(false);
+    }
+
     public void HideAll()
     {
         HideAllOverviewUi();
@@ -135,6 +148,8 @@ public class MainOverviewUI : MonoBehaviour
     {
         selectCharacterStage.Hide();
         selectCharacterStageUI.gameObject.SetActive(false);
+
+        if (expeditionMapUI != null) expeditionMapUI.Hide();
 
         baseViewUI.Hide();
         baseViewUiCameraController.DisableAllCameras();
