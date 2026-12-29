@@ -12,6 +12,8 @@ public class WatchPost : MonoBehaviour
 
     [Tooltip("Gdzie wartownik staje. Przod w strone, ktorej pilnuje.")]
     [SerializeField] private Transform[] standPoints;
+    [Tooltip("Skad strzela: przy samej balustradzie, zeby lufa wystawala za nia. Wybiera najblizszy krawedzi od strony celu.")]
+    [SerializeField] private Transform[] firePoints;
     [Tooltip("Stopy tuz przed krzeslem, tylem do niego.")]
     [SerializeField] private Transform seat;
 
@@ -22,6 +24,7 @@ public class WatchPost : MonoBehaviour
 
     public TowerLadder Ladder => ladder;
     public IReadOnlyList<Transform> StandPoints => standPoints;
+    public IReadOnlyList<Transform> FirePoints => firePoints;
     public Transform Seat => seat;
 
     /// <summary>Gdzie siedzacy wartownik odklada bron.</summary>

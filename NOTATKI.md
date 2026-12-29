@@ -82,6 +82,30 @@ Status: tylko plan, jeszcze NIE programujemy. Start dopiero, gdy Rafał powie.
 
 **Miejsce na fabułę:** radio z dziwnym sygnałem, etapy osady, przeszłość nowych ludzi.
 
+## Koncepcja z rozmowy z GPT (2026-12-29)
+Status: pomysły na później, jeszcze NIE programujemy. Całość: `koncepcja_gry_survival.md`.
+
+**Ustalone przez Rafała**
+- Zombie zostają (w pliku koncepcji ich nie ma).
+- Raidy zostają.
+- Na razie do 10 osób, później może więcej.
+
+**Pomysły z koncepcji**
+- Najważniejsze są ludzie i przywiązanie do nich, a nie wielkość mapy, realizm grafiki czy liczba przedmiotów.
+- Historie powstają same: z charakterów, decyzji gracza i wydarzeń. Bez długiej, liniowej fabuły.
+- Początek: kilkanaście dni po upadku cywilizacji, troje ocalałych w opuszczonym domu, mało jedzenia i wody, podstawowe narzędzia, uszkodzony samochód.
+- Każdy ma umiejętności, osobowość, potrzeby, wspomnienia, stan psychiczny i relacje. Ludzie kłócą się, przyjaźnią, odmawiają pracy, mogą odejść. Śmierć jest na zawsze.
+- Trudne decyzje moralne (jak w This War of Mine).
+- Później: miasteczko z 20-40 budynkami, 2-3 niezależne frakcje, handel, produkcja żywności, zajmowanie istniejących domów na bazy.
+- Czego nie robić na początku: multiplayer, ogromny świat, budowanie wszystkiego od zera, zaawansowane niszczenie otoczenia.
+
+**Propozycje Claude'a (do potwierdzenia lub zmiany)**
+- Mała pierwsza wersja: jeden dom, 4 osoby, ok. 10 dni gry. Kolejno: 1. jedzenie się zużywa, głód ma skutki, kuchnia, 2. każdy ma jedną zaletę, jedną wadę i kogoś, kogo lubi albo nie znosi, 3. raid w tle, 4. noc losuje wydarzenie.
+- Sprawdzian: czy po 10 dniach szkoda, że ktoś zginął. Dopiero potem miasteczko, handel i frakcje.
+- Zamiast wielu budynków 2-3 dopracowane miejsca, reszta jako punkty na mapie raidów.
+- Co wyróżnia grę: walka wręcz przy rzadkiej broni palnej oraz niepewne noce, których nie da się przespać.
+- Naprawa samochodu jako pierwszy duży cel.
+
 ## Noce (pomysł Rafała, 2026-12-28)
 Status: tylko pomysł, jeszcze NIE programujemy.
 
@@ -203,7 +227,14 @@ Potem stop i granie. Jeśli wciąga, dokładamy resztę. Nowe pomysły trafiają
 - Na wieży amunicja nie schodzi z ekwipunku, ale trzeba przeładowywać (wartownik i gracz). Zapasowego karabinu na wieży nie ma. Na wartę idą najpierw ludzie z bronią palną, a gdy nikt jej nie ma, ktoś stoi bez broni i tylko patrzy. Siadając, wartownik opiera własną broń obok krzesła.
 - Rzeczy na wieży: prefab `House/Tower_Things`, modele `BlenderSources/tower_things.py`.
 - Zombie, które widzą albo słyszą kogoś na wieży, stają na podwórku ok. 11 m od niej, bo pod ścianą wartownik ich nie widzi.
-- Następny krok: kuchnia.
+- Strzelanie z wieży: wartownik podchodzi pod samą balustradę od strony celu, punkty `Fire ...` w prefabie `House/Tower_Things` (pole Fire Points w `WatchPost`). Wybiera ten, z którego na linii broni jest najbliżej za balustradę. Strzela dopiero, gdy lufa ma czystą drogę do celu (`IsMuzzleClear` w `CharacterCoreWatch`), a po 0,7 s z zasłoniętą lufą szuka innego miejsca. `Stand ...` to miejsca do zwykłego stania.
+- Z pistoletem wartownik radzi sobie wolniej: krótka lufa, a powyżej 25 m słaba celność.
+- Pasek HP nad zombie jest wyłączony (życie działa dalej): obiekt `HealthBarUI` w prefabie `Zombie`. Żeby wrócił, wystarczy go zaznaczyć.
+- Wydajność (zmierzone 2026-12-29, kadr 1080p, RX 5700 XT): dzień ok. 5 ms, noc ok. 10-11 ms. Prawie cała różnica to cienie świec, ok. 0,5 ms za każdą. `NightLight`, pole Skip When Unseen: świeca, której światła kamera nie widzi, nie jest liczona (piętro 11,3 -> 7,9 ms, salon 10,6 -> 9,1). Na podwórku prawie bez zysku, bo przez okna widać wszystkie 8.
+- Wydajność, sprawdzone: GPU Resident Drawer spowalnia noc, nie włączać. Occlusion culling nie jest wypieczony (dałby w domu najwyżej ok. 1,3 ms, a dach i okna zmieniają się w grze). Inne koszty w każdej klatce: SSAO 1,1-1,5 ms, rozmycie tła pod paskami HUD 0,5-0,8 ms.
+- Cienie w jednym kawałku: `MergedShadows` (obiekt `Merged shadows` w scenie i na prefabach domu i pokoi). Rzecz z kilkoma materiałami rzuca cień jako jeden niewidoczny model, wygląd bez zmian. Noc na podwórku 9,9 -> 8,5 ms, piętro razem ze świecami 11,3 -> 7,2. Po dodaniu nowych mebli, pokoi albo świec: menu `Tools > Merged Shadows > Refresh` i zapisać scenę. Bez tego wszystko działa, tylko nowe rzeczy rysują cień po staremu. Po zmianie modelu w Blenderze też kliknąć Refresh, inaczej cień zostanie stary.
+- Wydajność, dalej (zmienia trochę wygląd): twarde cienie świec zamiast miękkich 0,6-1,4 ms, zwykłe tło pasków HUD zamiast rozmycia 0,5-0,8 ms.
+- **Od tego zacząć następną sesję:** kuchnia (najpierw dopytać Rafała, jak ma działać).
 - Na później: zadania rozdziału 1 (budowa płotu, wzmocnienie okien, naprawa dachu), widok z góry, magazyn na materiały.
 
 ---

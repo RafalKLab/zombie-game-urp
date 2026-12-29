@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 830302121320065280}
   - component: {fileID: 3825026830033050329}
+  - component: {fileID: 5714680458840499628}
   m_Layer: 0
   m_Name: BedroomLeft
   m_TagString: Untagged
@@ -48,6 +49,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7f12a4d7f77606c4c9bfe82d93a53640, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SleepingRoom
+--- !u!114 &5714680458840499628
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4961217630010736629}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d67260fc46c0dc479bd529bc3bb6a43, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MergedShadows
+  shadowMaterial: {fileID: 2100000, guid: 4dd8355c93bbf87438dccf09af682aa1, type: 2}
+  entries:
+  - source: {fileID: 1760446715507004944}
+    shadowMesh: {fileID: 4300000, guid: 463494a850bed5c43aba9a6580b3c1ad, type: 2}
+  - source: {fileID: 5599579276615586738}
+    shadowMesh: {fileID: 7396932167707455632, guid: 463494a850bed5c43aba9a6580b3c1ad, type: 2}
+  - source: {fileID: 290683975603089665}
+    shadowMesh: {fileID: -3671675340150003918, guid: 463494a850bed5c43aba9a6580b3c1ad, type: 2}
+  - source: {fileID: 5209889563174351754}
+    shadowMesh: {fileID: 6970273546737283057, guid: 463494a850bed5c43aba9a6580b3c1ad, type: 2}
 --- !u!1001 &3082555614871406895
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -105,6 +128,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e21bc32aebd610849bffb1207a141f26, type: 3}
+--- !u!23 &290683975603089665 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 3373152650654890030, guid: e21bc32aebd610849bffb1207a141f26, type: 3}
+  m_PrefabInstance: {fileID: 3082555614871406895}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &683601684262415210 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2574875791256592965, guid: e21bc32aebd610849bffb1207a141f26, type: 3}
@@ -167,6 +195,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 3f2be77b859a14f478e96202454eae8c, type: 3}
+--- !u!23 &1760446715507004944 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 5434252683053717572, guid: 3f2be77b859a14f478e96202454eae8c, type: 3}
+  m_PrefabInstance: {fileID: 5981911634345266772}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &4845222517286173376 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1169164337596462228, guid: 3f2be77b859a14f478e96202454eae8c, type: 3}
@@ -234,6 +267,11 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 8981939307760987302, guid: b69f73c898bc2b24683526a607a0575d, type: 3}
   m_PrefabInstance: {fileID: 7267270544186496373}
   m_PrefabAsset: {fileID: 0}
+--- !u!23 &5599579276615586738 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 2985670641764189895, guid: b69f73c898bc2b24683526a607a0575d, type: 3}
+  m_PrefabInstance: {fileID: 7267270544186496373}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &7505950402012217444
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -294,5 +332,10 @@ PrefabInstance:
 --- !u!4 &2348393971995790418 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 5241440096524815414, guid: 99dd89d9da93f344eafb1e570cd9bec6, type: 3}
+  m_PrefabInstance: {fileID: 7505950402012217444}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &5209889563174351754 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 2334906310038270958, guid: 99dd89d9da93f344eafb1e570cd9bec6, type: 3}
   m_PrefabInstance: {fileID: 7505950402012217444}
   m_PrefabAsset: {fileID: 0}

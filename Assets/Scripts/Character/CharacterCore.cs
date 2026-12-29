@@ -455,6 +455,9 @@ public partial class CharacterCore : MonoBehaviour, IMoveModeProvider
             aimingTimerStarted = false;
         }
 
+        // wartownik nie strzela we wlasna balustrade, CharacterGuard szuka mu lepszego miejsca
+        if (OwnCover != null && !IsMuzzleClear(aiTarget)) return;
+
         if (characterWeaponHandler.GetMagazineAmmo() > 0)
         {
             ShootToTarget(targetPos);

@@ -30,6 +30,21 @@ public partial class CharacterCore
         return sees;
     }
 
+    /// <summary>Czy kula z lufy doleci do celu. Oczy widza ponad balustrada, ale lufa moze byc nizej.</summary>
+    public bool IsMuzzleClear(AiTarget target)
+    {
+        Weapon weapon = characterWeaponHandler.GetWeapon();
+        if (weapon == null || weapon.GetMuzzle() == null) return false;
+
+        // od ciala, a nie od konca lufy: lufa wbita w deski tez jest zaslonieta
+        Vector3 muzzle = weapon.GetMuzzle().position;
+        Vector3 aim = target.GetAimPoint().position;
+        Vector3 back = (muzzle - aim).normalized * BarrelLength;
+        return !Physics.Linecast(muzzle + back, aim, 1 << envLayer, QueryTriggerInteraction.Ignore);
+    }
+
+    private const float BarrelLength = 0.3f;
+
     /// <summary>Kilka krokow bez chowania broni.</summary>
     public void WalkArmed(Vector3 point)
     {

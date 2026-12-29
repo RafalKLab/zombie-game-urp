@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -25,6 +26,17 @@ public class CharacterGuard : MonoBehaviour
     private const float LookInterval = 0.4f;
     private const float ShoulderHeight = 1.4f;
     private const float ArriveDistance = 0.35f;
+    // do strzalu staje dokladnie przy balustradzie
+    private const float FireArriveDistance = 0.08f;
+    private const float RailCheckHeight = 0.5f;
+    private const float RailCheckDistance = 3f;
+    private const float GunSide = 0.27f;
+    // tyle blizej krawedzi musi byc inne miejsce, zeby w trakcie walki tam przejsc
+    private const float WorthMoving = 0.3f;
+    // o tyle dalej od krawedzi moze stanac, zeby oszczedzic metr drogi
+    private const float WalkCost = 0.08f;
+    private const float BlockedTime = 0.7f;
+    private const float IgnoreTime = 3f;
     private const float RetryWalkTime = 3f;
     private const float CalmTime = 4f;
     private const float SitChance = 0.45f;
@@ -58,6 +70,11 @@ public class CharacterGuard : MonoBehaviour
     private float lookSeed;
     private AiTarget target;
     private Health targetHealth;
+    private float clearSince;
+    private float nextPlaceCheck;
+    private readonly HashSet<Transform> blockedPoints = new();
+    private AiTarget ignored;
+    private float ignoredUntil;
 
     // siedzenie: agent stoi przed krzeslem, a cialo ustawia LateUpdate
     private Vector3 feet;
@@ -262,7 +279,7 @@ public class CharacterGuard : MonoBehaviour
     }
 
     // zaraz po rozkazie sciezka jeszcze nie jest policzona
-    private bool IsWalking => !IsAt(place.position, ArriveDistance) && (agent.pathPending || agent.hasPath || Time.time - walkStarted < 0.3f);
+    private bool IsWalking => !IsAt(place.position, target != null ? FireArriveDistance : ArriveDistance) && (agent.pathPending || agent.hasPath || Time.time - walkStarted < 0.3f);
 
     private bool IsAt(Vector3 point, float distance)
     {
@@ -290,30 +307,48 @@ public class CharacterGuard : MonoBehaviour
             if (to.magnitude >= closest) continue;
 
             Health health = zombie.GetComponent<Health>();
-            if (health.IsDead || !zombie.TryGetComponent(out AiTarget info) || !CanShootFromAnywhere(info, out _)) continue;
+            if (health.IsDead || !zombie.TryGetComponent(out AiTarget info)) continue;
+            if (info == ignored && Time.time < ignoredUntil) continue;
+            if (!CanShootFromAnywhere(info, out _)) continue;
 
             closest = to.magnitude;
             target = info;
             targetHealth = health;
+            blockedPoints.Clear();
         }
     }
 
-    /// <summary>Najlepsze jest miejsce zwrocone w strone celu.</summary>
+    /// <summary>Najlepsze jest miejsce najblizej krawedzi wiezy od strony celu, a z rownych to, do ktorego jest blizej.</summary>
     private bool CanShootFromAnywhere(AiTarget enemy, out Transform best)
     {
         best = null;
-        float bestDot = -2f;
-        foreach (Transform point in post.StandPoints)
+        float bestCost = float.MaxValue;
+        foreach (Transform point in post.FirePoints)
         {
-            Vector3 to = enemy.transform.position - point.position;
-            to.y = 0f;
-            float dot = Vector3.Dot(point.forward, to.normalized);
-            if (dot <= bestDot || !core.CanSee(enemy, point.position, post.transform.parent)) continue;
+            if (blockedPoints.Contains(point)) continue;
 
-            bestDot = dot;
+            float cost = DistanceToRail(point.position, enemy) + Vector3.Distance(transform.position, point.position) * WalkCost;
+            if (cost >= bestCost || !core.CanSee(enemy, point.position, post.transform.parent)) continue;
+
+            bestCost = cost;
             best = point;
         }
         return best != null;
+    }
+
+    /// <summary>Ile jest z tego miejsca do konca balustrady na linii strzalu. Bron jest po prawej stronie ciala.</summary>
+    private float DistanceToRail(Vector3 from, AiTarget enemy)
+    {
+        Vector3 to = enemy.transform.position - from;
+        to.y = 0f;
+        to.Normalize();
+        Vector3 gun = from + Vector3.up * RailCheckHeight + Vector3.Cross(Vector3.up, to) * GunSide;
+
+        // od zewnatrz, zeby trafic w dalsza strone balustrady
+        float closest = RailCheckDistance;
+        foreach (RaycastHit hit in Physics.RaycastAll(gun + to * RailCheckDistance, -to, RailCheckDistance, ~0, QueryTriggerInteraction.Ignore))
+            if (hit.collider is BoxCollider && hit.transform.IsChildOf(post.transform.parent)) closest = Mathf.Min(closest, hit.distance);
+        return RailCheckDistance - closest;
     }
 
     private void Fight()
@@ -326,8 +361,13 @@ public class CharacterGuard : MonoBehaviour
 
         if (!core.HasAttackTarget())
         {
-            if (!CanShootFromAnywhere(target, out Transform best)) return;
-            if (place != best) GoTo(best);
+            if (!CanShootFromAnywhere(target, out Transform best))
+            {
+                IgnoreTarget();
+                return;
+            }
+            // w drodze nie zmienia zdania przy kazdym kroku zombie
+            if (!IsFirePoint(place) || blockedPoints.Contains(place) || IsWorthMoving(best)) GoTo(best);
             if (IsWalking) return;
 
             animatorFacade.SetHeadLook(Vector2.zero, 0f);
@@ -336,15 +376,62 @@ public class CharacterGuard : MonoBehaviour
             core.EnableAim();
             core.OwnCover = post.transform.parent;
             core.SetAttackTarget(target, false);
+            clearSince = Time.time;
         }
+        else if (!KeepsGoodPlace()) return;
 
         Vector3 to = target.GetAimPoint().position - (transform.position + Vector3.up * ShoulderHeight);
         float flat = new Vector2(to.x, to.z).magnitude;
         animatorFacade.SetAimPitch(-Mathf.Atan2(to.y, flat) * Mathf.Rad2Deg);
     }
 
+    private bool IsFirePoint(Transform point)
+    {
+        foreach (Transform fire in post.FirePoints)
+            if (fire == point) return true;
+        return false;
+    }
+
+    private bool IsWorthMoving(Transform best) =>
+        best != place && DistanceToRail(best.position, target) + WorthMoving < DistanceToRail(place.position, target);
+
+    /// <summary>W trakcie strzelania: zombie obeszlo wieze albo balustrada zaslania lufe, wiec trzeba przejsc.</summary>
+    private bool KeepsGoodPlace()
+    {
+        // przeladowanie opuszcza lufe
+        if (core.IsReloading || core.IsMuzzleClear(target)) clearSince = Time.time;
+        bool blocked = Time.time - clearSince > BlockedTime;
+        if (blocked) blockedPoints.Add(place);
+
+        if (!blocked && (Time.time < nextPlaceCheck || core.IsReloading)) return true;
+        nextPlaceCheck = Time.time + LookInterval;
+        if (!CanShootFromAnywhere(target, out Transform best))
+        {
+            if (!blocked) return true;
+            IgnoreTarget();
+            return false;
+        }
+        if (!blocked && !IsWorthMoving(best)) return true;
+
+        core.OwnCover = null;
+        core.ClearAttackTarget();
+        animatorFacade.SetAimPitch(0f);
+        HoldWeapon();
+        GoTo(best);
+        return false;
+    }
+
+    /// <summary>Z zadnego miejsca nie da sie go trafic, przez chwile szuka innych.</summary>
+    private void IgnoreTarget()
+    {
+        ignored = target;
+        ignoredUntil = Time.time + IgnoreTime;
+        ForgetTarget();
+    }
+
     private void ForgetTarget()
     {
+        blockedPoints.Clear();
         if (target == null && targetHealth == null) return;
 
         lastFight = Time.time;
