@@ -266,6 +266,25 @@ public class ResourceManager : MonoBehaviour
         foreach (ResourceCost cost in costs) AddResourceAmount(cost.resourceType, Mathf.RoundToInt(cost.amount * part));
     }
 
+    public List<ResourceData> Capture()
+    {
+        var saved = new List<ResourceData>();
+        foreach (KeyValuePair<ResourceTypeSO, int> entry in resourceAmounts)
+            saved.Add(new ResourceData { resource = GameCatalogSO.IdOf(entry.Key), amount = entry.Value });
+        return saved;
+    }
+
+    /// <summary>Zapasy z zapisu gry. Zasob dodany do gry pozniej zostaje przy ilosci startowej.</summary>
+    public void Restore(List<ResourceData> saved)
+    {
+        foreach (ResourceData data in saved)
+        {
+            ResourceTypeSO type = GameCatalogSO.Find<ResourceTypeSO>(data.resource);
+            if (type != null) resourceAmounts[type] = data.amount;
+        }
+        OnResourceAmountsChanged?.Invoke();
+    }
+
     public Dictionary<ResourceTypeSO, int> GetResourceAmounts()
     {
         return resourceAmounts;

@@ -14,8 +14,9 @@ public class StartInThirdPerson : MonoBehaviour
 
     private IEnumerator Start()
     {
-        PlayableCharacter character =
-            CommunityManager.Instance.GetSpawnedPlayableCharacterDictionary().Values.FirstOrDefault();
+        PlayableCharacter character = CommunityManager.Instance.SavedPlayer != null
+            ? CommunityManager.Instance.SavedPlayer
+            : CommunityManager.Instance.GetSpawnedPlayableCharacterDictionary().Values.FirstOrDefault();
 
         if (character == null)
         {

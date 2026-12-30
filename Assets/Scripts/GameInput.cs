@@ -66,6 +66,23 @@ public class GameInput : MonoBehaviour
         inputActions.OverviewUI.ToggleBaseView.performed += ToggleBaseView_performed;
     }
 
+    private void OnDestroy()
+    {
+        // inaczej stare klawisze dzialalyby dalej po zmianie sceny
+        inputActions.Disable();
+        inputActions.Dispose();
+    }
+
+    /// <summary>Wylaczone w pauzie: wtedy klawisze gry nic nie robia.</summary>
+    public void SetEnabled(bool enabled)
+    {
+        foreach (InputActionMap map in new[] { inputActions.Player.Get(), inputActions.OverviewUI.Get(), inputActions.Character.Get() })
+        {
+            if (enabled) map.Enable();
+            else map.Disable();
+        }
+    }
+
     private void ToggleBaseView_performed(InputAction.CallbackContext obj)
     {
         OnToggleBaseViewUI?.Invoke();

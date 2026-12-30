@@ -329,10 +329,32 @@ public class ConstructionSite : MonoBehaviour, IInteractable, ILookAreas
             bestDistance = distance;
             best = i;
         }
-        if (best < 0) return;
+        if (best >= 0) FinishPart(best);
+    }
 
-        frameParts[best].SetActive(false);
-        Instantiate(finishedParts[best], transform);
+    private void FinishPart(int index)
+    {
+        frameParts[index].SetActive(false);
+        Instantiate(finishedParts[index], transform);
+    }
+
+    public List<int> CaptureFinishedParts()
+    {
+        var finished = new List<int>();
+        for (int i = 0; i < frameParts.Count; i++)
+            if (!frameParts[i].activeSelf) finished.Add(i);
+        return finished;
+    }
+
+    public void RestoreFinishedParts(List<int> finished)
+    {
+        foreach (int index in finished)
+        {
+            if (index >= frameParts.Count || !frameParts[index].activeSelf) continue;
+
+            FinishPart(index);
+            partsDone++;
+        }
     }
 
     // ===== IInteractable: samo budowanie prowadzi sterowanie (klawisz wlacza i wylacza) =====

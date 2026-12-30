@@ -305,7 +305,7 @@ public class DirectPlayerController : MonoBehaviour
         }
 
         bool inventoryOpen = inventoryPanel != null && inventoryPanel.activeInHierarchy;
-        bool playing = gameplay && !inventoryOpen;
+        bool playing = gameplay && !inventoryOpen && !PauseMenuUI.IsOpen;
         // aktywna postac jest ustawiana dopiero po przelocie kamery z menu
         bool canControl = playing && !IsCameraBlending()
             && ActiveCharacterManager.Instance.GetActivePlayableCharacter() == character;
@@ -948,7 +948,7 @@ public class DirectPlayerController : MonoBehaviour
         if (!(interactor.GetCurrentInteractable() is Interactable target) || target == null) return false;
 
         var actions = target.GetExecutableActions(interactor);
-        if (actions.Count != 1 || !(actions[0] is InteractableActionDemolish)) return false;
+        if (actions.Count != 1 || !(actions[0] is InteractableActionDemolish demolish) || !demolish.CanDemolish(interactor)) return false;
 
         wanted = Held.Melee;
         demolishTarget = target.transform;

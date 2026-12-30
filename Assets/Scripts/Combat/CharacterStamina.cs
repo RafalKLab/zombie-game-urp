@@ -49,6 +49,9 @@ public class CharacterStamina : MonoBehaviour
         current = Mathf.Min(current, maxStamina * maxPart);
     }
 
+    /// <summary>Kondycja z zapisu gry.</summary>
+    public void Restore(float stamina) => current = Mathf.Clamp(stamina, 0f, maxStamina * maxPart);
+
     /// <summary>Powolne zuzycie, np. trzymanie bloku.</summary>
     public void Drain(float amount)
     {

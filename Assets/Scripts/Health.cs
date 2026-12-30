@@ -97,6 +97,9 @@ public class Health : MonoBehaviour
         OnHealed?.Invoke(GetNormalizedHealth());
     }
 
+    /// <summary>Zdrowie z zapisu gry, bez zadnych zdarzen. Glod trzeba ustawic wczesniej.</summary>
+    public void Restore(float health) => currentHealth = Mathf.Clamp(health, 1f, maxHealth);
+
     private IEnumerator InvokeEventsWithDelay(float delay, bool died, WeaponTypeSO weaponTypeSO)
     {
         yield return new WaitForSeconds(delay);

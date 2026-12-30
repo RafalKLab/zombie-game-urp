@@ -45,11 +45,13 @@ public class ItemDropHandler : MonoBehaviour
     }
 
     /// <summary>Kladzie na ziemi przedmiot, ktory nie zmiescil sie w ekwipunku.</summary>
-    public void SpawnStack(ItemStack stack, Vector3 position)
+    public void SpawnStack(ItemStack stack, Vector3 position) => SpawnStack(stack, position, Quaternion.identity);
+
+    public void SpawnStack(ItemStack stack, Vector3 position, Quaternion rotation)
     {
         if (stack == null || stack.amount <= 0) return;
         if (pickableInteractableItemStackPrefab == null) return;
 
-        Instantiate(pickableInteractableItemStackPrefab, position, Quaternion.identity).Init(stack);
+        Instantiate(pickableInteractableItemStackPrefab, position, rotation).Init(stack);
     }
 }

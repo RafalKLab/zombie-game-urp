@@ -259,6 +259,26 @@ public class Inventory : MonoBehaviour
         return false; // brak miejsca
     }
 
+    /// <summary>Zawartosc z zapisu gry zamiast obecnej, takze zamiast rzeczy na start.</summary>
+    public void Restore(List<(int slot, ItemStack stack)> normal, List<(int slot, ItemStack stack)> huge)
+    {
+        EnsureInitialized();
+        Fill(slots, normal);
+        Fill(hugeSlots, huge);
+        NotifyChanged();
+    }
+
+    private static void Fill(List<ItemStack> target, List<(int slot, ItemStack stack)> saved)
+    {
+        for (int i = 0; i < target.Count; i++) target[i] = null;
+        foreach ((int slot, ItemStack stack) in saved)
+        {
+            // mniejszy plecak niz przy zapisie: nadmiar trafia na wolne miejsce
+            int index = slot < target.Count && target[slot] == null ? slot : target.IndexOf(null);
+            if (index >= 0) target[index] = stack;
+        }
+    }
+
     public bool HasEmptySlotFor(ItemStack stack)
     {
         if (stack == null || stack.definition == null)

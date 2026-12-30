@@ -42,6 +42,22 @@ public class CharacterSkills : MonoBehaviour
         }
     }
 
+    public List<SkillData> Capture() =>
+        skills.ConvertAll(skill => new SkillData { type = skill.type.ToString(), level = skill.level, experience = skill.experience });
+
+    /// <summary>Poziomy z zapisu gry, bez wiadomosci o awansie.</summary>
+    public void Restore(List<SkillData> saved)
+    {
+        foreach (SkillData data in saved)
+        {
+            if (!Enum.TryParse(data.type, out SkillType type)) continue;
+
+            Skill skill = Get(type);
+            skill.level = data.level;
+            skill.experience = data.experience;
+        }
+    }
+
     private Skill Get(SkillType type)
     {
         Skill skill = skills.Find(s => s.type == type);

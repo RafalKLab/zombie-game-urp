@@ -61,7 +61,9 @@ public class DayNightManager : MonoBehaviour
     /// <summary>Ktory to dzien gry, od 1. Rosnie o polnocy.</summary>
     public int CurrentDay { get; private set; } = 1;
     /// <summary>Godzina 0-24.</summary>
-    public float Hour => Mathf.Repeat(timeOfDay * 24f + SunriseHour, 24f);
+    public float Hour => HourOf(timeOfDay);
+    /// <summary>0-1, liczone od wschodu slonca.</summary>
+    public float TimeOfDay => timeOfDay;
     public bool IsNight => timeOfDay >= 0.5f;
 
     private void Awake()
@@ -104,6 +106,15 @@ public class DayNightManager : MonoBehaviour
         ApplyPreset();
         if (sky != null) UpdateSky();
         if (nightVolume != null) nightVolume.weight = IsMenuOpen() ? 0f : GetNightAmount();
+    }
+
+    public static float HourOf(float dayTime) => Mathf.Repeat(dayTime * 24f + SunriseHour, 24f);
+
+    /// <summary>Czas z zapisu gry. Polnoc sie przy tym nie liczy, wiec nikt nie zjada posilku drugi raz.</summary>
+    public void Restore(int day, float savedTimeOfDay)
+    {
+        CurrentDay = day;
+        timeOfDay = Mathf.Repeat(savedTimeOfDay, 1f);
     }
 
     private void OnDestroy()

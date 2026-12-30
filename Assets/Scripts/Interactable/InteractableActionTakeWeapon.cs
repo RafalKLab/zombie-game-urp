@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class InteractableActionTakeWeapon : MonoBehaviour, IInteractableAction
+public class InteractableActionTakeWeapon : MonoBehaviour, IInteractableAction, ISceneState
 {
     [SerializeField] private int priority = 0;
     [SerializeField] private WeaponItemSO weaponItemSO;
@@ -12,6 +12,27 @@ public class InteractableActionTakeWeapon : MonoBehaviour, IInteractableAction
     public int Priority => priority;
 
     public bool IsDepleted => isDepleted;
+    bool ISceneState.IsGone => isDepleted;
+
+    [System.Serializable]
+    private struct SavedState
+    {
+        public int amount;
+        public Vector3 position;
+        public Quaternion rotation;
+    }
+
+    // miejsce tez, bo czesc rzeczy lezy na start w losowym punkcie
+    public string SaveState() =>
+        JsonUtility.ToJson(new SavedState { amount = amount, position = transform.position, rotation = transform.rotation });
+
+    public void LoadState(string state)
+    {
+        SavedState saved = JsonUtility.FromJson<SavedState>(state);
+        amount = saved.amount;
+        isDepleted = amount <= 0;
+        transform.SetPositionAndRotation(saved.position, saved.rotation);
+    }
 
     public bool CanExecute(Interactor interactor)
     {

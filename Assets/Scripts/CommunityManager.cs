@@ -41,6 +41,13 @@ public class CommunityManager : MonoBehaviour
     {
         CharacterDeathManager.Instance.OnCharacterKilled += CharacterDeathManager_OnCharacterKilled;
 
+        List<PersonData> savedPeople = GameSave.GetPeople(gameObject.scene.name);
+        if (savedPeople != null)
+        {
+            RestorePeople(savedPeople);
+            return;
+        }
+
         if (startingCharacterSO != null)
         {
             SpawnCharacter(startingCharacterSO);
@@ -52,6 +59,21 @@ public class CommunityManager : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             if (otherStartingCharacters[i] != null) SpawnCharacter(otherStartingCharacters[i], GetSpawnPointNearby());
+        }
+    }
+
+    /// <summary>Kogo prowadzil gracz w zapisanej grze. Puste w nowej grze.</summary>
+    public PlayableCharacter SavedPlayer { get; private set; }
+
+    private void RestorePeople(List<PersonData> savedPeople)
+    {
+        foreach (PersonData data in savedPeople)
+        {
+            CharacterSO characterSO = GameCatalogSO.Find<CharacterSO>(data.character);
+            if (characterSO == null) continue;
+
+            PlayableCharacter person = Spawn(characterSO, data.position, data);
+            if (data.isPlayer) SavedPlayer = person;
         }
     }
 
@@ -83,7 +105,9 @@ public class CommunityManager : MonoBehaviour
 
     public void SpawnCharacter(CharacterSO characterSO) => SpawnCharacter(characterSO, transform.position);
 
-    public void SpawnCharacter(CharacterSO characterSO, Vector3 spawnPosition)
+    public void SpawnCharacter(CharacterSO characterSO, Vector3 spawnPosition) => Spawn(characterSO, spawnPosition, null);
+
+    private PlayableCharacter Spawn(CharacterSO characterSO, Vector3 spawnPosition, PersonData saved)
     {
         // pod wylaczonym obiektem Awake czeka, az postac dowie sie, kim jest (wspolny prefab bohaterow)
         var waitingRoom = new GameObject("Spawning character");
@@ -102,21 +126,20 @@ public class CommunityManager : MonoBehaviour
         {
             Debug.LogError($"Prefab {characterSO.name} missing CharacterCore!");
             Destroy(characterTransform.gameObject);
-            return;
+            return null;
         }
 
         PlayableCharacter playableCharacter = characterTransform.gameObject.AddComponent<PlayableCharacter>();
 
-        string id;
-        do
-        {
+        string id = saved?.id;
+        while (string.IsNullOrEmpty(id) || spawnedPlayableCharacterDictionary.ContainsKey(id))
             id = Guid.NewGuid().ToString("N");
-        } while (spawnedPlayableCharacterDictionary.ContainsKey(id));
 
         playableCharacter.SetInstanceGuid(id);
 
         playableCharacter.gameObject.GetComponent<AiTarget>().SetFaction(Faction.Player);
         playableCharacter.gameObject.GetComponent<CharacterAi>().RefreshBase();
+        if (saved != null) PersonState.Restore(playableCharacter, saved);
 
         spawnedPlayableCharacterDictionary.Add(id, playableCharacter);
 
@@ -124,6 +147,7 @@ public class CommunityManager : MonoBehaviour
 
         OnPlayableCharacterSpawned?.Invoke(this,
             new OnPlayableCharacterSpawnedEventArgs { playableCharacter = playableCharacter });
+        return playableCharacter;
     }
 
     public bool TryAddToCommunity(CharacterCore characterCore)

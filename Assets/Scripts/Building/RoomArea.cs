@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>
@@ -23,26 +24,24 @@ public class RoomArea : MonoBehaviour
 
     public string DisplayName => displayName;
     public int ClutterTotal => clutterTotal;
-    public int ClutterLeft { get; private set; }
+    public int ClutterLeft => clutter.Count(item => item != null && !item.IsBroken);
     public bool IsClear => ClutterLeft == 0;
+    public bool IsRubbleRemoved { get; private set; }
 
     private void Awake()
     {
         clutter.RemoveAll(item => item == null);
-        clutterTotal = ClutterLeft = clutter.Count;
+        clutterTotal = clutter.Count;
         foreach (InteractableActionDemolish item in clutter) item.OnBroken += Clutter_OnBroken;
     }
 
-    private void Clutter_OnBroken()
-    {
-        ClutterLeft--;
-        OnClutterBroken?.Invoke(this);
-    }
+    private void Clutter_OnBroken() => OnClutterBroken?.Invoke(this);
 
     public bool Contains(Vector3 worldPoint) => inside.Contains(transform.InverseTransformPoint(worldPoint));
 
     public void RemoveRubble()
     {
+        IsRubbleRemoved = true;
         foreach (GameObject item in removedByCrew)
         {
             if (item != null) item.SetActive(false);

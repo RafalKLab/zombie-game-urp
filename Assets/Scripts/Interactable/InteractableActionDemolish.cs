@@ -4,13 +4,20 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
-public class InteractableActionDemolish : MonoBehaviour, IInteractableActionTwoStep
+public class InteractableActionDemolish : MonoBehaviour, IInteractableActionTwoStep, ISceneState
 {
     [SerializeField] private int priority = 0;
     [SerializeField] private string executePrompt = "Demolish";
     [SerializeField] private int interactionsToDemolish = 4;
     [SerializeField] private ItemDefinitionSO rewardItem;
     [SerializeField] private int rewardAmount = 1;
+
+    [Header("Locked doors")]
+    [Tooltip("Puste = wystarczy dowolna bron biala. Ustawione = tylko ta, a bez niej widac napis Locked Prompt.")]
+    [SerializeField] private WeaponItemSO requiredWeapon;
+    [SerializeField] private string lockedPrompt = "Locked - equip an axe";
+    [Tooltip("Z ilu metrow zombie slysza kazdy cios. 0 = nie slysza.")]
+    [SerializeField, Min(0f)] private float noiseRadius = 0f;
 
     [Header("Cooldown")]
     [SerializeField] private float interactionCooldown = 0.5f;
@@ -42,6 +49,9 @@ public class InteractableActionDemolish : MonoBehaviour, IInteractableActionTwoS
 
     public int Priority => priority;
     public bool IsDepleted => isDepleted;
+    /// <summary>Od ostatniego ciosu, takze gdy dzwiek jeszcze gra.</summary>
+    public bool IsBroken => isDepleted || isDepleting;
+    bool ISceneState.IsGone => IsBroken;
 
     /// <summary>W chwili ostatniego ciosu.</summary>
     public event Action OnBroken;
@@ -51,10 +61,19 @@ public class InteractableActionDemolish : MonoBehaviour, IInteractableActionTwoS
         audioSource = GetComponent<AudioSource>();
     }
 
+    public string SaveState() => currentDemolishProgress > 0 ? currentDemolishProgress.ToString() : null;
+
+    public void LoadState(string state)
+    {
+        // co najmniej jeden cios musi zostac, takze gdy mebel zrobil sie slabszy
+        if (int.TryParse(state, out int progress)) currentDemolishProgress = Mathf.Clamp(progress, 0, interactionsToDemolish - 1);
+    }
+
     public bool CanExecute(Interactor interactor)
     {
         if (Time.time < nextAllowedTime) return false;
-        if (!interactor.Character.HasMeleeWeapon()) return false;
+        // zamkniete drzwi pokazuja podpowiedz takze temu, kto nie ma czym ich rozbic
+        if (requiredWeapon == null && !CanDemolish(interactor)) return false;
 
         if (isDepleted) return false;
         if (isDepleting) return false;
@@ -62,9 +81,16 @@ public class InteractableActionDemolish : MonoBehaviour, IInteractableActionTwoS
         return true;
     }
 
+    /// <summary>Czy postac trzyma albo nosi zalozona bron, ktora to rozbije.</summary>
+    public bool CanDemolish(Interactor interactor)
+    {
+        CharacterCore character = interactor.Character;
+        return character.HasMeleeWeapon() && (requiredWeapon == null || character.GetMeleeWeaponItemSO() == requiredWeapon);
+    }
+
     public bool Execute(Interactor interactor)
     {
-        if (!CanExecute(interactor)) return false;
+        if (!CanExecute(interactor) || !CanDemolish(interactor)) return false;
 
         // start cooldown immediately when execute begins
         nextAllowedTime = Time.time + interactionCooldown;
@@ -82,6 +108,7 @@ public class InteractableActionDemolish : MonoBehaviour, IInteractableActionTwoS
         if (isDepleted || isDepleting) return false;
 
         currentDemolishProgress++;
+        Noise.Make(transform.position, noiseRadius, interactor.transform);
 
         if (currentDemolishProgress < interactionsToDemolish)
         {
@@ -122,7 +149,7 @@ public class InteractableActionDemolish : MonoBehaviour, IInteractableActionTwoS
 
     public string GetExecutePrompt(Interactor interactor)
     {
-        return executePrompt;
+        return CanDemolish(interactor) ? executePrompt : lockedPrompt;
     }
 
     private void FaceTargetInstant(Transform actor, Transform target)

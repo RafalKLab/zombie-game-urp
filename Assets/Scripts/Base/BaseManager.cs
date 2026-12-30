@@ -284,6 +284,74 @@ public class BaseManager : MonoBehaviour
         Debug.Log($"Construction finalized on slot: {baseSlotData.SlotId}", this);
     }
 
+    public List<BaseSlotSaveData> CaptureSlots()
+    {
+        var saved = new List<BaseSlotSaveData>();
+        foreach (BaseSlotData data in baseSlotDataList)
+        {
+            BaseSlotPoint point = baseSlotPointById[data.SlotId];
+            GameObject building = point.GetSpawnedBuilding();
+            saved.Add(new BaseSlotSaveData
+            {
+                slotId = data.SlotId,
+                state = data.SlotState,
+                stateBeforeConstruction = data.StateBeforeConstruction,
+                building = GameCatalogSO.IdOf(point.GetAttachBuildingDefinition()),
+                levelBeforeUpgrade = GameCatalogSO.IdOf(point.GetLevelBeforeUpgrade()),
+                buildRemainingTime = data.BuildRemainingTime,
+                requiredPoints = data.RequiredPoints,
+                buildPoints = data.BuildPoints,
+                storages = CaptureStorages(building),
+                rubbleRemoved = point.GetRoom() != null && point.GetRoom().IsRubbleRemoved,
+                finishedParts = data.SlotState == BaseSlotState.UnderConstruction && building != null && building.TryGetComponent(out ConstructionSite site)
+                    ? site.CaptureFinishedParts()
+                    : new List<int>(),
+            });
+        }
+        return saved;
+    }
+
+    private static List<InventoryData> CaptureStorages(GameObject building)
+    {
+        var storages = new List<InventoryData>();
+        if (building == null) return storages;
+
+        foreach (Inventory storage in building.GetComponentsInChildren<Inventory>(true)) storages.Add(InventoryState.Capture(storage));
+        return storages;
+    }
+
+    private static void RestoreStorages(GameObject building, List<InventoryData> saved)
+    {
+        if (building == null) return;
+
+        Inventory[] storages = building.GetComponentsInChildren<Inventory>(true);
+        for (int i = 0; i < storages.Length && i < saved.Count; i++) InventoryState.Restore(storages[i], saved[i]);
+    }
+
+    /// <summary>Budynki i place budowy z zapisu gry. Nic nie kosztuja.</summary>
+    public void RestoreSlots(List<BaseSlotSaveData> savedSlots)
+    {
+        foreach (BaseSlotSaveData saved in savedSlots)
+        {
+            if (!TryGetSlotById(saved.slotId, out BaseSlotRef slot)) continue;
+
+            BuildingDefinitionSO building = GameCatalogSO.Find<BuildingDefinitionSO>(saved.building);
+            // budynku nie ma juz w grze, wiec miejsce zostaje takie jak na start
+            if (building == null && saved.state != BaseSlotState.Empty) continue;
+
+            if (saved.rubbleRemoved && slot.Point.GetRoom() != null) slot.Point.GetRoom().RemoveRubble();
+            slot.Data.Restore(saved.state, saved.stateBeforeConstruction, building != null ? building.buildingType : BaseBuildingType.None,
+                saved.buildRemainingTime, saved.requiredPoints, saved.buildPoints);
+            slot.Point.RestoreBuilding(building, GameCatalogSO.Find<BuildingDefinitionSO>(saved.levelBeforeUpgrade));
+            slot.Point.SyncVisual(slot.Data);
+            RestoreStorages(slot.Point.GetSpawnedBuilding(), saved.storages);
+
+            if (saved.state != BaseSlotState.UnderConstruction || !slot.Data.UsesBuildPoints) continue;
+            ConstructionSite.Create(this, slot);
+            if (slot.Point.GetSpawnedBuilding() != null) slot.Point.GetSpawnedBuilding().GetComponent<ConstructionSite>().RestoreFinishedParts(saved.finishedParts);
+        }
+    }
+
     public bool TryGetSlotById(string targetSlotId, out BaseSlotRef slotRef)
     {
         slotRef = default;

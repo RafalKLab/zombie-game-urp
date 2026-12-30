@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class InteractableActionPickUpStack : MonoBehaviour, IInteractableAction
+public class InteractableActionPickUpStack : MonoBehaviour, IInteractableAction, ISceneState
 {
     [SerializeField] private int priority = 0;
     [SerializeField] private string promt = "Pick up";
@@ -13,6 +13,25 @@ public class InteractableActionPickUpStack : MonoBehaviour, IInteractableAction
     public int Priority => priority;
 
     public bool IsDepleted => isDepleted;
+    public ItemStack Stack => itemStack;
+    bool ISceneState.IsGone => isDepleted;
+
+    [System.Serializable]
+    private struct SavedState
+    {
+        public Vector3 position;
+        public Quaternion rotation;
+    }
+
+    // miejsce tez, bo czesc rzeczy lezy na start w losowym punkcie
+    public string SaveState() =>
+        JsonUtility.ToJson(new SavedState { position = transform.position, rotation = transform.rotation });
+
+    public void LoadState(string state)
+    {
+        SavedState saved = JsonUtility.FromJson<SavedState>(state);
+        transform.SetPositionAndRotation(saved.position, saved.rotation);
+    }
 
     public bool CanExecute(Interactor interactor)
     {

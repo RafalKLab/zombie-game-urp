@@ -38,6 +38,8 @@ public class InventoryUI : MonoBehaviour
     private List<HugeSlotInventoryUI> uiBaseHugeSlotList = new();
     private List<NormalSlotInventoryUI> uiBaseNormalSlotList = new();
 
+    public bool IsOpen => inventoryBlock.gameObject.activeSelf;
+
     private bool CanTransfer =>
         mainInventory != null &&
         secondaryInventory != null &&

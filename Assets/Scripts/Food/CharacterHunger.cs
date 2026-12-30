@@ -33,6 +33,13 @@ public class CharacterHunger : MonoBehaviour
         return false;
     }
 
+    /// <summary>Glod z zapisu gry.</summary>
+    public void Restore(int missedMeals, float penalty)
+    {
+        MissedMeals = missedMeals;
+        SetPenalty(penalty);
+    }
+
     private void SetPenalty(float penalty)
     {
         Penalty = penalty;

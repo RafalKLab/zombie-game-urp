@@ -92,6 +92,15 @@ public class BaseSlotPoint : MonoBehaviour
         levelBeforeUpgrade = null;
     }
 
+    public BuildingDefinitionSO GetLevelBeforeUpgrade() => levelBeforeUpgrade;
+
+    /// <summary>Budynek z zapisu gry. Widac go dopiero po SyncVisual.</summary>
+    public void RestoreBuilding(BuildingDefinitionSO building, BuildingDefinitionSO previousLevel)
+    {
+        currentBuildingDefinition = building;
+        levelBeforeUpgrade = previousLevel;
+    }
+
     public void DettachBuildingDefinition()
     {
         currentBuildingDefinition = null;

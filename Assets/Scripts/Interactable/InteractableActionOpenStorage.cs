@@ -2,7 +2,7 @@ using Unity.VisualScripting;
 using UnityEngine;
 
 [RequireComponent(typeof(Inventory))]
-public class InteractableActionOpenStorage : MonoBehaviour, IInteractableAction
+public class InteractableActionOpenStorage : MonoBehaviour, IInteractableAction, ISceneState
 {
     [SerializeField] private string executePrompt = "Open storage";
 
@@ -20,6 +20,13 @@ public class InteractableActionOpenStorage : MonoBehaviour, IInteractableAction
             canExecute = true;
         }
     }
+
+    bool ISceneState.IsGone => false;
+
+    public string SaveState() => JsonUtility.ToJson(InventoryState.Capture(GetComponent<Inventory>()));
+
+    public void LoadState(string state) =>
+        InventoryState.Restore(GetComponent<Inventory>(), JsonUtility.FromJson<InventoryData>(state));
 
     public bool CanExecute(Interactor interactor)
     {

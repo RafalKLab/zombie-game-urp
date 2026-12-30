@@ -11,6 +11,8 @@ public class DroppedItemStack : MonoBehaviour
     [SerializeField] private Transform itemVisualPosition;
     [SerializeField] private Transform defaultItemPrefab;
 
+    public InteractableActionPickUpStack PickUp => interactableActionPickUpStack;
+
     public void Init(ItemStack itemStack)
     {
         if (interactableActionPickUpStack == null) return;

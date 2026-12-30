@@ -80,6 +80,18 @@ public class BaseSlotData
         if (BuildPoints > RequiredPoints) BuildPoints = RequiredPoints;
     }
 
+    /// <summary>Stan z zapisu gry.</summary>
+    public void Restore(BaseSlotState state, BaseSlotState stateBeforeConstruction, BaseBuildingType buildingType,
+        float buildRemainingTime, int requiredPoints, int buildPoints)
+    {
+        SlotState = state;
+        StateBeforeConstruction = stateBeforeConstruction;
+        BuildingType = buildingType;
+        BuildRemainingTime = buildRemainingTime;
+        RequiredPoints = requiredPoints;
+        BuildPoints = buildPoints;
+    }
+
     public void FinishConstruction()
     {
         SlotState = BaseSlotState.Active;

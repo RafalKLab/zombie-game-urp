@@ -187,6 +187,38 @@ Status: mapa z jednym punktem i wyborem osoby jest zrobiona. Samej wyprawy jeszc
 - Baza zostaje w pamięci, a miejsce wyprawy doczytuje się obok niej, żeby nic nie przepadło bez systemu zapisu.
 - Kolejność: 1. mapa i eksploracja, 2. wyprawa do sklepu bez scenki, 3. scenki.
 
+## Opuszczony sklep (scena `Scenes/AbandonedStore`, 2026-12-29)
+Status: sama scena gotowa i grywalna osobno. **Następny krok:** wejście z mapy (Send), czas drogi i powrót z łupem do bazy.
+
+**Ustalone z Rafałem**
+- Duży sklep przy drodze, półki prawie puste, w środku nie ma prądu ani świec. W nocy nic nie widać.
+- Latarki na razie nie ma, później będzie cennym znaleziskiem.
+- Worek konserw (`BagOfCannedFood`) = 10 jedzenia (wcześniej 30). W magazynie leżą 4. Postać ma 2 duże miejsca, więc wyniesie najwyżej 2 worki naraz.
+- Dwoje drzwi jest zamkniętych: tylne (skrót na zaplecze) i do magazynu. Da się je tylko rozrąbać siekierą, a hałas ściąga zombie.
+
+**Jak to działa**
+- Drzwi: prefaby `Prefab/AbandonedStore/AS_DoorBack` i `AS_DoorWarehouse`. W `InteractableActionDemolish` doszły pola Required Weapon (puste = dowolna broń biała), Locked Prompt i Noise Radius (drzwi 18 m, meble 0). Drzwi pękają po 5 ciosach.
+- Ciemność (decyzja Rafała 2026-12-30): sala jest w dzień jasna, a pokoje prawie bez okien są ciemne same z siebie, także gdy patrzy się na nie z zewnątrz. Kamera nigdy nie zmienia jasności. Robi to `InteriorDarkness` (obiekt `World/Interior darkness`): lista pokoi i Light, czyli ile światła dociera (biuro 0.6, toaleta 0.36, korytarz 0.26, magazyn 0.08). Efekt widać dopiero po Play.
+- Ściany i podłogi sklepu są do tego pocięte na pokoje (`Prefab/AbandonedStore/AS_StoreRooms.asset`). Po zmianie modelu sklepu w Blenderze trzeba je pociąć od nowa skryptem `BlenderSources/split_store_rooms.cs.txt`.
+- Zombie: 2 na parkingu, 1 na podwórku, 3 w sali (obiekt `Zombies`). Łup: obiekt `Loot`.
+- `TEST axe` na drodze przy starcie jest tylko do testów, usunąć po podłączeniu mapy.
+- Modele: `BlenderSources/abandoned_store.py`, kolory wspólne z bazą. Scena powstała ze skryptu, ale teraz poprawia się ją normalnie w edytorze.
+- W tej scenie wyłączone są menu bazy i postaci, posiłki, sen i warta.
+
+## Zapis gry i menu główne (2026-12-30)
+
+- Scena startowa: `Scenes/MainMenu` (Continue, New Game, Load Game, Quit). 5 slotów. Nowa gra od razu zajmuje slot, dalej zapisuje się ręcznie: Esc w grze > Save Game. Automatycznego zapisu w trakcie gry nie ma.
+- Esc = pauza (`Prefab/UI/Menu/PauseMenuUI`), czas stoi. Gdy otwarty jest plecak albo mapa, Esc zamyka najpierw je.
+- Zapisane: dzień i godzina, ludzie (miejsce, zdrowie, głód, kondycja, umiejętności, broń z nabojami, plecak), surowce, budynki i budowy w trakcie, rozbite meble, przedmioty na ziemi, zombie. Każda scena osobno, więc stan bazy zostaje, gdy zapisuje się w innej scenie.
+- Po wczytaniu liczy się od nowa: kto śpi i kto ma wartę, pościg zombie, zajęcie ludzi. Śpiący stoi przy łóżku.
+- Nie da się zapisać na drabinie i po śmierci gracza.
+- Pliki: `%userprofile%/AppData/LocalLow/DefaultCompany/ZombieDefendURP/Saves/slotN.json`. Obok kopia `.bak`, czytana, gdy główny plik jest zepsuty.
+- Skrypty: `Scripts/Save` (`GameSave` = nowa gra, zapis, wczytanie), `Scripts/UI/Menu`.
+- Nowa rzecz w scenie z istniejącym skryptem (mebel, przedmiot, zombie): wystarczy zapisać scenę, `SceneSaveState` dopisze ją sam. Nowy rodzaj rzeczy do zapamiętania: skrypt musi mieć `ISceneState`. Nowa scena gry: dodać obiekt ze `SceneSaveState`, prefab `PauseMenuUI` i wpisać scenę w Build Profiles.
+- Nowy przedmiot, postać, surowiec albo budynek trafia do `Resources/GameCatalog` sam.
+- Następny krok: przejście między sceną bazy i sklepu (wysłanie osoby z mapy). Danych jest na to miejsce, ale samego przenoszenia ludzi jeszcze nie ma.
+- Miejsca obrony (`BaseDefenseController`) nie są zapisywane, bo żadna scena ich teraz nie używa.
+
 ## Noce (pomysł Rafała, 2026-12-28)
 Status: tylko pomysł, jeszcze NIE programujemy.
 
