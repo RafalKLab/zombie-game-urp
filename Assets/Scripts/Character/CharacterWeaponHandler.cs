@@ -117,7 +117,8 @@ public class CharacterWeaponHandler
         OnAmmoChanged?.Invoke();
     }
 
-    public void PrepareWeapon()
+    /// <summary>MoveModel false: bron jest juz wyjeta, ale jej model czeka na reke z animacji (ShowInHand).</summary>
+    public void PrepareWeapon(bool moveModel = true)
     {
         if (weaponTypeSO == null) return;
         if (weaponSocket == null) return;
@@ -130,17 +131,33 @@ public class CharacterWeaponHandler
             return;
         }
 
-        WeaponPositionInHand.PlaceInHand(weaponTransform, weaponSocket);
+        if (moveModel) ShowInHand();
 
         weaponCooldown = 0f;
         isWeaponPrepared = true;
     }
 
 
-    public void HolsterWeapon()
+    /// <summary>MoveModel false: bron jest juz schowana, ale jej model czeka na reke z animacji (ShowHolstered).</summary>
+    public void HolsterWeapon(bool moveModel = true)
     {
         if (weaponTransform == null) return;
         if (isWeaponPrepared == false) return;
+
+        if (moveModel) ShowHolstered();
+        isWeaponPrepared = false;
+    }
+
+    public bool IsModelInHand => weaponTransform != null && weaponTransform.parent == weaponSocket;
+
+    public void ShowInHand()
+    {
+        if (weaponTransform != null) WeaponPositionInHand.PlaceInHand(weaponTransform, weaponSocket);
+    }
+
+    public void ShowHolstered()
+    {
+        if (weaponTransform == null) return;
 
         switch (weaponTypeSO.weaponType)
         {
@@ -156,8 +173,38 @@ public class CharacterWeaponHandler
                 weaponTransform.localRotation = Quaternion.identity;
                 break;
         }
+    }
 
-        isWeaponPrepared = false;
+    private const float SlideTime = 0.1f;
+
+    /// <summary>Zmiana miejsca broni bez skoku: z miejsca, w ktorym byla, w krotkim czasie dojezdza do nowego.</summary>
+    public void SlideFrom(Vector3 position, Quaternion rotation)
+    {
+        if (weaponTransform != null) runner.StartCoroutine(SlideRoutine(weaponTransform, position, rotation));
+    }
+
+    public Transform WeaponTransform => weaponTransform;
+
+    private static IEnumerator SlideRoutine(Transform moved, Vector3 position, Quaternion rotation)
+    {
+        Transform parent = moved.parent;
+        Vector3 toPosition = moved.localPosition;
+        Quaternion toRotation = moved.localRotation;
+        Vector3 fromPosition = parent.InverseTransformPoint(position);
+        Quaternion fromRotation = Quaternion.Inverse(parent.rotation) * rotation;
+
+        for (float time = 0f; time < SlideTime; time += Time.deltaTime)
+        {
+            float part = time / SlideTime;
+            moved.localPosition = Vector3.Lerp(fromPosition, toPosition, part);
+            moved.localRotation = Quaternion.Slerp(fromRotation, toRotation, part);
+            yield return null;
+            // w tym czasie bron zniknela albo trafila gdzie indziej
+            if (moved == null || moved.parent != parent) yield break;
+        }
+
+        moved.localPosition = toPosition;
+        moved.localRotation = toRotation;
     }
 
     /// <summary>Na wiezy: przeladowanie nie bierze naboi z ekwipunku.</summary>
@@ -216,6 +263,16 @@ public class CharacterWeaponHandler
             yield break;
         }
 
+        FillMagazine();
+
+        isReloading = false;
+        reloadRoutine = null;
+        OnAmmoChanged?.Invoke();
+    }
+
+    /// <summary>Przeklada naboje z ekwipunku do magazynka od razu, bez czasu przeladowania.</summary>
+    public void FillMagazine()
+    {
         int missingAmmo = weaponTypeSO.magazineCapacity - currentMagazineAmmo;
 
         if (UnlimitedAmmo)
@@ -232,10 +289,6 @@ public class CharacterWeaponHandler
 
             currentMagazineAmmo += taken;
         }
-
-        isReloading = false;
-        reloadRoutine = null;
-        OnAmmoChanged?.Invoke();
     }
 
     public void CancelReload()

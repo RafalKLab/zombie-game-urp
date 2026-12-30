@@ -48,6 +48,8 @@ public class InteractableActionDemolish : MonoBehaviour, IInteractableActionTwoS
     private float nextAllowedTime = 0f;
 
     public int Priority => priority;
+    public ItemDefinitionSO RewardItem => rewardItem;
+    public int RewardAmount => rewardAmount;
     public bool IsDepleted => isDepleted;
     /// <summary>Od ostatniego ciosu, takze gdy dzwiek jeszcze gra.</summary>
     public bool IsBroken => isDepleted || isDepleting;

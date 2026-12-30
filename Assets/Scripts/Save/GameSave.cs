@@ -18,6 +18,12 @@ public static class GameSave
     public static float PlaySeconds { get; set; }
     public static bool IsFirstSavePending { get; private set; }
 
+    /// <summary>Ile polnocy minelo w tej scenie, gdy gracza w niej nie bylo.</summary>
+    public static int MissedMidnights { get; private set; }
+
+    /// <summary>Napad przy sklepie. Zdarza sie raz w calej grze.</summary>
+    public static RobberyData Robbery { get; private set; } = new();
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetOnPlay()
     {
@@ -41,9 +47,11 @@ public static class GameSave
 
         Forget();
         current = data;
-        CurrentSlot = slot;
+        // po zapisie automatycznym gra dalej nalezy do slotu gracza
+        CurrentSlot = slot == SaveFiles.AutoSlot ? data.slot : slot;
         gameId = data.gameId;
         PlaySeconds = data.playSeconds;
+        Robbery = data.robbery ?? new RobberyData();
         LoadingScreenUI.Load(data.scene);
         return true;
     }
@@ -57,7 +65,7 @@ public static class GameSave
     /// <summary>Dlaczego teraz nie mozna zapisac. Null = mozna.</summary>
     public static string GetSaveObstacle()
     {
-        if (LoadingScreenUI.IsLoading) return "Wait until the game loads";
+        if (LoadingScreenUI.IsLoading || ExpeditionTravel.IsTravelling) return "Wait until the game loads";
 
         PlayableCharacter player = FindPlayer();
         if (player == null || IsDying(player)) return "Choose a living person first";
@@ -66,6 +74,18 @@ public static class GameSave
     }
 
     public static bool Save(int slot)
+    {
+        if (!TryWrite(slot, slot)) return false;
+
+        CurrentSlot = slot;
+        IsFirstSavePending = false;
+        return true;
+    }
+
+    /// <summary>Zapis automatyczny, w osobnym pliku. Gra uruchomiona prosto z edytora go nie robi.</summary>
+    public static bool AutoSave() => CurrentSlot >= 0 && TryWrite(SaveFiles.AutoSlot, CurrentSlot);
+
+    private static bool TryWrite(int file, int ownerSlot)
     {
         if (GetSaveObstacle() != null) return false;
 
@@ -77,11 +97,10 @@ public static class GameSave
         }
 
         SaveData data = Capture(sceneState);
-        if (!SaveFiles.TryWrite(slot, data)) return false;
+        data.slot = ownerSlot;
+        if (!SaveFiles.TryWrite(file, data)) return false;
 
         current = data;
-        CurrentSlot = slot;
-        IsFirstSavePending = false;
         return true;
     }
 
@@ -98,6 +117,60 @@ public static class GameSave
         return isNewScene && (people == null || people.Count == 0) ? null : people;
     }
 
+    /// <summary>Czy gracz widzial juz to miejsce.</summary>
+    public static bool WasVisited(string sceneName) => current?.FindScene(sceneName) != null;
+
+    /// <summary>Czy ktos juz stamtad wrocil zywy.</summary>
+    public static bool HasReturnedFrom(string sceneName) => current != null && current.returnedFrom.Contains(sceneName);
+
+    /// <summary>Ludzie z osady, ktorych ciala leza w tamtej scenie.</summary>
+    public static IReadOnlyList<PersonData> GetBodies(string sceneName) =>
+        current?.FindScene(sceneName)?.bodies ?? (IReadOnlyList<PersonData>)Array.Empty<PersonData>();
+
+    /// <summary>
+    /// Zapamietuje obecna scene i przenosi osobe do innej. Tam przejmie ja gracz. Droga zajmuje godziny gry.
+    /// Nie zapisuje na dysk, robi to dopiero gracz.
+    /// </summary>
+    public static PersonData SendPerson(PlayableCharacter person, string targetScene, float hours)
+    {
+        CaptureCurrentScene(out string leftScene);
+        if (!current.returnedFrom.Contains(leftScene)) current.returnedFrom.Add(leftScene);
+
+        PersonData traveller = current.people.Find(entry => entry.id == person.GetInstanceGuid());
+        traveller.scene = targetScene;
+        traveller.arriving = true;
+        traveller.onTower = false;
+        MakePlayer(traveller);
+
+        (current.day, current.timeOfDay) = DayNightManager.AddHours(current.day, current.timeOfDay, hours);
+        return traveller;
+    }
+
+    /// <summary>Po smierci gracza: losowa zywa osoba z tamtej sceny. Null, gdy nikogo nie ma.</summary>
+    public static PersonData TakeOverSomeoneIn(string sceneName)
+    {
+        CaptureCurrentScene(out _);
+        List<PersonData> people = current.people.Where(person => person.scene == sceneName).ToList();
+        if (people.Count == 0) return null;
+
+        PersonData chosen = people[UnityEngine.Random.Range(0, people.Count)];
+        MakePlayer(chosen);
+        return chosen;
+    }
+
+    private static void CaptureCurrentScene(out string sceneName)
+    {
+        SceneSaveState sceneState = UnityEngine.Object.FindFirstObjectByType<SceneSaveState>();
+        sceneName = sceneState.gameObject.scene.name;
+        current = Capture(sceneState);
+    }
+
+    private static void MakePlayer(PersonData chosen)
+    {
+        foreach (PersonData person in current.people) person.isPlayer = person == chosen;
+        current.scene = chosen.scene;
+    }
+
     private static SaveData Capture(SceneSaveState sceneState)
     {
         string sceneName = sceneState.gameObject.scene.name;
@@ -111,11 +184,13 @@ public static class GameSave
             placeName = sceneState.PlaceName,
             day = DayNightManager.Instance.CurrentDay,
             timeOfDay = DayNightManager.Instance.TimeOfDay,
+            robbery = Robbery,
         };
 
         if (current != null)
         {
             data.scenes.AddRange(current.scenes.Where(scene => scene.scene != sceneName));
+            data.returnedFrom.AddRange(current.returnedFrom);
             data.people.AddRange(current.people.Where(person => person.scene != sceneName));
         }
 
@@ -138,17 +213,19 @@ public static class GameSave
         : null;
 
     // trafiony kula umiera dopiero, gdy ona doleci, ale zdrowia juz nie ma
-    private static bool IsDying(PlayableCharacter person) =>
+    public static bool IsDying(PlayableCharacter person) =>
         person.GetCharacterCore().IsDead || person.GetComponent<Health>().IsDead;
 
     /// <summary>Unity wola to po Awake calej sceny, a przed Start.</summary>
     private static void SceneManager_sceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        MissedMidnights = 0;
         if (current == null || mode != LoadSceneMode.Single) return;
 
         if (DayNightManager.Instance != null) DayNightManager.Instance.Restore(current.day, current.timeOfDay);
 
         SceneData saved = current.FindScene(scene.name);
+        MissedMidnights = saved != null && saved.day > 0 ? Mathf.Max(0, current.day - saved.day) : 0;
         SceneSaveState sceneState = UnityEngine.Object.FindFirstObjectByType<SceneSaveState>();
         if (saved != null && sceneState != null) sceneState.Restore(saved);
     }
@@ -159,6 +236,7 @@ public static class GameSave
         gameId = null;
         CurrentSlot = -1;
         PlaySeconds = 0f;
+        Robbery = new RobberyData();
         IsFirstSavePending = false;
     }
 }

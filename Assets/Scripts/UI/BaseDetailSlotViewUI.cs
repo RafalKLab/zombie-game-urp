@@ -73,7 +73,9 @@ public class BaseDetailSlotViewUI : MonoBehaviour
         if (upgradeButton != null) upgradeButton.interactable = baseManager != null && baseManager.CanUpgrade(shownSlot);
         if (costText == null) return;
 
-        if (ruined) costText.text = GetCostLabel(shownSlot.Point.GetAttachBuildingDefinition()?.repairCost);
+        BuildingDefinitionSO planned = ruined ? shownSlot.Point.GetAttachBuildingDefinition() : empty ? chosenOption : null;
+        if (baseManager != null && baseManager.IsLockedByMission(planned)) costText.text = "<color=#E3B04A>Finish the current mission first</color>";
+        else if (ruined) costText.text = GetCostLabel(shownSlot.Point.GetAttachBuildingDefinition()?.repairCost);
         else if (empty) costText.text = GetCostLabel(chosenOption != null ? chosenOption.buildCost : null);
         else if (confirmDemolish) costText.text = "Half of the materials will return";
         else costText.text = GetCostLabel(GetNextLevel()?.buildCost);
@@ -82,7 +84,7 @@ public class BaseDetailSlotViewUI : MonoBehaviour
     private void ShowRoomOptions()
     {
         bool empty = shownSlot.Data.SlotState == BaseSlotState.Empty;
-        IReadOnlyList<BuildingDefinitionSO> options = shownSlot.Point.GetBuildOptions();
+        IReadOnlyList<BuildingDefinitionSO> options = shownSlot.Point.GetAvailableBuildOptions();
         if (!empty || options.Count == 0) chosenOption = null;
         else if (chosenOption == null || !options.Contains(chosenOption)) chosenOption = options[0];
 
@@ -262,7 +264,7 @@ public class BaseDetailSlotViewUI : MonoBehaviour
                 return;
 
             case BaseSlotState.Active:
-                if (baseSlotRef.Data.IsPredefined)
+                if (baseSlotRef.Data.IsPredefined || !baseSlotRef.Point.GetAttachBuildingDefinition().canBeDemolished)
                 {
                     HideActionButton();
                     return;

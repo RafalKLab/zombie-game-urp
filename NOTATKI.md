@@ -120,6 +120,8 @@ Cel: gra sama składa ludzi z części. Styl wybrany przez Rafała: ubranie kanc
 - Głowy mężczyzn są nowe (druga wersja, robione tak jak kobiety): `facem.py` (jeden wiersz liczb w `FACES` na twarz), `hairm.py` (fryzury), `beardm.py` (zarost osobno do każdej twarzy), składa je `kitm.py`, a `kitrigm.py` robi `HeroKit_Male.fbx`. Stara wersja leży w `_low_work\v7m`. `kit.py` dalej daje ciało, dłonie i pierwsze ubrania.
 - Mężczyźni, do poprawy: krótka fryzura (Crew cut) w jasnych kolorach wygląda trochę jak łuski, irokez od przodu jak warkoczyk, duże loki jak bąbelki.
 
+- Ubrania nie rozciągają się przy ruchu (2026-12-30): `_low_work\wagi.py` pilnuje, żeby rękaw trzymał się tylko ręki, tułów tułowia, a nogawka swojej nogi. Eksport wszystkich trzech plików naraz: `bash wagi.sh`.
+
 **Zrobione (kobieta, `HeroParts_Female`)**
 - 10 twarzy, 18 fryzur i łysa, 23 góry, 15 dołów, 13 par butów. 15 gór, 10 spodni i 10 butów jest wspólnych z mężczyzną, reszta tylko dla niej.
 - Ten sam szkielet i animacje. Wspólne ubrania skrypt sam dopasowuje do jej sylwetki.
@@ -138,7 +140,7 @@ Cel: gra sama składa ludzi z części. Styl wybrany przez Rafała: ubranie kanc
 - Na starcie w bazie są tylko Conor, Paul i Miranda (`CommunityManager`, `maxOtherCharacters` 2). Dina, SWAT i reszta zostali na liście.
 - Chwyt broni białej: warstwa animatora `MeleeGrip` (same palce prawej dłoni, klip `Melee Grip`) zaciska dłoń, a położenie broni ustawia obiekt `WeaponPositionInHand` w prefabie siekiery i noża, tak jak w broni palnej.
 - Wyrzucanie: G wyrzuca to, co jest w ręce, a w ekwipunku (I) założona broń ma po najechaniu przycisk Drop. Naboje w magazynku zostają w broni.
-- Obiekt `Test Weapons` w `StartingBase`: siekiera, nóż, Glock, M4, AK47, Barrett i amunicja przed graczem, do sprawdzania animacji. Do usunięcia przed prawdziwą grą.
+- Broń w `StartingBase`: tylko nóż na blacie w kuchni (`Supplies/House/Knife`) i siekiera w pieńku na podwórku (`Supplies/Axe`). Testowa broń jest wyłączona, nie skasowana: `Test Weapons` (przed graczem) i `TestWeapons` (kałach i naboje w domu). Do testów wystarczy je włączyć w scenie.
 
 **Do zrobienia**
 - Losowi ludzie tworzeni przez grę: losowy wygląd i imię, portret robiony w grze, zapis.
@@ -154,17 +156,17 @@ Cel: gra sama składa ludzi z części. Styl wybrany przez Rafała: ubranie kanc
 - `CommunityMeals` (obiekt `FirstBase` w `StartingBase`): kary, leczenie i liczba porcji są w inspektorze. `CharacterHunger` trzyma głód jednej osoby.
 - Posiłek leczy 30% zdrowia i kasuje cały głód (wybór Claude'a). Gdy jedzenia starczy tylko dla części, najpierw jedzą najbardziej głodni (wybór Claude'a).
 - Powiadomienia: kto zjadł, ile zostało, kto głoduje, kto umarł. Na paskach zdrowia i kondycji brązowa część to to, co zabrał głód.
-- Test: baza zaczyna z 10 jedzenia. Jedna puszka to 5 jednostek (`resourceUnits`).
+- Jedna puszka = 1 posiłek (`resourceUnits` w `CannedFood`, wcześniej 5). W bazie na start leży 9 puszek, czyli 3 dni dla 3 osób (ustalone przez Rafała 2026-12-30).
 
 **Do zrobienia**
 - Nastrój: w grze nie ma go jeszcze wcale, posiłek na razie tylko leczy.
 - Pierwszy raid, na który gracz idzie sam, potem raid w tle.
 
 ## Mapa na ścianie i raidy (pomysł Rafała, 2026-12-29)
-Status: mapa z jednym punktem i wyborem osoby jest zrobiona. Samej wyprawy jeszcze nie ma: ekran ciemnieje i jest napis "To be continued".
+Status (2026-12-30): mapa i wyprawa do sklepu w obie strony działają, opis niżej w „Wyprawa do sklepu". Automatycznej eksploracji jeszcze nie ma.
 
 **Ustalone**
-- Na eksploracji się nie ginie. Osoba może wrócić ranna, bez łupu, a nawet bez swojej broni, ale zawsze żywa.
+- Na automatycznej eksploracji się nie ginie (na wyprawie, którą gra gracz, tak). Osoba może wrócić ranna, bez łupu, a nawet bez swojej broni, ale zawsze żywa.
 - Podczas wyprawy czas w bazie płynie normalnie. Droga też trwa kilka godzin gry.
 - Na wyprawę idzie na razie jedna osoba.
 
@@ -172,7 +174,6 @@ Status: mapa z jednym punktem i wyborem osoby jest zrobiona. Samej wyprawy jeszc
 - Tablica nad stolikiem w salonie: E otwiera mapę. Klik w punkt, wybór osoby, Send. E, F albo Esc zamyka. Skrypty: `Assets/Scripts/Expedition`.
 - Nowy punkt: Create > ScriptableObjects > Map Location (wzór: `ScriptableObjects/MapLocations/AbandonedGoodsStore`), potem dopisać go w `ExpeditionMapUI`, pole Locations. Kreskowana linia od bazy jest wyłączona (decyzja Rafała), włącza ją pole Show Lines.
 - Mapa pokazuje dużą okolicę, żeby zmieściło się wiele punktów. Narysowane miejsca pod przyszłe punkty: miasteczko ze szpitalem i kościołem, dwie wioski, stacja kolejowa, tartak, kamieniołom, obóz wojskowy, domek nad jeziorem, farmy.
-- Droga do sklepu ma 2 godziny (Travel Hours), na razie tylko do pokazania. Napis "Not visited" jest na stałe, bo nie ma jeszcze wypraw.
 
 **Pomysł Rafała**
 - Mapa na ścianie obok centrum dowodzenia. Na początku zaznaczona jest tylko nasza baza, od niej idą kreskowane linie do punktów (na start 2, np. opuszczony sklep).
@@ -188,7 +189,7 @@ Status: mapa z jednym punktem i wyborem osoby jest zrobiona. Samej wyprawy jeszc
 - Kolejność: 1. mapa i eksploracja, 2. wyprawa do sklepu bez scenki, 3. scenki.
 
 ## Opuszczony sklep (scena `Scenes/AbandonedStore`, 2026-12-29)
-Status: sama scena gotowa i grywalna osobno. **Następny krok:** wejście z mapy (Send), czas drogi i powrót z łupem do bazy.
+Status: gotowa i podłączona do mapy.
 
 **Ustalone z Rafałem**
 - Duży sklep przy drodze, półki prawie puste, w środku nie ma prądu ani świec. W nocy nic nie widać.
@@ -201,14 +202,164 @@ Status: sama scena gotowa i grywalna osobno. **Następny krok:** wejście z mapy
 - Ciemność (decyzja Rafała 2026-12-30): sala jest w dzień jasna, a pokoje prawie bez okien są ciemne same z siebie, także gdy patrzy się na nie z zewnątrz. Kamera nigdy nie zmienia jasności. Robi to `InteriorDarkness` (obiekt `World/Interior darkness`): lista pokoi i Light, czyli ile światła dociera (biuro 0.6, toaleta 0.36, korytarz 0.26, magazyn 0.08). Efekt widać dopiero po Play.
 - Ściany i podłogi sklepu są do tego pocięte na pokoje (`Prefab/AbandonedStore/AS_StoreRooms.asset`). Po zmianie modelu sklepu w Blenderze trzeba je pociąć od nowa skryptem `BlenderSources/split_store_rooms.cs.txt`.
 - Zombie: 2 na parkingu, 1 na podwórku, 3 w sali (obiekt `Zombies`). Łup: obiekt `Loot`.
-- `TEST axe` na drodze przy starcie jest tylko do testów, usunąć po podłączeniu mapy.
 - Modele: `BlenderSources/abandoned_store.py`, kolory wspólne z bazą. Scena powstała ze skryptu, ale teraz poprawia się ją normalnie w edytorze.
 - W tej scenie wyłączone są menu bazy i postaci, posiłki, sen i warta.
 
+### Sejf w biurze managera (2026-12-30, zbudowany)
+
+- PIN = urodziny córki managera, Emmy (dzień i miesiąc, np. 14.07 = 1407). Losowany w każdej nowej grze, zapisywany z grą.
+- Wskazówki (teksty po angielsku, żadna nie mówi wprost, że to kod): zgnieciona kartka przy koszu w biurze, zdjęcie Emmy na biurku, jej rysunek z tortem na zapleczu, kalendarz na ścianie obok kas z 6 zakreślonymi datami i samymi inicjałami. Szukać daty z literą E.
+- Dla klimatu, bez związku z kodem: lista zakupów na kasie, kartka w toalecie, kartka o nadgodzinach na zapleczu.
+- 3 błędne próby = alarm przez 12 s, słychać go na 40 m, zombie biegną. W tym czasie klawiatura nie działa. Niepełny kod nie liczy się jako próba.
+- W środku Glock i 2 staki naboi 9 mm (po 40). Zapis pamięta kod, zużyte próby, otwarcie i to, co zabrano. Alarm po wczytaniu nie trwa dalej.
+- Gra nie zatrzymuje się przy czytaniu. Zamyka E, F albo Esc, a gdy ktoś zrani postać, zamyka się samo.
+- Skrypty: `Scripts/Store`. Ustawienia alarmu na `World/Safe and clues/AS_Safe` (skrypt `Safe`). Nowa kartka: skopiować jedną z `World/Safe and clues` i zmienić tekst w `ReadableNote`.
+- Modele: `BlenderSources/store_safe.py`. Pismo ręczne: Patrick Hand (darmowa licencja OFL).
+
+### Detale w sklepie (2026-12-30)
+
+- Dokładniejsze modele wszystkich mebli i rzeczy (komputer, biurko, kasy, regały, auta itd.) oraz nowe: automat z napojami, dystrybutor wody, szafki, stojak na gazety, wózek ręczny, mop, uschnięta roślina.
+- Drobiazgi na ścianach, podłodze i suficie (tabliczki, plakaty, kafelki, jarzeniówki, zegar) są w `World/Details/AS_StoreDetails`, osobny obiekt na każde pomieszczenie. Lampy celowo nie świecą.
+- Modele: `BlenderSources/store_details.py`. Uruchamiać zawsze PO `abandoned_store.py`, bo ten nadpisuje rzeczy prostszą wersją.
+
+### Auto z klaksonem i śpiące zombie (2026-12-30, zbudowane)
+
+- Niebieskie auto na parkingu (`World/Horn car/AS_HornCar`). Drzwi: E otwiera i pokazuje kierownicę z bliska, a z kamieniem w plecaku E kładzie go na klaksonie. Bagażnik: E otwiera, drugie E podłącza akumulator. Kolejność dowolna.
+- Kamień + akumulator = klakson przez 40 s, słychać go w całej scenie. Wszyscy zombie (także śpiący) biegną do auta, stają dookoła i je biją. Człowieka zauważają wtedy dopiero z 4 m. Potem kamień przepada, akumulator zostaje podłączony, więc wystarczy następny kamień.
+- Przy drodze leży 5 kamieni (`Stone`, `InventoryItems/Misc`, prefab `Pick_Stone`).
+- Zombie zamknięty w magazynie nie wyjdzie, dopóki ktoś nie rozbije drzwi. Stoi przy nich i wali.
+- 16 zombie, z tego 8 śpi: 6 w sali, 1 na zapleczu, 1 w magazynie. Budzi ich hałas (słyszą z 75% zwykłej odległości) albo ktoś, kto bez kucania podejdzie na 2,2 m. Wstają 2 do 4 s. Jeden cios bronią białą w śpiącego zabija.
+- Nowy śpiący: dowolny zombie w scenie, `ZombieAi` > Starts Asleep i Sleep Pose (0, 1, 2).
+- Skrypty: `Store/HornCar`, `HornCarPart`, `HornCarUI`, `SoundLure` (przynęta do użycia też gdzie indziej), `Zombie/ZombieAiSleep`, `ZombieAiLure`. Model: `BlenderSources/horn_car.py`. Animacje: Not So Scary Zombie Pack, wstawanie w `Animations/Mixamo/Zombie`.
+- Zapis pamięta drzwi, bagażnik, akumulator, kamień, resztę trąbienia i kto śpi.
+
+### Pomysły na rozbudowę sklepu (2026-12-30, jeszcze nie zbudowane)
+
+**Pomysł Claude'a: jedzenie w magazynie, do którego trzeba się dostać** (Rafał: zapamiętać na później)
+- Wejście: główne drzwi zawalone. Wybicie szyby (szybko, głośno) albo cicho od tyłu.
+- Sklep: resztki na półkach, część zombie śpi i budzi się od hałasu.
+- Magazyn: klucz (cicho) albo siekiera (głośno). W środku mocniejszy zombie, np. Rzeźnik.
+- Ucieczka: po podniesieniu pierwszego worka przewraca się regał, huk ściąga zombie z zewnątrz.
+- Wybór: tylko 2 duże rzeczy naraz, a leżą jedzenie, leki, paliwo i rzadka broń. Reszta zostaje na następny raz.
+
+**Druga lista pomysłów Claude'a** (Rafał: zapisać; jeszcze nie wybrane)
+1. Przeszukiwanie szuflad, szafek, kas i aut przez E: trwa chwilę, czasem coś jest.
+2. Śpiące zombie między regałami: skradasz się albo je budzisz. (zrobione)
+3. Hałas pod nogami: szkło i puszki chrupią w biegu, zombie to słyszą.
+4. Klucz do magazynu (cicha droga zamiast siekiery), np. przy zombie w stroju pracownika.
+5. Rzeźnik w magazynie pilnuje worków z jedzeniem.
+6. Alarm auta: włączasz specjalnie i odciągasz zombie na parking. (zrobione)
+7. Ktoś żywy zamknięty w toalecie: może dołączy do bazy, może okradnie.
+8. Automat z napojami: głośne rozbicie, w środku picie.
+Claude polecał zacząć od 1, 2 i 3.
+
+## Torby z surowcami i wyrzucanie rzeczy (2026-12-30)
+
+- W świecie leży zwykła rzecz (worek jedzenia, kanistry itd.), po wzięciu gracz ma torbę, a po Drop na ziemi leży otwarta torba sportowa z widoczną zawartością. Gotowych toreb nie rozkładamy po mapie.
+- Przedmioty w `ScriptableObjects/InventoryItems/Resoruce`: `BagOfCannedFood`, `BagOfFuel`, `BagOfWood`, `BagOfScrap`, `BagOfMedicine`, `BagOfAmmo`. Każda: 1 duże miejsce, 10 sztuk surowca.
+- Nowe torby nie są jeszcze nigdzie do zdobycia. Żeby coś ją dawało: `InteractableActionPickUpItem` z tym przedmiotem i zwykłym modelem.
+- Model po wyrzuceniu: pole Drop Prefab w przedmiocie (puste = stara papierowa torebka). Puszki, deski, scrap i 4 rodzaje naboi mają własne małe modele.
+- Prefaby `Prefab/ResourceBags`. Modele i ikonki: `BlenderSources/resource_bags.py`.
+
+## Misje (2026-12-30)
+
+- Panel w lewym górnym rogu (`Prefab/UI/MissionTrackerUI`), widać go tylko w czasie gry. Obiekt `Missions` w `StartingBase`, skrypty `Scripts/Missions`. Listę misji ustawia `MissionManager.Awake`.
+- Misja 1 `Repair the house` (uproszczona na życzenie Rafała): dom na poziom 1 i jedna sypialnia, razem 42 drewna i 24 złomu. Nie trzeba zbierać wszystkiego ani wszystkiego rozbijać, tylko pokój na sypialnię musi być oczyszczony z mebli.
+- Zapis pamięta numer etapu z literą `m` (np. `m1`). Sam numer to stary zapis z dwoma etapami misji 1, przelicza go `MissionManager.LoadState`. Licznik zebranych rzeczy (`SceneMaterials`) został w projekcie, ale nic go teraz nie używa.
+- Do końca misji 1 można budować tylko dom i sypialnie (`AllowedBuildings` w etapie misji), bo złomu jest 34, a potrzeba 24. Płoty odblokowują się po misji, a do tego czasu ich ikonek w ogóle nie ma na mapie bazy.
+- Lecznica na razie w ogóle nie jest do wyboru (decyzja Rafała 2026-12-30): `InfirmaryLeft` i `InfirmaryRight`, Can Be Built wyłączone. Włączyć, gdy gra do niej dojdzie. Cel: budynki odblokowują się stopniowo z postępem, a później gracz sam decyduje.
+- Misja 2 `Loot the store`: zaczyna się po misji 1 i kończy, gdy ktoś wróci ze sklepu żywy (także z pustym plecakiem). Do testów: `Missions`, pole Test Start Step = 1 zaczyna od razu od niej (tylko w edytorze, potem wrócić do 0).
+
+## Magazyn w stodole (2026-12-30, zbudowany)
+
+- Misja 3 `Build the warehouse`: zaczyna się po powrocie ze sklepu, wtedy na mapie bazy pojawia się `Barn`. Prawa strona stodoły, najpierw trzeba rozbić 2 stare skrzynie. Jeden poziom, bez limitu miejsca, nie da się go rozebrać.
+- Koszt 30 drewna, 6 złomu i 450 punktów budowy (`ScriptableObjects/BaseBuildings/Warehouse`). Złomu jest w całej grze tylko 39 (34 w bazie, 5 w sklepie), więc koszt musi być mały.
+- Dookoła stoi siatka z przejściem bez drzwi, a na ścianie stodoły przy broniach pali się zawsze jedna świeca. Magazyn otwiera się tylko od środka.
+- E przy magazynie otwiera okno: ekwipunek i `Base storage`. Torby i surowce zamieniają się od razu na surowce bazy (`Scripts/Building/Warehouse.cs`), broń i amunicja zostają jako przedmioty. Ludzie sami broni nie biorą.
+- Widać do 12 broni (6 długich, 6 krótkich i białych), reszta jest tylko w oknie. Stosy surowców to `StockPile`: pole Units Per Piece mówi, ile sztuk to jedna skrzynka. Jedzenie: skrzynka na każde 10, reszta jako puszki.
+- WŁĄCZONE DO TESTÓW, potem cofnąć: `Missions` / Test Start Step = 2 (normalnie 0) i obiekt `Test Resources` z 60 torbami przed domem (wyłączyć jak `Test Weapons`) oraz po 250 każdego surowca w `Resource Manager` / Init Resource Data (normalnie 0).
+- Modele robi `BlenderSources/warehouse.py`. Przesunięte, żeby zrobić miejsce: narzędzia na lewą ścianę, deski i złom do zebrania pod stryszek.
+
+### Pomysł na później: ratowanie człowieka (Rafałowi się podoba, 2026-12-30, niezbudowane)
+
+- Dzień po zbudowaniu magazynu przychodzi wezwanie o pomoc, np. przez stare radio. Na mapie pojawia się nowe miejsce (stacja benzynowa albo mały dom).
+- Wysłana osoba ratuje kogoś, kto zabarykadował się przed zombie, i wracają razem. W bazie jest 4 ludzi, więc trzeba więcej jedzenia i kolejnego łóżka.
+- Potem: duży nocny atak na bazę, lecznica i ranni, kolejne miejsca, obcy i handel.
+- Małe rzeczy do zrobienia wcześniej: więcej złomu w sklepie (inaczej misja 3 może utknąć) i koniec gry, gdy zginie ostatnia osoba w bazie.
+- Numer misji nieustalony: Rafał ma własny pomysł na to, co będzie następne.
+
+## Wyprawa do sklepu (2026-12-30)
+**Ustalone z Rafałem**
+- Mapa nie działa do końca misji 1.
+- Kto zginie w sklepie, ginie naprawdę. Gracz przechodzi do losowej osoby w bazie i może wyruszyć znowu. Ciało leży tam, gdzie padło, i ma wszystko przy sobie. Później: palenie albo grzebanie ciał.
+- Czas w bazie płynie, ale nikt jej wtedy nie atakuje. Droga do sklepu trwa 1 godzinę w każdą stronę (Travel Hours w `AbandonedGoodsStore`).
+
+**Jak to działa**
+- `ExpeditionTravel` (prefab w `Resources`) prowadzi całą drogę: osoba odchodzi, widać nogi na asfalcie (wtedy ładuje się scena), napis, nogi w nowej scenie, kamera się podnosi i gracz dostaje sterowanie. Czasy i ustawienie kamery są w tym prefabie. W czasie drogi nie działa sterowanie, Esc ani zapis.
+- Skąd się wychodzi i gdzie wraca: obiekt `Travel point` w każdej scenie. Powrót: E przy drogowskazie HOME (`Prefab/Travel/TR_HomeSign`).
+- Nowe miejsce na mapie: pole Scene Name w Map Location, scena w Build Settings, a w scenie `Travel point`, drogowskaz i obiekt `Expedition` (misja i śmierć poza domem). Bez Scene Name mapa pokazuje po staremu „To be continued".
+- Droga nie zapisuje gry na dysk. Stan obu scen jest w pamięci (`GameSave.SendPerson`), zapisuje go dopiero gracz.
+- Północ podczas wyprawy: posiłki podaje się po powrocie, za każdą noc (`CommunityMeals`). Budowy w tym czasie stoją.
+- Ciała (`FallenPerson`) zostają też po śmierci w bazie, są w zapisie i można je przeszukać pod E. Mapa pokazuje, kto gdzie zginął. Gdy w domu nie ma już nikogo żywego, gra wraca do menu głównego.
+- Model drogi i drogowskazu: `BlenderSources/travel.py`.
+
+## Napad przy wyjściu ze sklepu (pomysł Rafała, 2026-12-31, zbudowany)
+- Start: znak "Go home" z co najmniej 1 torbą w plecaku. Raz na całą grę. Bez torby zwykła droga do domu.
+- Z Glockiem (gdziekolwiek w plecaku, z nabojem w magazynku albo luzem) jest "Shoot" na ok. 3 s w zwolnionym tempie. Bez Glocka albo za późno: zbir zabiera wszystkie torby, reszta rzeczy zostaje, misja 2 i tak się zalicza.
+- Po strzale gracz wraca do sterowania: ciało (E) ma AK47, 60 naboi, nóż bojowy i 3 puszki, torby leżą obok. Strzał słychać, więc zombie przychodzą.
+- W trakcie scenki: zegar stoi, zombie stoją, nie można zapisać ani otworzyć menu. Gracz nie może w niej zginąć.
+- Gra zapamiętuje wynik (`GameSave.Robbery.outcome`: BagsTaken / RobberShot) i wygląd zbira. Na później: jego powrót.
+- Na czas testów: siekiera na drodze przed sklepem, obiekt `Test Axe` w scenie `AbandonedStore`. Usunąć po testach.
+- Cała scenka: `Scripts/Robbery/RobberyScene.cs`, obiekt `Robbery` w scenie `AbandonedStore` (miejsca postaci i toreb, prędkość, czasy). Każde ujęcie to jedna linijka `SetCamera(skąd, na co, kąt)`. Napisy: `Prefab/UI/RobberyUI`.
+- Wygląd zbira: listy dozwolonych twarzy, fryzur, ubrań i kolorów w `ScriptableObjects/Characters/RobberLook`. Nazwy takie same jak w kreatorze postaci.
+- Animacje: `Animations/Mixamo/Robbery` (rzut, podnoszenie, zadowolony, śmierć od strzału w głowę). Podniesionych rąk nie ma.
+- Błysk wystrzału: `Prefab/Combat/MuzzleFlash`, pole Muzzle Flash Prefab w broni (na razie tylko Glock, działa przy każdym strzale).
+- Glock jest teraz małym przedmiotem. Stare zapisy same go przekładają.
+- Pudełko "Search" jest teraz na leżącym ciele, a nie tam, gdzie człowiek stał.
+
+## Nowe bronie: modele (2026-12-30)
+Status: same modele i prefaby, jeszcze NIE są przedmiotami w grze (brak statystyk, ikon, dźwięków i miejsca na mapie).
+
+- Prefaby: `Prefab/Weapons/New`. Palne: Pistol45, Service9, PistolCompact, Revolver, PipePistol (samoróbka), PumpShotgun, SawedOff, HuntingRifle, Smg. Białe: HuntingKnife, KitchenKnife, Machete, FoldingKnife, ButterflyKnife, ScrapShiv, NailBat, Crowbar, PipeWrench.
+- Każda ruchoma część to osobny obiekt w `Model`, ze środkiem w osi obrotu. Te same części nazywają się tak samo: Slide, Barrel, Magazine, Trigger, Hammer, Bolt, Pump.
+- Części podpięte: bęben i wyrzutnik pod `Crane` w rewolwerze, stopka pod `Stock` w Smg, zatrzask pod `HandleFront` w motylku.
+- `Muzzle`, `ShellEject` (tu wylatuje łuska) i `HitPoint` to punkty pomocnicze. `WeaponPositionInHand` ustawia broń w dłoni, sprawdzone w grze w pozach Glocka, AK47, noża i siekiery.
+- Zmiany kształtu: `BlenderSources/weapons.py`. Kolory: `3Dmodels/Weapons/New/Materials`.
+
+## Rodzina Millerów: dekoracje w bazie (2026-12-30)
+
+- Historia: Martha, Tom, Lily i Ben wyjechali w pośpiechu. Tom pojechał niebieskim autem do sklepu i nie wrócił, sąsiad Frank zmienił się w zombie, pies Rex pobiegł za autem.
+- Modele: `BlenderSources/home_details.py` → `3Dmodels/HomeDetails`, prefaby `Prefab/StartingBase/HomeDetails`. W scenie obiekty `Family things` w domu, w stodole i na podwórku.
+- 5 rzeczy do czytania (E): list na ganku, kalendarz w salonie, lista zakupów na lodówce, pamiętnik Lily na piętrze, notatka Toma w stodole (podpowiedź do sklepu). Teksty zmienia się w scenie w komponencie `ReadableNote`.
+- Dekoracji nie da się rozbić ani zabrać, więc liczniki misji się nie zmieniają. Nic nie stoi na meblach do rozbicia, bo wisiałoby w powietrzu.
+- Dekoracje w pokojach na piętrze (`HD_RoomLeft`, `HD_RoomRight`) znikają, gdy ekipa zaczyna tam budować (`RoomArea`, lista Removed By Crew), i zapis to pamięta. Nową dekorację w tych pokojach trzeba dodać do tej listy.
+- Wóz ma osobny collider na skrzynię i cienki na dyszel. Postać chodzi po NavMesh, więc po zmianie collidera w bazie trzeba też zrobić Bake na obiekcie `NavMesh`.
+- Stolik ze starym radiem przy schodach usunięty (2026-12-30). Pomysł Rafała na później: takie rzeczy gracz sam wnosi do domu.
+
+## Życie ludzi w bazie (2026-12-30)
+
+- Wolna osoba, zamiast tylko chodzić, wybiera sobie zajęcie: siada (bujany fotel, fotel w salonie, ławki na podwórku i w stodole, trawa, pod drzewem, przy sianie), grzebie w ogródku, robi coś przy warsztacie, przy mapie, przy blacie albo sięga na półki w kuchni. Między zajęciami czasem przystaje i się rozgląda.
+- Rozkaz, budowa, sen, warta, zombie w pobliżu albo przejęcie przez gracza przerywa zajęcie. Siedzący najpierw wstaje.
+- Miejsca: komponent `ActivitySpot` w scenie (`World/Activity spots`, miejsca na ławkach są dziećmi ławek i znikają z nimi). Punkt = gdzie stoją stopy, przód = gdzie osoba patrzy. Nowe miejsce: skopiować istniejące, przesunąć, ustawić `Kind`. `Only By Day` = tylko w dzień, `Weight` = jak często wybierane.
+- Skrypty: `Scripts/Activity` (`CharacterActivity` dodaje się postaci sam). Animacje: `Animations/Mixamo/Life`, stany `Life ...` w animatorze.
+- Czekają w `D:/UNITY/MixamoPaczki`: grzanie rąk przy ognisku, taczka, noszenie skrzynek, podlewanie, dojenie.
+
+## Wymiana rzeczy z ludźmi (2026-12-30)
+
+- E przy osobie z bazy: staje (siedzący wstaje), patrzy na gracza i czeka. Pokazuje się lista z opcją Transfer Items (klawisz 1), a po niej okno z dwoma plecakami. Kliknięcie przenosi cały stos, także założoną broń razem z nabojami. Esc zamyka i osoba wraca do swoich spraw.
+- Przy otwartym oknie kamera podjeżdża bliżej i w bok, żeby rozmówca był widoczny obok okna (pola `transfer...` w `DirectPlayerController`).
+- Cios, zombie bliżej niż 6 m albo alarm przerywa czekanie i zamyka okno. Śpiącego i wartownika na wieży nie da się zaczepić.
+- Broń trafia do plecaka, a nie do ręki. Osoba AI sama zakłada z plecaka tylko dużą broń i tylko wtedy, gdy broni punktu bez broni palnej.
+- Skrypty: `InteractableActionTransferItems` (na prefabach postaci), `CharacterAiStateWaitHelper`, okno w `InventoryUI` (`PersonInventoryBlock` jest na razie tylko w StartingBase).
+- Nowa opcja przy człowieku: skrypt z `IInteractableAction` na jego prefabie, sam wejdzie na listę.
+
 ## Zapis gry i menu główne (2026-12-30)
 
-- Scena startowa: `Scenes/MainMenu` (Continue, New Game, Load Game, Quit). 5 slotów. Nowa gra od razu zajmuje slot, dalej zapisuje się ręcznie: Esc w grze > Save Game. Automatycznego zapisu w trakcie gry nie ma.
-- Esc = pauza (`Prefab/UI/Menu/PauseMenuUI`), czas stoi. Gdy otwarty jest plecak albo mapa, Esc zamyka najpierw je.
+- Scena startowa: `Scenes/MainMenu`, układ jak w State of Decay 2: Continue (tylko gdy jest zapis, wczytuje najnowszy), Start New Journey, Settings, Quit. Inny slot wczytuje się w grze: Esc > Load Game. Działa myszka oraz strzałki i Enter.
+- Tło menu: obiekt `Campfire` = ta sama chata z ogniskiem co przy wyborze postaci (`CharacterStageCabin`), więc zmiana prefabu zmienia oba miejsca. Rzeczy dodane tylko w menu są w `Campfire/Decorations`. Kamera lekko pływa (`MenuCameraSway`).
+- Ustawienia: `Scripts/GameSettings` i okno `Prefab/UI/Menu/SettingsUI` (głośność, czułość myszy, pełny ekran). Wspólne dla wszystkich zapisów. W pauzie jeszcze ich nie ma.
+- 5 slotów. Nowa gra od razu zajmuje slot, dalej zapisuje się ręcznie: Esc w grze > Save Game. Do tego jest zapis automatyczny (niżej).
+- Esc = menu (`Prefab/UI/Menu/PauseMenuUI`). Nie zatrzymuje gry (ustalone 2026-12-30), tylko gracz nie steruje wtedy postacią. Gdy otwarty jest plecak albo mapa, Esc zamyka najpierw je.
 - Zapisane: dzień i godzina, ludzie (miejsce, zdrowie, głód, kondycja, umiejętności, broń z nabojami, plecak), surowce, budynki i budowy w trakcie, rozbite meble, przedmioty na ziemi, zombie. Każda scena osobno, więc stan bazy zostaje, gdy zapisuje się w innej scenie.
 - Po wczytaniu liczy się od nowa: kto śpi i kto ma wartę, pościg zombie, zajęcie ludzi. Śpiący stoi przy łóżku.
 - Nie da się zapisać na drabinie i po śmierci gracza.
@@ -216,7 +367,10 @@ Status: sama scena gotowa i grywalna osobno. **Następny krok:** wejście z mapy
 - Skrypty: `Scripts/Save` (`GameSave` = nowa gra, zapis, wczytanie), `Scripts/UI/Menu`.
 - Nowa rzecz w scenie z istniejącym skryptem (mebel, przedmiot, zombie): wystarczy zapisać scenę, `SceneSaveState` dopisze ją sam. Nowy rodzaj rzeczy do zapamiętania: skrypt musi mieć `ISceneState`. Nowa scena gry: dodać obiekt ze `SceneSaveState`, prefab `PauseMenuUI` i wpisać scenę w Build Profiles.
 - Nowy przedmiot, postać, surowiec albo budynek trafia do `Resources/GameCatalog` sam.
-- Następny krok: przejście między sceną bazy i sklepu (wysłanie osoby z mapy). Danych jest na to miejsce, ale samego przenoszenia ludzi jeszcze nie ma.
+- Zapis automatyczny (`AutoSaver`, `GameSave.AutoSave`): osobny plik `autosave.json`, jeden dla wszystkich gier. Robi się przed wyjściem z bazy na wyprawę, po powrocie (także po śmierci na wyprawie) i po północy. W sklepie po przyjściu nie, żeby został zapis sprzed wyprawy. Nie rusza 5 slotów gracza.
+- Lista Load Game ma na górze wiersz "Autosave", w Save Game i nowej grze go nie ma. Continue bierze najnowszy zapis, także automatyczny. Po wczytaniu gra dalej należy do swojego slotu.
+- Gra uruchomiona prosto ze sceny w edytorze (bez menu) nie zapisuje się sama.
+- Przejście między bazą i sklepem: sekcja "Wyprawa do sklepu".
 - Miejsca obrony (`BaseDefenseController`) nie są zapisywane, bo żadna scena ich teraz nie używa.
 
 ## Noce (pomysł Rafała, 2026-12-28)
@@ -275,9 +429,10 @@ Potem stop i granie. Jeśli wciąga, dokładamy resztę. Nowe pomysły trafiają
 - Fabuła.
 - Wrak czołgu z karabinem i auto jako raidy wyjątkowe.
 - Spacja w sterowaniu.
-- Animacja wyciągania pistoletu z kabury.
 
 ## Znane błędy do naprawy
+- Gdy w bazie umrze ostatnia osoba (np. z głodu), nic się nie dzieje: brak końca gry, trzeba wyjść przez Esc. Na wyprawie działa (powrót do menu).
+- Gdy wysłana osoba zginie w chwili ściemniania ekranu przed wyprawą, w konsoli pojawia się błąd "Resume" z `CharacterAi`. Gra działa dalej.
 - Build do .exe raczej się nie uda: `InteractableActionPickUpStack.cs` ma `using UnityEditor...` (nie robiliśmy jeszcze builda).
 - Po śmierci gracza kamera nie wraca: `ActiveCharacterManager` za wcześnie czyści aktywną postać.
 
@@ -296,7 +451,7 @@ Potem stop i granie. Jeśli wciąga, dokładamy resztę. Nowe pomysły trafiają
 - Płot: 4 strony na systemie slotów (`BaseSlotPoint`, obiekt `Fence slots`). W widoku z góry klikasz stronę, potem Repair. Koszt i punkty budowy: `ScriptableObjects/BaseBuildings/Fence...`, pola Repair Cost (8 Wood + 8 Scrap) i Build Points (1000). Cancel oddaje koszt za niezbudowaną część. Płot pojawia się dopiero po wciśnięciu Play.
 - Płot po odbudowie jest ze złomu (`SB_ScrapFence...`, `Fence..._Scrap`). Stary drewniany (`SB_FenceNew`, `Fence..._New`) zostaje w projekcie, można go wpiąć w `ScriptableObjects/BaseBuildings`.
 - Zasoby bazy: `ResourceMaterials` to teraz drewno (Wood), złom ma osobny `ResourceScrap`.
-- DO TESTÓW: baza startuje z zapasem (Wood 200, Scrap 200 itd.). Przed prawdziwą grą wyzerować w scenie: obiekt z `Resource Manager`, pole Init Resource Data.
+- Baza startuje z zerem wszystkich surowców (ustalone 2026-12-30). Do testów: obiekt z `Resource Manager`, pole Init Resource Data.
 - Budowa na punkty: po Repair staje rusztowanie, a gracz podchodzi i klika E raz. Drugie E, ruch, atak, celowanie albo menu przerywa, a postęp zostaje. Uderzenie co 2 s, poziom Building 1 = 10 punktów, każdy następny +2. Build Points = 0 w budynku oznacza po staremu, na czas.
 - Ustawienia budowania na prefabie postaci: `CharacterBuilder` (tempo, punkty, młotek, iskry, dźwięk) i `CharacterSkills` (poziomy). Skrypty: `Assets/Scripts/Building`. Pasek: `Prefab/UI/BuildProgressUI`.
 - Animacja młotka i model: paczka Human Crafting Animations FREE (Kevin Iglesias, Asset Store), użyte pliki w `Assets/Animations/Crafting`. Dźwięk `build_hammer.wav` zrobiony w skrypcie.
@@ -334,7 +489,7 @@ Potem stop i granie. Jeśli wciąga, dokładamy resztę. Nowe pomysły trafiają
 - Drabina: `TowerLadder`, ruch postaci w `CharacterClimber` (klip `Climbing Ladder`, stan `Climb Ladder` w Animatorze, a dłonie i stopy skrypt dosuwa do szczebli). Tempo: stała ClimbSpeed w tym skrypcie. Postać zostawiona na wieży w dzień sama schodzi po 3 s.
 - Zombie i dom: wnętrze ma na NavMesh obszar `House` (dwa obiekty `(people only)` pod `NavMesh`), a zombie mają go wyłączony (`HouseArea`). Gdy cel jest w środku, stoją pod ścianą i nie biją. Po zmianie tych obiektów trzeba kliknąć Bake na `NavMesh`.
 - Młotek: `CharacterBuilder`, pola Hammer Position, Hammer Rotation i Wrist Turn (obrót nadgarstka w zamachu).
-- Do testów dom startuje od razu na poziomie 2: `Room slots` / `House`, `BaseSlotPoint`, Start State = Active, Start Building Definition = `HouseTower`. Powrót do normalnej gry: Empty i None.
+- Dom startuje niezbudowany (Start State = Empty, bez budynku). Do testów gotowy dom z wieżą: `Room slots` / `House`, `BaseSlotPoint`, Start State = Active, Start Building Definition = `HouseTower`.
 - Nocna warta: `NightWatch` (obok `CommunitySleep`). Watch From / Watch To (19-6), Nap Chance (0,65), Nap Hours (3,5-4,5). Zawsze jedna osoba, wybiera się sama: najpierw ten, kto najdawniej wartował, w razie potrzeby kogoś budzi. Gracz o tym nie decyduje. Gdy przejmie wartownika, idzie ktoś inny.
 - Wartownik: `CharacterGuard` (stoi z bronią, chodzi, siada na krześle, strzela do zombie do 28 m). Stany w Animatorze: `Watch Sit Down`, `Watch Sit`, `Watch Stand Up`. Animacje `Male Sitting Pose` i `Scared` są jeszcze wolne.
 - Na wieży amunicja nie schodzi z ekwipunku, ale trzeba przeładowywać (wartownik i gracz). Zapasowego karabinu na wieży nie ma. Na wartę idą najpierw ludzie z bronią palną, a gdy nikt jej nie ma, ktoś stoi bez broni i tylko patrzy. Siadając, wartownik opiera własną broń obok krzesła.
@@ -401,5 +556,6 @@ Broń palna to luksus, AK47 i snajperka to rarytas. Na co dzień siekiera, nóż
 - Celowanie gora/dol: tulow, rece i glowa ida za celownikiem (Animation Rigging, `BodyAim`). Ustawienia: `CharacterAnimatorFacade`, sekcja Aim Up/Down. AI celuje jak dawniej.
 - Rozgladanie: gdy gracz stoi, glowa lagodnie idzie za wzrokiem, a przy kamerze z przodu wraca do neutralnej. Ustawienia: `DirectControl`, sekcja Rozgladanie sie glowa.
 - Nowe animacje z Mixamo bez ruchu postaci: w imporcie zaznaczyc Root Transform Position (Y) > Bake Into Pose, inaczej stopy zapadaja sie w ziemie. Biegi maja tez Offset -0.06.
+- Pistolet (2026-12-30): schowany siedzi za paskiem na plecach (`PistolSocketBack` pod biodrami w prefabie postaci, głębokość osobna dla typów ciała). Stare miejsce na udzie `PistolSocketIdle` zostało w prefabach, ale nic go nie używa. Wyciąganie i chowanie to jeden klip `Drawing Gun`, chowanie leci od tyłu (stan `Pistol Draw`, warstwa `MeleeTopBody`). Tempo i moment chwytu: `CharacterAnimatorFacade`, sekcja Pistol Draw. Ludzie AI też tak wyciągają i chowają (`CharacterCorePistol`): broń od razu liczy się jako wyjęta, model przechodzi do dłoni w chwili chwytu, a strzelają dopiero po wyciągnięciu. Karabin dalej zza ramienia.
 - Etap 2: karabin (chod i bieg we wszystkie strony, `Pro Rifle Pack`).
 - Etap 3: siekiera. Ciosy zrobione (`Mixamo/Axe`), postawa i bieg z siekierą jeszcze nie.

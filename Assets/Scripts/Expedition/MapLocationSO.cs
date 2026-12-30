@@ -9,6 +9,8 @@ public class MapLocationSO : ScriptableObject
     public Sprite icon;
     [Tooltip("Miejsce na mapie: 0,0 to lewy dolny rog, 1,1 to prawy gorny.")]
     public Vector2 mapPosition = new(0.5f, 0.5f);
-    [Tooltip("Ile godzin gry trwa droga w jedna strone. Na razie tylko do pokazania.")]
+    [Tooltip("Nazwa sceny, ktora sie laduje. Musi byc w Build Settings. Puste = jeszcze jej nie ma.")]
+    public string sceneName;
+    [Tooltip("Ile godzin gry trwa droga w jedna strone.")]
     [Min(0f)] public float travelHours = 2f;
 }

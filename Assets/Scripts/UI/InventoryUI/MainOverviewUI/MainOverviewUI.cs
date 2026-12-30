@@ -36,7 +36,11 @@ public class MainOverviewUI : MonoBehaviour
     public bool CharacterMenuEnabled => characterMenuEnabled;
     public bool BaseViewEnabled => baseViewEnabled;
     public bool IsBaseViewOpen => baseViewUI.IsActive;
+    public bool IsCloseUpOpen => closeUpUI != null && closeUpUI.IsActive;
     public bool IsExpeditionMapOpen => expeditionMapUI != null && expeditionMapUI.IsActive;
+
+    // kartka albo klawiatura sejfu, pokazana ostatnio
+    private CloseUpUI closeUpUI;
 
     private void Start()
     {
@@ -136,6 +140,15 @@ public class MainOverviewUI : MonoBehaviour
         resourcesUI.gameObject.SetActive(false);
     }
 
+    public void ShowCloseUp(CloseUpUI ui)
+    {
+        HideAllOverviewUi();
+        HideGameplayUi();
+        closeUpUI = ui;
+        closeUpUI.gameObject.SetActive(true);
+        resourcesUI.gameObject.SetActive(false);
+    }
+
     public void HideAll()
     {
         HideAllOverviewUi();
@@ -150,6 +163,7 @@ public class MainOverviewUI : MonoBehaviour
         selectCharacterStageUI.gameObject.SetActive(false);
 
         if (expeditionMapUI != null) expeditionMapUI.Hide();
+        if (closeUpUI != null) closeUpUI.gameObject.SetActive(false);
 
         baseViewUI.Hide();
         baseViewUiCameraController.DisableAllCameras();

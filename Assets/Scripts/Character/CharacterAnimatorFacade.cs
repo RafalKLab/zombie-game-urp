@@ -54,6 +54,17 @@ public class CharacterAnimatorFacade : MonoBehaviour
     [Tooltip("Warstwa z samymi palcami prawej dloni, zacisnietymi na trzonku broni bialej.")]
     [SerializeField] private string meleeGripLayerName = "MeleeGrip";
 
+    [Header("Pistol Draw")]
+    [Tooltip("Tempo wyciagania. Klip ma ruch od reki przy boku, przez pasek na plecach, do pistoletu przed soba.")]
+    [SerializeField, Min(0.1f)] private float pistolDrawSpeed = 1.4f;
+    [Tooltip("Tempo chowania. Ten sam klip, tylko od tylu.")]
+    [SerializeField, Min(0.1f)] private float pistolHolsterSpeed = 1.4f;
+    [Tooltip("Sekunda klipu, w ktorej dlon jest na pistolecie za paskiem.")]
+    [SerializeField, Min(0f)] private float pistolGrabTime = 0.57f;
+    [Tooltip("Uzywany kawalek klipu, w sekundach. Dalej rece przejmuje celowanie albo zwykly ruch.")]
+    [SerializeField, Min(0f)] private float pistolClipStart = 0.1f;
+    [SerializeField, Min(0f)] private float pistolClipEnd = 1.05f;
+
     [Header("Aim Up/Down")]
     [Tooltip("Jak szybko cialo podaza za celownikiem.")]
     [SerializeField] private float aimFollowSpeed = 14f;
@@ -125,6 +136,19 @@ public class CharacterAnimatorFacade : MonoBehaviour
     private bool meleeGrip;
     private int rifleCarryLayer = -1;
     private bool carryRifle = false;
+
+    private enum PistolMove { None, Draw, Holster }
+
+    private const string PistolState = "Pistol Draw";
+    private const float PistolBlendIn = 0.12f;
+    private const float PistolBlendOut = 0.25f;
+    private static readonly int pistolSpeedHash = Animator.StringToHash("PistolSpeed");
+    private PistolMove pistolMove;
+    private bool pistolMoved;
+    private int pistolStartFrame;
+    private float pistolStartedAt;
+    // gdyby animator stal, np. poza kadrem
+    private const float PistolTimeout = 2f;
 
     private const string CrouchState = "Crouch";
     private static readonly int crouchHash = Animator.StringToHash("Crouch");
@@ -239,6 +263,7 @@ public class CharacterAnimatorFacade : MonoBehaviour
             );
         }
 
+        UpdatePistolMove();
         UpdateCrouch();
         UpdateBodyAimTargets();
 
@@ -628,6 +653,80 @@ public class CharacterAnimatorFacade : MonoBehaviour
 
         handAnimationIsRanged = true;
         animator.SetTrigger(meleeDisarmHash);
+    }
+
+    /// <summary>Ile sekund po chwycie pistolet jest juz przed postacia.</summary>
+    public float PistolDrawTail => Mathf.Max(0f, pistolClipEnd - pistolGrabTime) / pistolDrawSpeed;
+
+    /// <summary>Wyciaga pistolet zza paska. W chwili chwytu leci OnRangedEquiped.</summary>
+    public void PlayPistolDraw() => PlayPistol(PistolMove.Draw, pistolClipStart, pistolDrawSpeed);
+
+    /// <summary>Wklada pistolet za pasek. Gdy dlon jest na miejscu, leci OnRangedDisarm.</summary>
+    public void PlayPistolHolster() => PlayPistol(PistolMove.Holster, pistolClipEnd, -pistolHolsterSpeed);
+
+    private void PlayPistol(PistolMove move, float startTime, float speed)
+    {
+        if (!animator) return;
+
+        pistolMove = move;
+        pistolMoved = false;
+        pistolStartFrame = Time.frameCount;
+        pistolStartedAt = Time.time;
+        animator.SetFloat(pistolSpeedHash, speed);
+        animator.CrossFadeInFixedTime(PistolState, PistolBlendIn, animator.GetLayerIndex(MeleeLayer), startTime);
+    }
+
+    /// <summary>Trwa wyciaganie albo chowanie pistoletu, razem z ruchem reki po chwycie.</summary>
+    public bool IsPistolMoving => pistolMove != PistolMove.None;
+
+    /// <summary>Przerywa ruch, zanim dlon dotknela pistoletu.</summary>
+    public void CancelPistol()
+    {
+        if (pistolMove == PistolMove.None) return;
+
+        pistolMove = PistolMove.None;
+        animator.CrossFadeInFixedTime("Empty", PistolBlendOut, animator.GetLayerIndex(MeleeLayer));
+    }
+
+    // bez zdarzen w klipie, bo ten sam klip leci w obie strony
+    private void UpdatePistolMove()
+    {
+        // stan wlacza sie dopiero po odswiezeniu animatora
+        if (pistolMove == PistolMove.None || Time.frameCount <= pistolStartFrame + 1) return;
+
+        int layer = animator.GetLayerIndex(MeleeLayer);
+        AnimatorStateInfo state = animator.IsInTransition(layer) ? animator.GetNextAnimatorStateInfo(layer) : animator.GetCurrentAnimatorStateInfo(layer);
+        if (!state.IsName(PistolState) || Time.time - pistolStartedAt > PistolTimeout)
+        {
+            // przerwane inna animacja: pistolet i tak trafia na miejsce
+            MovePistol();
+            pistolMove = PistolMove.None;
+            return;
+        }
+
+        bool draw = pistolMove == PistolMove.Draw;
+        float time = state.normalizedTime * PistolClipLength(layer);
+        if (draw ? time >= pistolGrabTime : time <= pistolGrabTime) MovePistol();
+        if (draw ? time < pistolClipEnd : time > pistolClipStart) return;
+
+        pistolMove = PistolMove.None;
+        animator.CrossFadeInFixedTime("Empty", PistolBlendOut, layer);
+    }
+
+    // dlugosc ze stanu jest podzielona przez tempo, wiec bierzemy ja z samego klipu
+    private float PistolClipLength(int layer)
+    {
+        AnimatorClipInfo[] clips = animator.IsInTransition(layer) ? animator.GetNextAnimatorClipInfo(layer) : animator.GetCurrentAnimatorClipInfo(layer);
+        return clips.Length > 0 ? clips[0].clip.length : 0f;
+    }
+
+    private void MovePistol()
+    {
+        if (pistolMoved) return;
+
+        pistolMoved = true;
+        if (pistolMove == PistolMove.Draw) OnRangedEquiped?.Invoke();
+        else OnRangedDisarm?.Invoke();
     }
 
     public void MeleeEquippedOverShoulder()

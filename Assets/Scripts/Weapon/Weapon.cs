@@ -27,6 +27,7 @@ public class Weapon : MonoBehaviour
     {
         PlayShotAudio();
         ShowTracer(shot);
+        ShowMuzzleFlash(shot);
         if (bolt != null) bolt.Play();
         if (weaponTypeSO != null) Noise.Make(muzzle.position, weaponTypeSO.noiseRadius, transform.root);
     }
@@ -75,6 +76,17 @@ public class Weapon : MonoBehaviour
 
         TracerProjectile tracerInstance = Instantiate(weaponTypeSO.tracerTypeSO.tracerProjectile);
         tracerInstance.Init(muzzle.position, shot.EndPoint, weaponTypeSO.tracerTypeSO);
+    }
+
+    private void ShowMuzzleFlash(ShotResult shot)
+    {
+        if (weaponTypeSO == null || weaponTypeSO.muzzleFlashPrefab == null) return;
+
+        // plomien idzie za lufa, bo reka podskakuje
+        Vector3 direction = shot.EndPoint - muzzle.position;
+        Quaternion rotation = direction.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(direction) : muzzle.rotation;
+        MuzzleFlash flash = Instantiate(weaponTypeSO.muzzleFlashPrefab, muzzle.position, rotation);
+        flash.transform.SetParent(muzzle, true);
     }
 
     public void DestroySelf()

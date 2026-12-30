@@ -16,6 +16,8 @@ public partial class Interactor
 
     // tyle dalej niz zasieg moze byc samo miejsce, na ktore sie patrzy
     private const float LookReachMargin = 1.1f;
+    // otwarta lista nie znika, gdy zaczepiony czlowiek odwroci sie albo zrobi sie pol kroku w tyl
+    private const float ChoosingRangeBonus = 0.7f;
     // wybrana rzecz nie znika przy drgnieciu myszy
     private const float KeepBonus = 0.15f;
     // ponizej tej roznicy decyduje priorytet, a potem odleglosc
@@ -45,7 +47,8 @@ public partial class Interactor
         Vector3 origin = interactionPivot.position;
         float playerDepth = Vector3.Dot(origin - view.position, view.forward);
 
-        int count = Physics.OverlapSphereNonAlloc(origin, interactionRange, lookHits, interactableLayerMask, QueryTriggerInteraction.Collide);
+        float range = IsChoosing ? interactionRange + ChoosingRangeBonus : interactionRange;
+        int count = Physics.OverlapSphereNonAlloc(origin, range, lookHits, interactableLayerMask, QueryTriggerInteraction.Collide);
         lookSeen.Clear();
 
         IInteractable best = null;

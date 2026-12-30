@@ -24,6 +24,9 @@ public class ItemDefinitionSO : ScriptableObject
     /// <summary>Ikonka do interfejsu: biala, a gdy jej nie ma, zwykla.</summary>
     public Sprite UiIcon => hudIcon != null ? hudIcon : icon;
 
+    [Tooltip("Model po wyrzuceniu na ziemie (Drop). Puste = zwykla paczka. Bron ma swoj model.")]
+    public Transform dropPrefab;
+
     [Header("Stacking")]
     public bool stackable = true;
     public int maxStack = 10;

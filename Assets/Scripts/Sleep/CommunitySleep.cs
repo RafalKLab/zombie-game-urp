@@ -139,7 +139,7 @@ public class CommunitySleep : MonoBehaviour
         foreach (SleepSpot spot in SleepSpot.All)
         {
             if (spot.User != null) continue;
-            if (!spot.TryGetStandPoint(person.transform.position, path, out _, out _, out float cost)) continue;
+            if (!spot.TryGetStandPoint(person.GetCharacterCore().StandingPosition, path, out _, out _, out float cost)) continue;
 
             // podloga na koncu, gorne lozko, gdy dolne sa zajete
             if (spot.Entry == SleepSpot.EntryType.Floor) cost += 40f;

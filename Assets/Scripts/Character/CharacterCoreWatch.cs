@@ -55,6 +55,11 @@ public partial class CharacterCore
 
     public void TurnTowards(Vector3 point) => characterMoveHandler.RotateTowardsTarget(point);
 
-    public void LeaveWeaponAt(Transform place) => characterWeaponHandler.LeaveAt(place);
+    public void LeaveWeaponAt(Transform place)
+    {
+        FinishPistolModel();
+        characterWeaponHandler.LeaveAt(place);
+    }
+
     public void TakeWeaponBack() => characterWeaponHandler.TakeBack();
 }

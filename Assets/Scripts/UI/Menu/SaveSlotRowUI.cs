@@ -23,9 +23,10 @@ public class SaveSlotRowUI : MonoBehaviour
 
     public void Show(int slot, SaveData data, bool isBroken, bool canChoose)
     {
+        string name = slot == SaveFiles.AutoSlot ? "Autosave" : $"Slot {slot + 1}";
         titleText.text = data == null
-            ? $"Slot {slot + 1}  -  {(isBroken ? "Damaged save" : "Empty")}"
-            : $"Slot {slot + 1}  -  Day {data.day}, {FormatHour(data.timeOfDay)}";
+            ? $"{name}  -  {(isBroken ? "Damaged save" : "Empty")}"
+            : $"{name}  -  Day {data.day}, {FormatHour(data.timeOfDay)}";
         detailText.text = data == null ? "" : $"{data.placeName}  -  {FormatPeople(data.people.Count)}  -  played {FormatPlayed(data.playSeconds)}";
         dateText.text = data == null ? "" : SaveFiles.TimeOf(data).ToString("dd.MM.yyyy  HH:mm");
 

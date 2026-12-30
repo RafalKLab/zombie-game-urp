@@ -95,6 +95,9 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
         Investigate,
         Chase,
         Dead,
+        Asleep,
+        WakingUp,
+        Lured,
     }
 
     private void Awake()
@@ -119,6 +122,11 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
             zombieSoundManager.EnableSounds();
     }
 
+    private void Start()
+    {
+        if (startsAsleep && activeState == State.Wander) FallAsleep();
+    }
+
     private void OnEnable()
     {
         health.OnDied += Health_OnDied;
@@ -126,12 +134,15 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
 
         zombieAnimatorFacade.AttackHit += ZombieAnimatorFacade_AttackHit;
         zombieAnimatorFacade.AttackEnd += ZombieAnimatorFacade_AttackEnd;
+        // wylaczony i wlaczony Animator zaczyna od stania
+        if (activeState == State.Asleep) FallAsleep();
     }
 
     private void OnDisable()
     {
         health.OnDied -= Health_OnDied;
         Noise.OnNoise -= HearNoise;
+        LeaveLure();
 
         zombieAnimatorFacade.AttackHit -= ZombieAnimatorFacade_AttackHit;
         zombieAnimatorFacade.AttackEnd -= ZombieAnimatorFacade_AttackEnd;
@@ -145,6 +156,7 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
         if (debugFreeze) return;
         UpdateBulletPain();
         UpdateHearing();
+        if (lure != null && activeState != State.Lured) LeaveLure();
 
         switch (activeState)
         {
@@ -161,6 +173,15 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
             case State.Dead:
                 HandleDeadState();
                 break;
+            case State.Asleep:
+                HandleAsleepState();
+                break;
+            case State.WakingUp:
+                HandleWakingUpState();
+                break;
+            case State.Lured:
+                HandleLuredState();
+                break;
         }
 
         if (attackCooldownTimer > 0f)
@@ -175,6 +196,14 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
     /// </summary>
     public void TakeMeleeHit(Vector3 push, float staggerTime, float freeze, bool heavy, Transform attacker)
     {
+        if (IsDefenceless) KillAsleep();
+        if (diedLying) return;
+        if (IsDown)
+        {
+            HitWhileDown(attacker);
+            return;
+        }
+
         pushVelocity = push / PushTime;
         pushTimer = PushTime;
         hitFreeze = freeze;
@@ -187,6 +216,7 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
         }
 
         CancelAttack();
+        if (activeState == State.WakingUp) StandReady();
         staggerTimer = Mathf.Max(staggerTimer, staggerTime);
         zombieAnimatorFacade.PlayHit(staggerTimer);
 
@@ -199,6 +229,13 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
     /// <summary>Trafienie pociskiem, po TakeDamage. Trafiony od razu rusza na strzelca.</summary>
     public void TakeBulletHit(Vector3 direction, float damage, bool leg, Transform shooter)
     {
+        if (diedLying) return;
+        if (IsDown)
+        {
+            HitWhileDown(shooter);
+            return;
+        }
+
         Vector3 flat = new Vector3(direction.x, 0f, direction.z).normalized;
         Vector3 push = flat * Mathf.Clamp(damage * 0.0015f, 0.03f, 0.5f);
         pushVelocity = push / PushTime;
@@ -234,7 +271,7 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
 
     private void NoticeAttacker(Transform attacker)
     {
-        if (debugFreeze || activeState == State.Chase || attacker == null || !attacker.TryGetComponent(out Health attackerHealth)) return;
+        if (debugFreeze || activeState == State.Chase || activeState == State.WakingUp || attacker == null || !attacker.TryGetComponent(out Health attackerHealth)) return;
 
         chaseTarget = attacker;
         chaseTargetHealth = attackerHealth;
@@ -245,7 +282,8 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
 
     public bool CanBeStealthKilledBy(CharacterCore attacker)
     {
-        return !health.IsDead && !heldForStealth && chaseTarget != attacker.transform;
+        // lezacego nie da sie zlapac od tylu, ale spiacego zabija zwykly cios
+        return !health.IsDead && !heldForStealth && !IsDown && activeState != State.WakingUp && chaseTarget != attacker.transform;
     }
 
     public void HoldForStealth(bool held)
@@ -559,7 +597,8 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
     {
         if (!isDeathAnimationPlayed)
         {
-            if (fallForward) zombieAnimatorFacade.PlayDeathForward(fallForwardStart);
+            if (diedLying) zombieAnimatorFacade.PlaySleep(sleepPose, 0.35f);
+            else if (fallForward) zombieAnimatorFacade.PlayDeathForward(fallForwardStart);
             else if (fallBackwards) zombieAnimatorFacade.PlayDeathBackwards();
             else zombieAnimatorFacade.PlayDeath();
             isDeathAnimationPlayed = true;
@@ -648,6 +687,7 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
 
     private void SetStateDead()
     {
+        diedLying = IsDown;
         CancelAttack();
         isIdling = false;
         agent.isStopped = false;

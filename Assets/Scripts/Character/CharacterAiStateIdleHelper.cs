@@ -12,6 +12,17 @@ public class CharacterAiStateIdleHelper
     [SerializeField] private float arriveDistance = 0.5f;
     [SerializeField] private float navmeshSampleMaxDistance = 2f;
 
+    [Header("Activities")]
+    [Tooltip("Jak czesto po odpoczynku na stojaco idzie sie czyms zajac (siedzenie, warsztat, grzadki), a nie tylko przejsc.")]
+    [SerializeField, Range(0f, 1f)] private float activityChance = 0.75f;
+    [Tooltip("Jak czesto, stojac, rozglada sie albo zaciera rece.")]
+    [SerializeField, Range(0f, 1f)] private float fidgetChance = 0.5f;
+
+    private CharacterActivity activity;
+
+    /// <summary>Siedzi albo kleczy przy swoim zajeciu. Rozkaz moze mu przerwac.</summary>
+    public bool IsDown => activity != null && activity.IsDown;
+
     private BaseManager baseManager;
     public void SetBaseManager(BaseManager baseManager)
     {
@@ -22,6 +33,7 @@ public class CharacterAiStateIdleHelper
     {
         Standing,
         Wandering,
+        Busy,
     }
 
     [SerializeField] private IdleSubState idleSubState;
@@ -31,11 +43,25 @@ public class CharacterAiStateIdleHelper
 
     public void Enter(CharacterCore characterCore, Transform ownerTransform)
     {
+        FindActivity(ownerTransform);
         SetIdleSubState(IdleSubState.Standing, characterCore, ownerTransform);
+    }
+
+    /// <summary>Inny rozkaz albo przejecie przez gracza.</summary>
+    public void Exit()
+    {
+        if (activity != null) activity.Stop();
+    }
+
+    // na starcie sceny postac od razu odpoczywa, bez Enter
+    private void FindActivity(Transform ownerTransform)
+    {
+        if (activity == null && !ownerTransform.TryGetComponent(out activity)) activity = ownerTransform.gameObject.AddComponent<CharacterActivity>();
     }
 
     public void Tick(CharacterCore characterCore, Transform ownerTransform)
     {
+        FindActivity(ownerTransform);
         switch (idleSubState)
         {
             case IdleSubState.Standing:
@@ -44,6 +70,10 @@ public class CharacterAiStateIdleHelper
 
             case IdleSubState.Wandering:
                 HandleIdleWandering(characterCore, ownerTransform);
+                break;
+
+            case IdleSubState.Busy:
+                if (!activity.IsBusy && !characterCore.IsOccupied) SetIdleSubState(IdleSubState.Standing, characterCore, ownerTransform);
                 break;
         }
     }
@@ -56,6 +86,7 @@ public class CharacterAiStateIdleHelper
         {
             case IdleSubState.Standing:
                 idleStandingTimer = UnityEngine.Random.Range(idleStandMin, idleStandMax);
+                if (UnityEngine.Random.value < fidgetChance) activity.Fidget();
                 break;
 
             case IdleSubState.Wandering:
@@ -74,9 +105,16 @@ public class CharacterAiStateIdleHelper
 
     private void HandleIdleStanding(CharacterCore characterCore, Transform ownerTransform)
     {
+        if (activity.IsBusy || characterCore.IsOccupied) return;
+
         idleStandingTimer -= Time.deltaTime;
         if (idleStandingTimer <= 0f)
         {
+            if (UnityEngine.Random.value < activityChance && activity.TryBegin())
+            {
+                idleSubState = IdleSubState.Busy;
+                return;
+            }
             SetIdleSubState(IdleSubState.Wandering, characterCore, ownerTransform);
         }
     }

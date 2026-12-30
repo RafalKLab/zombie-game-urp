@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -14,10 +15,20 @@ public class InventoryUI : MonoBehaviour
     [SerializeField] private Transform baseInventoryBlock;
     [SerializeField] private Transform baseNormalSlotContainer;
     [SerializeField] private Transform baseHugeSlotContainer;
+    [Tooltip("Naglowek magazynu. Przy ciele jest w nim imie, a domek znika.")]
+    [SerializeField] private TextMeshProUGUI baseInventoryTitle;
+    [SerializeField] private GameObject baseInventoryIcon;
+    [Tooltip("Zasoby bazy pod oknem magazynu. Widac je tylko przy budynku magazynu.")]
+    [SerializeField] private GameObject baseResourcesBlock;
+    [SerializeField] private TextMeshProUGUI baseResourcesText;
 
     [Header("Player equipped")]
     [SerializeField] private EquippedInventoryUI equippedInventoryUI;
     [SerializeField] private EquippedInventoryUI equippedMeleeInventoryUI;
+
+    [Header("Druga osoba (Transfer Items)")]
+    [Tooltip("Bez niego plecak drugiej osoby pokazuje sie jak magazyn, bez zalozonej broni.")]
+    [SerializeField] private PersonPanel personPanel;
 
     [Header("Labels (moga byc puste)")]
     [SerializeField] private TextMeshProUGUI hugeSlotCountText;
@@ -27,6 +38,19 @@ public class InventoryUI : MonoBehaviour
     [SerializeField] private NormalSlotInventoryUI normalSlotPrefab;
     [SerializeField] private HugeSlotInventoryUI hugeSlotPrefab;
     [SerializeField] private InventoryItemTransferButton inventoryItemTransferButton;
+
+    [Serializable]
+    private class PersonPanel
+    {
+        public GameObject block;
+        public TextMeshProUGUI nameText;
+        public Transform normalSlotContainer;
+        public Transform hugeSlotContainer;
+        public EquippedInventoryUI equipped;
+        public EquippedInventoryUI equippedMelee;
+        public TextMeshProUGUI hugeSlotCountText;
+        public TextMeshProUGUI normalSlotCountText;
+    }
 
     private PlayableCharacter playableCharacter;
     private CharacterCore characterCore;
@@ -38,6 +62,13 @@ public class InventoryUI : MonoBehaviour
     private List<HugeSlotInventoryUI> uiBaseHugeSlotList = new();
     private List<NormalSlotInventoryUI> uiBaseNormalSlotList = new();
 
+    private readonly List<HugeSlotInventoryUI> uiPersonHugeSlotList = new();
+    private readonly List<NormalSlotInventoryUI> uiPersonNormalSlotList = new();
+
+    /// <summary>Osoba, z ktora gracz wlasnie wymienia sie rzeczami. Null, gdy okno jest zamkniete.</summary>
+    public static CharacterCore TransferPerson { get; private set; }
+    private CharacterAi transferPersonAi;
+
     public bool IsOpen => inventoryBlock.gameObject.activeSelf;
 
     private bool CanTransfer =>
@@ -47,10 +78,14 @@ public class InventoryUI : MonoBehaviour
 
     private Inventory mainInventory;
     private Inventory secondaryInventory;
+    private Warehouse openWarehouse;
+
+    private string defaultStorageTitle;
 
     private void Awake()
     {
         bool ok = true;
+        if (baseInventoryTitle != null) defaultStorageTitle = baseInventoryTitle.text;
 
         if (inventoryBlock == null)
         {
@@ -108,6 +143,27 @@ public class InventoryUI : MonoBehaviour
         GameInput.Instance.OnInventoryOpen += GameInput_OnInventoryOpen;
         GameInput.Instance.OnInventoryClose += GameInput_OnInventoryClose;
         UiEventsManager.Instance.OnOpenStorageRequested += Instance_OnOpenStorageRequested;
+        UiEventsManager.Instance.OnTransferRequested += OpenTransfer;
+    }
+
+    private void Update()
+    {
+        // odszedl (alarm, zombie obok) albo zginal
+        if (TransferPerson is not null && (TransferPerson == null || !transferPersonAi.IsWaiting)) GameInput_OnInventoryClose();
+    }
+
+    private void OpenTransfer(CharacterCore person)
+    {
+        if (!UiEventsManager.Instance.IsGameplayUi() || !ActiveCharacterManager.Instance.HasActiveCharacter()) return;
+
+        HideAll();
+        TransferPerson = person;
+        transferPersonAi = person.GetComponent<CharacterAi>();
+        secondaryInventory = person.GetComponent<Inventory>();
+        secondaryInventory.OnChanged += SecondaryInventory_OnChanged;
+
+        GameInput_OnInventoryOpen();
+        ShowPerson();
     }
 
     private void Instance_OnOpenStorageRequested(object sender, UiEventsManager.OnOpenStorageRequestedEventArgs e)
@@ -127,6 +183,9 @@ public class InventoryUI : MonoBehaviour
         }
 
 
+        if (baseInventoryTitle != null) baseInventoryTitle.text = e.title ?? defaultStorageTitle;
+        if (baseInventoryIcon != null) baseInventoryIcon.SetActive(e.title == null);
+        openWarehouse = secondaryInventory != null ? secondaryInventory.GetComponent<Warehouse>() : null;
         GameInput_OnInventoryOpen();
         ShowSecondary(e.inventory);
     }
@@ -179,6 +238,8 @@ public class InventoryUI : MonoBehaviour
         GameInput.Instance.OnInventoryOpen -= GameInput_OnInventoryOpen;
         GameInput.Instance.OnInventoryClose -= GameInput_OnInventoryClose;
 
+        TransferPerson = null;
+
         // safety unsubs
         if (characterInventory != null)
             characterInventory.OnChanged -= CharacterInventory_OnChanged;
@@ -203,6 +264,12 @@ public class InventoryUI : MonoBehaviour
 
     private void SecondaryInventory_OnChanged()
     {
+        if (TransferPerson != null)
+        {
+            ShowPerson();
+            return;
+        }
+
         if (baseInventoryBlock == null) return;
         if (!baseInventoryBlock.gameObject.activeSelf) return;
 
@@ -222,8 +289,8 @@ public class InventoryUI : MonoBehaviour
 
     public void ShowMain()
     {
-        equippedInventoryUI.Init(characterCore.GetWeaponItemSO(), characterCore.GetAmmoInfo(), () => DropEquipped(false));
-        equippedMeleeInventoryUI.Init(characterCore.GetMeleeWeaponItemSO(), new AmmoInfo(), () => DropEquipped(true));
+        ShowEquipped(equippedInventoryUI, characterCore, secondaryInventory, false);
+        ShowEquipped(equippedMeleeInventoryUI, characterCore, secondaryInventory, true);
 
         UpdateSlots(
             characterInventory.GetHugeSlots(),
@@ -250,6 +317,66 @@ public class InventoryUI : MonoBehaviour
         ShowCount(normalSlotCountText, characterInventory.GetNormalSlots());
 
         inventoryBlock.gameObject.SetActive(true);
+    }
+
+    /// <summary>Drugi plecak: tak samo jak u gracza, z zalozona bronia i pustymi miejscami.</summary>
+    private void ShowPerson()
+    {
+        if (personPanel.block == null)
+        {
+            ShowSecondary(secondaryInventory);
+            return;
+        }
+
+        personPanel.nameText.text = TransferPerson.GetCharacterSO().characterName;
+        ShowEquipped(personPanel.equipped, TransferPerson, mainInventory, false);
+        ShowEquipped(personPanel.equippedMelee, TransferPerson, mainInventory, true);
+
+        UpdateSlots(
+            secondaryInventory.GetHugeSlots(),
+            uiPersonHugeSlotList,
+            () => Instantiate(hugeSlotPrefab, personPanel.hugeSlotContainer),
+            (ui, stack) => ui.Init(stack, TransferPerson, false),
+            secondaryInventory,
+            mainInventory,
+            true
+        );
+
+        UpdateSlots(
+            secondaryInventory.GetNormalSlots(),
+            uiPersonNormalSlotList,
+            () => Instantiate(normalSlotPrefab, personPanel.normalSlotContainer),
+            (ui, stack) => ui.Init(stack, TransferPerson, false),
+            secondaryInventory,
+            mainInventory,
+            true
+        );
+
+        ShowCount(personPanel.hugeSlotCountText, secondaryInventory.GetHugeSlots());
+        ShowCount(personPanel.normalSlotCountText, secondaryInventory.GetNormalSlots());
+
+        personPanel.block.SetActive(true);
+    }
+
+    /// <summary>Zalozona bron. Z drugim plecakiem albo magazynem klikniecie ja tam oddaje, a bez niego mozna ja wyrzucic.</summary>
+    private void ShowEquipped(EquippedInventoryUI ui, CharacterCore owner, Inventory receiver, bool melee)
+    {
+        WeaponItemSO item = melee ? owner.GetMeleeWeaponItemSO() : owner.GetWeaponItemSO();
+        ui.Init(item, melee ? new AmmoInfo() : owner.GetAmmoInfo(), receiver == null ? () => DropEquipped(melee) : null);
+
+        InventoryItemTransferButton giveButton = ui.GetComponentInChildren<InventoryItemTransferButton>(true);
+        bool canGive = receiver != null && item != null;
+        if (canGive)
+        {
+            if (giveButton == null) giveButton = Instantiate(inventoryItemTransferButton, ui.transform);
+            giveButton.Init(() =>
+            {
+                if (!owner.TryGiveEquipped(melee, receiver)) return;
+                ShowMain();
+                if (TransferPerson != null) ShowPerson();
+            });
+        }
+        if (giveButton != null) giveButton.gameObject.SetActive(canGive);
     }
 
     private void DropEquipped(bool melee)
@@ -289,7 +416,16 @@ public class InventoryUI : MonoBehaviour
             false
         );
 
+        ShowBaseResources();
         baseInventoryBlock.gameObject.SetActive(true);
+    }
+
+    private void ShowBaseResources()
+    {
+        if (baseResourcesBlock == null) return;
+
+        baseResourcesBlock.SetActive(openWarehouse != null);
+        if (openWarehouse != null) baseResourcesText.text = openWarehouse.GetResourcesLabel();
     }
 
     // always hide main and secondary invenotry windows
@@ -300,6 +436,10 @@ public class InventoryUI : MonoBehaviour
 
         mainInventory = null;
         secondaryInventory = null;
+        openWarehouse = null;
+        TransferPerson = null;
+        transferPersonAi = null;
+        if (personPanel.block != null) personPanel.block.SetActive(false);
 
         inventoryBlock.gameObject.SetActive(false);
         baseInventoryBlock.gameObject.SetActive(false);

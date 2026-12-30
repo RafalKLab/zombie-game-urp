@@ -59,6 +59,8 @@ public class WeaponTypeSO : ScriptableObject
     [Header("Visual")]
     public Transform prefab;
     public TracerTypeSO tracerTypeSO;
+    [Tooltip("Blysk z lufy przy strzale. Puste = bez blysku.")]
+    public MuzzleFlash muzzleFlashPrefab;
 
     [Header("Noise")]
     [Tooltip("Z ilu metrow zombie slysza strzal.")]

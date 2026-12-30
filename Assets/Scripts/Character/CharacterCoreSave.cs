@@ -14,4 +14,14 @@ public partial class CharacterCore
         OnWeaponChanged?.Invoke();
         OnAmmoChanged?.Invoke();
     }
+
+    /// <summary>Zalozona bron trafia do plecaka, a bez miejsca na ziemie obok.</summary>
+    public void PutWeaponsInBackpack()
+    {
+        foreach (bool melee in new[] { false, true })
+        {
+            ItemStack weapon = TakeEquipped(melee);
+            if (weapon != null && !inventory.InsertStack(weapon)) ItemDropHandler.Instance.PutInFront(weapon, transform);
+        }
+    }
 }

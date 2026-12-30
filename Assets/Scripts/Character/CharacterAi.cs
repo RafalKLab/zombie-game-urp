@@ -13,13 +13,23 @@ public class CharacterAi : MonoBehaviour, ICharacterController
     public bool IsSleeping => mainState == MainState.Sleep;
     public bool IsAsleep => IsSleeping && sleeper != null && sleeper.IsAsleep;
     /// <summary>Od odpoczynku i od budowy mozna odejsc spac, od obrony nie.</summary>
-    public bool CanGoToBed => !isDead && !isAiSuspended && !characterCore.IsOccupied
+    public bool CanGoToBed => !isDead && !isAiSuspended && (!characterCore.IsOccupied || IsRelaxing)
         && (mainState == MainState.Idle || mainState == MainState.Build);
+
+    /// <summary>Siedzi albo kleczy bez zadania. Kazdy rozkaz moze mu przerwac.</summary>
+    private bool IsRelaxing => mainState == MainState.Idle && characterAiStateIdleHelper != null && characterAiStateIdleHelper.IsDown;
 
     /// <summary>Idzie na wieze, wartuje albo z niej schodzi.</summary>
     public bool IsOnWatch => mainState == MainState.Guard;
     /// <summary>Na warte mozna tez kogos obudzic.</summary>
     public bool CanGoOnWatch => CanGoToBed || (!isDead && !isAiSuspended && IsSleeping);
+
+    /// <summary>Zaczepiony przez gracza: stoi, patrzy na niego i czeka.</summary>
+    public bool IsWaiting => mainState == MainState.Wait;
+    /// <summary>Kto spi, wartuje na wiezy, walczy albo ma obok zombie, nie da sie zaczepic.</summary>
+    public bool CanWait => !isDead && !isAiSuspended && (!characterCore.IsOccupied || IsRelaxing)
+        && (mainState is MainState.Idle or MainState.Build || (mainState == MainState.Defend && hostileAiTarget == null))
+        && !waitHelper.IsThreatened();
 
     [Header("States")]
     [SerializeField] private MainState mainState;
@@ -47,6 +57,7 @@ public class CharacterAi : MonoBehaviour, ICharacterController
 
     private bool isAiSuspended = false;
     private bool isDead = false;
+    private bool startsAfterStandingUp;
     private MainState lastMainStateBeforeSuspend;
 
     private Vector3 defendPointPosition;
@@ -55,6 +66,9 @@ public class CharacterAi : MonoBehaviour, ICharacterController
     private SleepSpot sleepSpot;
     private CharacterGuard guard;
     private WatchPost watchPost;
+    private CharacterAiStateWaitHelper waitHelper;
+    private CharacterCore waitPartner;
+    private MainState stateAfterWait;
 
     private enum MainState
     {
@@ -64,6 +78,7 @@ public class CharacterAi : MonoBehaviour, ICharacterController
         Build,
         Sleep,
         Guard,
+        Wait,
     }
 
     private void Awake()
@@ -71,6 +86,7 @@ public class CharacterAi : MonoBehaviour, ICharacterController
         characterCore = GetComponent<CharacterCore>();
         entityAiTarget = GetComponent<AiTarget>();
         playableCharacter = GetComponent<PlayableCharacter>();
+        waitHelper = new CharacterAiStateWaitHelper(characterCore);
 
         lastMainStateBeforeSuspend = MainState.Idle;
 
@@ -111,6 +127,17 @@ public class CharacterAi : MonoBehaviour, ICharacterController
         // najpierw musi wstac z lozka, dopiero potem robi cos innego
         if (characterCore.IsInBed && mainState != MainState.Sleep) return;
         if (characterCore.IsClimbing) return;
+        // siedzial, gdy dostal rozkaz: najpierw wstaje, a potem zaczyna od poczatku
+        if (characterCore.IsSeated && (mainState is MainState.Defend or MainState.Build))
+        {
+            startsAfterStandingUp = true;
+            return;
+        }
+        if (startsAfterStandingUp)
+        {
+            startsAfterStandingUp = false;
+            ForceReenterMainState();
+        }
 
         UpdateCombatTargetAndShooting();
 
@@ -137,6 +164,10 @@ public class CharacterAi : MonoBehaviour, ICharacterController
 
             case MainState.Guard:
                 if (!guard.IsBusy) SetMainState(MainState.Idle);
+                break;
+
+            case MainState.Wait:
+                if (!waitHelper.Tick()) CommandEndWait();
                 break;
 
             case MainState.Dead:
@@ -207,6 +238,22 @@ public class CharacterAi : MonoBehaviour, ICharacterController
         if (IsOnWatch) guard.End();
     }
 
+    /// <summary>Staje i czeka przy tej osobie, dopoki nie dostanie CommandEndWait albo innego rozkazu.</summary>
+    public void CommandWait(CharacterCore partner)
+    {
+        if (!CanWait || partner == null) return;
+
+        waitPartner = partner;
+        // kto pilnowal miejsca, potem na nie wraca. Budowniczy sam znajdzie sobie prace
+        stateAfterWait = mainState == MainState.Defend ? MainState.Defend : MainState.Idle;
+        SetMainState(MainState.Wait);
+    }
+
+    public void CommandEndWait()
+    {
+        if (IsWaiting) SetMainState(stateAfterWait);
+    }
+
     // ===== Active character suspend/resume =====
 
     private void SubscribeToActiveCharacterManager()
@@ -264,7 +311,9 @@ public class CharacterAi : MonoBehaviour, ICharacterController
 
         // przejety budowniczy zwalnia miejsce, a po oddaniu sterowania sam znajdzie sobie prace
         // a spiacy sie budzi. Wartownika zastapi ktos inny
-        if (mainState is MainState.Build or MainState.Sleep or MainState.Guard) SetMainState(MainState.Idle);
+        if (mainState is MainState.Build or MainState.Sleep or MainState.Guard or MainState.Wait) SetMainState(MainState.Idle);
+
+        if (mainState == MainState.Idle && characterAiStateIdleHelper != null) characterAiStateIdleHelper.Exit();
 
         lastMainStateBeforeSuspend = mainState;
         isAiSuspended = true;
@@ -432,6 +481,12 @@ public class CharacterAi : MonoBehaviour, ICharacterController
                 guard.Begin(watchPost);
                 break;
 
+            case MainState.Wait:
+                ClearAttackTarget();
+                characterCore.HolsterWeapon();
+                waitHelper.Enter(waitPartner);
+                break;
+
             case MainState.Dead:
                 break;
         }
@@ -439,9 +494,11 @@ public class CharacterAi : MonoBehaviour, ICharacterController
 
     private void ExitMainState(MainState exitedMainState)
     {
+        if (exitedMainState == MainState.Idle && characterAiStateIdleHelper != null) characterAiStateIdleHelper.Exit();
         if (exitedMainState == MainState.Build) characterAiStateBuildHelper.Exit();
         if (exitedMainState == MainState.Sleep) sleeper.GetUp(quick: true);
         if (exitedMainState == MainState.Guard) guard.Stop();
+        if (exitedMainState == MainState.Wait) waitHelper.Exit();
     }
 
     private void CharacterCore_OnKilled(object sender, EventArgs e)

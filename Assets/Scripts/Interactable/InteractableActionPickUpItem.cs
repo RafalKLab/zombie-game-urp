@@ -11,6 +11,8 @@ public class InteractableActionPickUpItem : MonoBehaviour, IInteractableAction, 
     private bool isDepleted = false;
 
     public int Priority => priority;
+    public ItemDefinitionSO Item => itemDefinitionSO;
+    public int Amount => amount;
 
     public bool IsDepleted => isDepleted;
     bool ISceneState.IsGone => isDepleted;

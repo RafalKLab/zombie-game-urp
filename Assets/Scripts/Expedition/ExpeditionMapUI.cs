@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>Mapa okolicy: wybor miejsca i osoby, ktora tam idzie. Sama wyprawa jeszcze nie istnieje.</summary>
+/// <summary>Mapa okolicy: wybor miejsca i osoby, ktora tam idzie. Droge pokazuje ExpeditionTravel.</summary>
 public class ExpeditionMapUI : MonoBehaviour
 {
     [SerializeField] private MainOverviewUI mainOverviewUI;
@@ -36,7 +36,6 @@ public class ExpeditionMapUI : MonoBehaviour
     [SerializeField] private Button closeButton;
 
     private const float PeopleRefreshInterval = 0.5f;
-    private const string NotVisited = "Not visited";
 
     private readonly List<MapPinUI> pins = new();
     private readonly List<RectTransform> lines = new();
@@ -131,14 +130,14 @@ public class ExpeditionMapUI : MonoBehaviour
     {
         refreshAt = Time.unscaledTime + PeopleRefreshInterval;
 
-        foreach (MapPinUI pin in pins) pin.Refresh(pin.Location == selectedLocation, NotVisited);
+        foreach (MapPinUI pin in pins) pin.Refresh(pin.Location == selectedLocation, StateOf(pin.Location));
 
         placeInfo.SetActive(selectedLocation != null);
         noPlaceInfo.SetActive(selectedLocation == null);
         if (selectedLocation == null) return;
 
         placeName.text = selectedLocation.displayName;
-        placeState.text = $"{NotVisited}  -  {selectedLocation.travelHours:0.#} h on foot";
+        placeState.text = $"{StateOf(selectedLocation)}  -  {selectedLocation.travelHours:0.#} h on foot";
         placeDescription.text = selectedLocation.description;
 
         PlayableCharacter[] people = CommunityManager.Instance.GetSpawnedPlayableCharacterDictionary().Values
@@ -161,7 +160,23 @@ public class ExpeditionMapUI : MonoBehaviour
     {
         if (selectedLocation == null || selectedPerson == null) return;
 
-        toBeContinuedUI.Show($"{NameOf(selectedPerson)} sets out for {selectedLocation.displayName}", mainOverviewUI.HideAll);
+        if (string.IsNullOrEmpty(selectedLocation.sceneName))
+        {
+            toBeContinuedUI.Show($"{NameOf(selectedPerson)} sets out for {selectedLocation.displayName}", mainOverviewUI.HideAll);
+            return;
+        }
+
+        mainOverviewUI.HideAll();
+        ExpeditionTravel.Go(selectedPerson, selectedLocation.sceneName, selectedLocation.displayName, selectedLocation.travelHours);
+    }
+
+    private static string StateOf(MapLocationSO location)
+    {
+        string[] dead = GameSave.GetBodies(location.sceneName)
+            .Select(body => GameCatalogSO.Find<CharacterSO>(body.character)).Where(character => character != null)
+            .Select(character => character.characterName).ToArray();
+        if (dead.Length > 0) return $"{string.Join(", ", dead)} died here";
+        return GameSave.WasVisited(location.sceneName) ? "Visited" : "Not visited";
     }
 
     private static string NameOf(PlayableCharacter person) => person.GetCharacterCore().GetCharacterSO().characterName;

@@ -45,7 +45,7 @@ public class SceneSaveState : MonoBehaviour
 
     public SceneData Capture()
     {
-        var data = new SceneData { scene = gameObject.scene.name };
+        var data = new SceneData { scene = gameObject.scene.name, day = DayNightManager.Instance.CurrentDay };
 
         ResourceManager resources = FindFirstObjectByType<ResourceManager>();
         if (resources != null) data.resources = resources.Capture();
@@ -58,6 +58,7 @@ public class SceneSaveState : MonoBehaviour
             if (state != null) data.objects.Add(state);
         }
 
+        foreach (FallenPerson body in FindObjectsByType<FallenPerson>(FindObjectsSortMode.None)) data.bodies.Add(body.Capture());
         CaptureDroppedItems(data);
         return data;
     }
@@ -116,6 +117,7 @@ public class SceneSaveState : MonoBehaviour
         foreach (ObjectData state in data.objects)
             if (targets.TryGetValue(state.id, out GameObject target) && target != null) RestoreObject(target, state);
 
+        foreach (PersonData body in data.bodies) FallenPerson.Restore(body);
         foreach (DroppedItemData item in data.droppedItems)
         {
             ItemStack stack = InventoryState.Restore(item.stack);

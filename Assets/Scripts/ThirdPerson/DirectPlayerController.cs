@@ -58,6 +58,11 @@ public class DirectPlayerController : MonoBehaviour
     [SerializeField] private float sprintDistance = 4f;
     [SerializeField] private float sprintFov = 68f;
     [SerializeField] private float cameraBlendSpeed = 8f;
+    [Tooltip("Wymiana rzeczy z druga osoba: kamera podjezdza blizej i w bok, zeby okno plecakow nie zaslanialo rozmowcy.")]
+    [SerializeField] private float transferDistance = 2.3f;
+    [SerializeField] private float transferFov = 45f;
+    [SerializeField] private float transferShoulder = -1.3f;
+    [SerializeField] private float transferBlendSpeed = 4f;
     [SerializeField] private int activeCameraPriority = 50;
 
     [Header("Shooting")]
@@ -119,6 +124,8 @@ public class DirectPlayerController : MonoBehaviour
     private float recoilRecovery;
     private float lastShotTime;
 
+    private float normalShoulder;
+
     private float ViewYaw => yaw + recoil.x;
     private float ViewPitch => Mathf.Clamp(pitch - recoil.y, minPitch - 10f, maxPitch);
 
@@ -165,10 +172,35 @@ public class DirectPlayerController : MonoBehaviour
     private int pressedSlot = -1;
     private bool cursorLockedByMe;
 
+    /// <summary>Scenka: postac sama idzie prosto, a kamera stoi za plecami.</summary>
+    public bool AutoWalk { get; set; }
+
+    private PlayableCharacter sceneCharacter;
+
+    /// <summary>Scenka prowadzi postac sama. Po niej gracz dostaje ja z powrotem, z kamera za plecami.</summary>
+    public void SetScene(bool playing)
+    {
+        if (playing)
+        {
+            if (character == null) return;
+
+            sceneCharacter = character;
+            Release();
+            // bez tego przejelaby ja AI
+            sceneCharacter.GetCharacterCore().SetDirectControl(true);
+        }
+        else if (sceneCharacter != null)
+        {
+            Take(sceneCharacter);
+            sceneCharacter = null;
+        }
+    }
+
     private static InputActions.CharacterActions Controls => GameInput.Instance.Character;
 
     private void Start()
     {
+        normalShoulder = thirdPersonFollow.ShoulderOffset.x;
         GameInput.Instance.OnInteractActionSlot += GameInput_OnInteractActionSlot;
         ActiveCharacterManager.Instance.OnActiveCharacterChanged += OnActiveCharacterChanged;
         ReleaseCamera();
@@ -362,10 +394,11 @@ public class DirectPlayerController : MonoBehaviour
         bool attackHeld = canAct && controls.Attack.IsPressed() && !stealthClick;
 
         if (canControl) Look(controls.Look.ReadValue<Vector2>(), aiming);
+        else if (InventoryUI.TransferPerson != null) LookAtTransferPerson();
         UpdateRecoil();
         if (attackHeld || wanted != Held.Melee) demolishTarget = null;
 
-        Vector2 moveInput = canAct ? Vector2.ClampMagnitude(controls.Move.ReadValue<Vector2>(), 1f) : Vector2.zero;
+        Vector2 moveInput = AutoWalk ? Vector2.up : canAct ? Vector2.ClampMagnitude(controls.Move.ReadValue<Vector2>(), 1f) : Vector2.zero;
         bool blockPressed = canAct && controls.Aim.WasPressedThisFrame();
         // blok przerywa zamach
         if (blockPressed && defense.CanBlock && !meleeAttacking) combat.Cancel();
@@ -420,7 +453,7 @@ public class DirectPlayerController : MonoBehaviour
 
     private void Look(Vector2 mouseDelta, bool aiming)
     {
-        Vector2 delta = mouseDelta * mouseSensitivity;
+        Vector2 delta = mouseDelta * (mouseSensitivity * GameSettings.MouseSensitivity);
         if (aiming) delta *= aimSensitivityMultiplier;
 
         // sciaganie myszy w dol najpierw zbija odrzut, zeby celownik nie opadl potem za nisko
@@ -444,15 +477,28 @@ public class DirectPlayerController : MonoBehaviour
             Quaternion.Euler(ViewPitch, ViewYaw, 0f));
     }
 
+    private void LookAtTransferPerson()
+    {
+        Vector3 to = InventoryUI.TransferPerson.transform.position - core.transform.position;
+        float t = 1f - Mathf.Exp(-transferBlendSpeed * Time.deltaTime);
+        yaw = Mathf.LerpAngle(yaw, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, t);
+        pitch = Mathf.Lerp(pitch, RestPitch, t);
+    }
+
     private void UpdateCameraZoom(bool armed, bool aiming)
     {
-        float t = 1f - Mathf.Exp(-cameraBlendSpeed * Time.deltaTime);
-        float distance = aiming ? aimDistance : sprinting ? sprintDistance : armed ? armedDistance : normalDistance;
-        float fov = aiming ? aimFov : sprinting ? sprintFov : normalFov;
+        bool transferring = InventoryUI.TransferPerson != null;
+        float t = 1f - Mathf.Exp(-(transferring ? transferBlendSpeed : cameraBlendSpeed) * Time.deltaTime);
+        float distance = transferring ? transferDistance : aiming ? aimDistance : sprinting ? sprintDistance : armed ? armedDistance : normalDistance;
+        float fov = transferring ? transferFov : aiming ? aimFov : sprinting ? sprintFov : normalFov;
 
         thirdPersonFollow.CameraDistance = Mathf.Lerp(thirdPersonFollow.CameraDistance, distance, t);
         thirdPersonCamera.Lens.FieldOfView =
             Mathf.Lerp(thirdPersonCamera.Lens.FieldOfView, fov, t);
+
+        Vector3 shoulder = thirdPersonFollow.ShoulderOffset;
+        shoulder.x = Mathf.Lerp(shoulder.x, transferring ? transferShoulder : normalShoulder, t);
+        thirdPersonFollow.ShoulderOffset = shoulder;
     }
 
     private void SetCursorLocked(bool locked)
@@ -501,7 +547,7 @@ public class DirectPlayerController : MonoBehaviour
         Quaternion cameraYaw = Quaternion.Euler(0f, ViewYaw, 0f);
         Vector3 direction = cameraYaw * new Vector3(input.x, 0f, input.y);
 
-        float speed = faceCamera ? aimMoveSpeed : sprinting ? sprintSpeed : walking ? walkSpeed : runSpeed;
+        float speed = faceCamera ? aimMoveSpeed : sprinting ? sprintSpeed : walking || AutoWalk ? walkSpeed : runSpeed;
         if (crouching) speed = faceCamera ? crouchAimSpeed : crouchSpeed;
         if (meleeAttacking) speed *= 0.4f;
 
@@ -715,7 +761,7 @@ public class DirectPlayerController : MonoBehaviour
         {
             drawingRanged = false;
             weaponRaised = true;
-            raisedSince = Time.time + FinishDrawTime;
+            raisedSince = Time.time + (core.HasRangedOfType(WeaponType.Pistol) ? animatorFacade.PistolDrawTail : FinishDrawTime);
         }
 
         if (core.IsRangedInHand)

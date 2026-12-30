@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 public class InventoryItemTransferButton : MonoBehaviour
@@ -18,6 +19,12 @@ public class InventoryItemTransferButton : MonoBehaviour
         this.fromInventory = fromInventory;
         this.toInventory = toInventory;
 
+        Init(HandleClick);
+    }
+
+    /// <summary>To samo klikniecie dla rzeczy spoza plecaka, np. zalozonej broni.</summary>
+    public void Init(UnityAction onClick)
+    {
         button = GetComponent<Button>();
         if (button == null)
         {
@@ -26,7 +33,7 @@ public class InventoryItemTransferButton : MonoBehaviour
         }
             
         button.onClick.RemoveAllListeners();
-        button.onClick.AddListener(HandleClick);
+        button.onClick.AddListener(onClick);
     }
 
     private void HandleClick()
@@ -55,13 +62,6 @@ public class InventoryItemTransferButton : MonoBehaviour
             return;
         }
 
-        bool success = toInventory.InsertStack(stack);
-
-        if (!success)
-        {
-            return;
-        }
-
-        fromInventory.RemoveStack(stack);
+        fromInventory.MoveStack(stack, toInventory);
     }
 }

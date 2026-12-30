@@ -18,20 +18,14 @@ public partial class CharacterCore
     public bool IsMeleeChanging => characterMeleeWeaponHandler.MeleeWeaponPositionPending;
 
     /// <summary>Trwa animacja wyciagania albo chowania broni palnej.</summary>
-    public bool IsRangedChanging { get; private set; }
+    public bool IsRangedChanging => isPlayerChangingRanged || pistolModelPending;
+    private bool isPlayerChangingRanged;
 
     public void SetDirectControl(bool enabled)
     {
+        FinishPistolModel();
         IsDirectControl = enabled;
-        IsRangedChanging = false;
-
-        characterAnimatorFacade.OnRangedEquiped -= RangedEquipped;
-        characterAnimatorFacade.OnRangedDisarm -= RangedDisarmed;
-        if (enabled)
-        {
-            characterAnimatorFacade.OnRangedEquiped += RangedEquipped;
-            characterAnimatorFacade.OnRangedDisarm += RangedDisarmed;
-        }
+        isPlayerChangingRanged = false;
 
         if (isDead) return;
 
@@ -61,8 +55,9 @@ public partial class CharacterCore
 
     private ItemStack FindRangedInInventory(WeaponType type)
     {
-        return FindInInventory(inventory.GetHugeSlots(),
-            w => !w.useMelee && w.weaponTypeSO != null && w.weaponTypeSO.weaponType == type);
+        bool IsRanged(WeaponItemSO w) => !w.useMelee && w.weaponTypeSO != null && w.weaponTypeSO.weaponType == type;
+        return FindInInventory(inventory.GetHugeSlots(), IsRanged)
+               ?? FindInInventory(inventory.GetNormalSlots(), IsRanged);
     }
 
     /// <summary>Upewnia sie, ze zalozona bron palna jest danego typu. W razie potrzeby bierze ja z ekwipunku.</summary>
@@ -130,8 +125,9 @@ public partial class CharacterCore
     /// <summary>Wyciaga bron palna z animacja. Bron trafia do reki w momencie chwytu.</summary>
     public void DrawRanged()
     {
-        IsRangedChanging = true;
-        characterAnimatorFacade.PlayRangedEquip();
+        isPlayerChangingRanged = true;
+        if (HasRangedOfType(WeaponType.Pistol)) characterAnimatorFacade.PlayPistolDraw();
+        else characterAnimatorFacade.PlayRangedEquip();
     }
 
     /// <summary>Chowa bron palna z animacja.</summary>
@@ -140,22 +136,38 @@ public partial class CharacterCore
         CancelReload();
         DisableAim();
         DisableRifleIdle();
-        IsRangedChanging = true;
-        characterAnimatorFacade.PlayRangedDisarm();
+        isPlayerChangingRanged = true;
+        if (HasRangedOfType(WeaponType.Pistol)) characterAnimatorFacade.PlayPistolHolster();
+        else characterAnimatorFacade.PlayRangedDisarm();
     }
 
     /// <summary>Konczy wyciaganie/chowanie. Wola to animacja albo awaryjnie sterowanie, gdy animacja zostala przerwana.</summary>
     public void FinishRangedChange(bool inHand)
     {
-        if (!IsRangedChanging || isDead) return;
+        if (!isPlayerChangingRanged || isDead) return;
 
-        IsRangedChanging = false;
+        isPlayerChangingRanged = false;
+        Transform weapon = HasRangedOfType(WeaponType.Pistol) ? characterWeaponHandler.WeaponTransform : null;
+        Vector3 position = weapon != null ? weapon.position : default;
+        Quaternion rotation = weapon != null ? weapon.rotation : default;
+
         if (inHand) PrepareWeapon();
         else HolsterWeapon();
+
+        if (weapon != null) characterWeaponHandler.SlideFrom(position, rotation);
     }
 
-    private void RangedEquipped() => FinishRangedChange(true);
-    private void RangedDisarmed() => FinishRangedChange(false);
+    private void RangedEquipped()
+    {
+        if (pistolModelPending) FinishPistolModel();
+        else FinishRangedChange(true);
+    }
+
+    private void RangedDisarmed()
+    {
+        if (pistolModelPending) FinishPistolModel();
+        else FinishRangedChange(false);
+    }
 
     public void DrawMelee() => characterMeleeWeaponHandler.TryEquip();
     public void HideMelee() => characterMeleeWeaponHandler.TryDisarm();
@@ -332,7 +344,8 @@ public partial class CharacterCore
         if (type.effects == null) return;
 
         // krew leci z tulowia, od strony ciosu
-        Vector3 wound = enemy.transform.position + Vector3.up * UnityEngine.Random.Range(1.05f, 1.35f) - push * 0.15f;
+        float height = zombie != null && zombie.LyingWoundHeight.HasValue ? zombie.LyingWoundHeight.Value : UnityEngine.Random.Range(1.05f, 1.35f);
+        Vector3 wound = enemy.transform.position + Vector3.up * height - push * 0.15f;
         type.effects.PlayBlood(wound, push, heavy || enemy.IsDead ? 1.4f : 1f);
     }
 

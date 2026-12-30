@@ -28,7 +28,8 @@ public class DroppedItemStack : MonoBehaviour
         }
         else
         {
-            Instantiate(defaultItemPrefab, itemVisualPosition);
+            Transform ownPrefab = itemStack.definition != null ? itemStack.definition.dropPrefab : null;
+            Instantiate(ownPrefab != null ? ownPrefab : defaultItemPrefab, itemVisualPosition);
         }
     }
 }

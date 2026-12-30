@@ -110,6 +110,13 @@ public class DayNightManager : MonoBehaviour
 
     public static float HourOf(float dayTime) => Mathf.Repeat(dayTime * 24f + SunriseHour, 24f);
 
+    /// <summary>Dzien i pora po tylu godzinach. Dzien rosnie o polnocy, tak jak w grze.</summary>
+    public static (int day, float time) AddHours(int day, float time, float hours)
+    {
+        float sinceMidnight = Mathf.Repeat(time - MidnightTime, 1f) + hours / 24f;
+        return (day + Mathf.FloorToInt(sinceMidnight), Mathf.Repeat(sinceMidnight + MidnightTime, 1f));
+    }
+
     /// <summary>Czas z zapisu gry. Polnoc sie przy tym nie liczy, wiec nikt nie zjada posilku drugi raz.</summary>
     public void Restore(int day, float savedTimeOfDay)
     {

@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6a73670f721ed84ab1178ec7181cad6, type: 3}
+  m_Name: BagOfFuel
+  m_EditorClassIdentifier: Assembly-CSharp::ResourceItemSO
+  id: 
+  displayName: Bag Of Fuel
+  description: 
+  icon: {fileID: 21300000, guid: e889ffff9314e0a4dad0b0b7c19fddec, type: 3}
+  hudIcon: {fileID: 21300000, guid: 4961b76a28b4cc5429ae421a24f3a02c, type: 3}
+  dropPrefab: {fileID: 5655230523044924582, guid: 285739c9032f93b4da0fc9825ffd9c2f, type: 3}
+  stackable: 0
+  maxStack: 1
+  category: 0
+  requiredSlot: 1
+  actions:
+  - {fileID: 11400000, guid: 265c58256fea6a945a01ed3a1b310011, type: 2}
+  resourceType: {fileID: 11400000, guid: a0f29497d8475294e9645f568d19307b, type: 2}
+  resourceUnits: 10

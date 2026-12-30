@@ -99,7 +99,7 @@ public class CharacterSleeper : MonoBehaviour
     public bool TryGoToBed(SleepSpot newSpot)
     {
         if (IsBusy || newSpot == null || newSpot.User != null) return false;
-        if (!newSpot.TryGetStandPoint(transform.position, new NavMeshPath(), out standPoint, out side, out _)) return false;
+        if (!newSpot.TryGetStandPoint(core.StandingPosition, new NavMeshPath(), out standPoint, out side, out _)) return false;
 
         spot = newSpot;
         spot.User = this;
@@ -125,6 +125,8 @@ public class CharacterSleeper : MonoBehaviour
 
     private IEnumerator GoToBedRoutine()
     {
+        // siedzial na lawce albo na ziemi
+        while (core.IsSeated) yield return null;
         core.HolsterWeapon();
         core.MoveTo(standPoint);
 

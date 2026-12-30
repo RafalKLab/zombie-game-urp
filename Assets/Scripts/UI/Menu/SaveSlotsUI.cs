@@ -20,13 +20,19 @@ public class SaveSlotsUI : MonoBehaviour
     [Tooltip("Krotka wiadomosc pod lista, np. ze zapis sie udal.")]
     [SerializeField] private TextMeshProUGUI messageText;
 
+    [Tooltip("Robi sie wyzsze, gdy na liscie jest tez zapis automatyczny.")]
+    [SerializeField] private RectTransform window;
+    [SerializeField] private float autoRowHeight = 114f;
+
     private readonly List<SaveSlotRowUI> rows = new();
     private SaveSlotsMode mode;
+    private float windowHeight;
 
     public bool IsOpen => gameObject.activeSelf;
 
     private void Awake()
     {
+        windowHeight = window.sizeDelta.y;
         rowTemplate.gameObject.SetActive(false);
         backButton.onClick.AddListener(Hide);
     }
@@ -37,7 +43,7 @@ public class SaveSlotsUI : MonoBehaviour
         gameObject.SetActive(true);
         titleText.text = mode switch
         {
-            SaveSlotsMode.NewGame => "New game - choose a slot",
+            SaveSlotsMode.NewGame => "New journey - choose a slot",
             SaveSlotsMode.Load => "Load game",
             _ => "Save game",
         };
@@ -60,7 +66,7 @@ public class SaveSlotsUI : MonoBehaviour
 
     private void Refresh()
     {
-        while (rows.Count < SaveFiles.SlotCount)
+        while (rows.Count <= SaveFiles.AutoSlot)
         {
             SaveSlotRowUI row = Instantiate(rowTemplate, rowTemplate.transform.parent);
             row.gameObject.SetActive(true);
@@ -73,6 +79,13 @@ public class SaveSlotsUI : MonoBehaviour
             bool readable = SaveFiles.TryRead(slot, out SaveData data);
             rows[slot].Show(slot, data, !readable && SaveFiles.Exists(slot), readable || mode != SaveSlotsMode.Load);
         }
+
+        // automatyczny mozna tylko wczytac; stoi nad slotami
+        SaveSlotRowUI autoRow = rows[SaveFiles.AutoSlot];
+        bool showAuto = mode == SaveSlotsMode.Load && SaveFiles.Exists(SaveFiles.AutoSlot);
+        autoRow.transform.SetAsFirstSibling();
+        autoRow.gameObject.SetActive(showAuto);
+        window.sizeDelta = new Vector2(window.sizeDelta.x, windowHeight + (showAuto ? autoRowHeight : 0f));
     }
 
     private void Choose(int slot)
@@ -81,14 +94,14 @@ public class SaveSlotsUI : MonoBehaviour
         switch (mode)
         {
             case SaveSlotsMode.NewGame when SaveFiles.Exists(slot):
-                confirmWindow.Show($"Start a new game in slot {slot + 1}? The game saved there will be lost.", "New game", () => GameSave.NewGame(slot));
+                confirmWindow.Show($"Start a new journey in slot {slot + 1}? The game saved there will be lost.", "Start", () => GameSave.NewGame(slot));
                 break;
             case SaveSlotsMode.NewGame:
                 GameSave.NewGame(slot);
                 break;
             // w pauzie trwa gra, ktorej koniec moze nie byc zapisany
             case SaveSlotsMode.Load when CommunityManager.Instance != null:
-                confirmWindow.Show($"Load slot {slot + 1}? Everything since your last save will be lost.", "Load", () => Load(slot));
+                confirmWindow.Show($"Load {(slot == SaveFiles.AutoSlot ? "the autosave" : $"slot {slot + 1}")}? Everything since your last save will be lost.", "Load", () => Load(slot));
                 break;
             case SaveSlotsMode.Load:
                 Load(slot);
@@ -114,7 +127,7 @@ public class SaveSlotsUI : MonoBehaviour
     }
 
     private void AskToDelete(int slot) =>
-        confirmWindow.Show($"Delete the save in slot {slot + 1}? This cannot be undone.", "Delete", () =>
+        confirmWindow.Show($"Delete {(slot == SaveFiles.AutoSlot ? "the autosave" : $"the save in slot {slot + 1}")}? This cannot be undone.", "Delete", () =>
         {
             messageText.text = SaveFiles.TryDelete(slot) ? "" : "Deleting failed";
             Refresh();

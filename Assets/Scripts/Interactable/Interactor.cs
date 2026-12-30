@@ -216,6 +216,10 @@ public partial class Interactor : MonoBehaviour
                 choiceActions.Add(a);
         }
 
+        // przy czlowieku nie widac tego, czego nie da sie z nim zrobic (np. zaproszenia kogos, kto juz tu mieszka)
+        if (choiceActions.Exists(a => a is IInteractableActionListed))
+            choiceActions.RemoveAll(a => !a.CanExecute(this));
+
         choiceActions.Sort((a, b) => b.Priority.CompareTo(a.Priority));
     }
 

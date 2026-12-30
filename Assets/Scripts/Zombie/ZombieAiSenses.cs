@@ -69,14 +69,14 @@ public partial class ZombieAi
     }
 
     /// <summary>Szuka najblizszego widocznego wroga i rusza na niego.</summary>
-    private bool TrySpotTarget()
+    private bool TrySpotTarget(float maxDistance = float.MaxValue)
     {
         detectionTimer -= Time.deltaTime;
         if (detectionTimer > 0f) return false;
         detectionTimer = SightInterval;
 
         AiTarget last = null;
-        foreach (Collider hit in GetHitsSortedByDistance(transform.position, enemyTypeSO.detectRadius, targetableMask))
+        foreach (Collider hit in GetHitsSortedByDistance(transform.position, Mathf.Min(maxDistance, enemyTypeSO.detectRadius), targetableMask))
         {
             AiTarget target = hit.GetComponentInParent<AiTarget>();
             if (target == null || target == last) continue;
@@ -122,11 +122,23 @@ public partial class ZombieAi
         if (debugFreeze || health.IsDead || heldForStealth) return;
 
         float distance = Vector3.Distance(position, transform.position);
-        if (distance > radius * enemyTypeSO.hearing) return;
+        if (activeState == State.Asleep || activeState == State.WakingUp)
+        {
+            HearWhileAsleep(position, distance, radius, source);
+            return;
+        }
+
+        if (distance > radius * enemyTypeSO.hearing || activeState == State.Lured) return;
 
         if (activeState == State.Chase)
         {
             if (source == chaseTarget) SenseTarget(position);
+            return;
+        }
+
+        if (source != null && source.TryGetComponent(out SoundLure newLure) && newLure.IsActive)
+        {
+            StartLure(newLure);
             return;
         }
 

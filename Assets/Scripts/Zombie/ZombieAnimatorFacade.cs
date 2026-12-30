@@ -37,6 +37,14 @@ public class ZombieAnimatorFacade : MonoBehaviour
     private const float RunClipSpeed = 4.7f;
     private Coroutine freezeRoutine;
 
+    // trzy sposoby wstawania: stan "Sleep N" to pierwsza klatka, "Stand Up N" caly ruch
+    private const string SleepState = "Sleep ";
+    private const string StandUpState = "Stand Up ";
+    // dlugosc klipu i chwila, od ktorej juz stoi na nogach, w sekundach
+    private static readonly float[] standUpLength = { 3.1f, 5.8f, 6f };
+    private static readonly float[] standUpDown = { 1.9f, 2.4f, 2.4f };
+    private const float StandUpSpeed = 1.3f;
+
     private void Awake()
     {
         if (!animator) animator = GetComponent<Animator>();
@@ -123,6 +131,20 @@ public class ZombieAnimatorFacade : MonoBehaviour
         yield return new WaitForSeconds(seconds);
         animator.speed = 1f;
         freezeRoutine = null;
+    }
+
+    public float GetStandUpTime(int pose) => (standUpLength[pose] - 0.25f) / StandUpSpeed;
+    public float GetDownTime(int pose) => standUpDown[pose] / StandUpSpeed;
+
+    /// <summary>Lezy nieruchomo. Takze gdy zginal, zanim wstal.</summary>
+    public void PlaySleep(int pose, float blend)
+    {
+        if (animator) animator.CrossFadeInFixedTime(SleepState + (pose + 1), blend, 0, 0f);
+    }
+
+    public void PlayStandUp(int pose)
+    {
+        if (animator) animator.CrossFadeInFixedTime(StandUpState + (pose + 1), 0.05f, 0, 0f);
     }
 
     public void PlayDeath()

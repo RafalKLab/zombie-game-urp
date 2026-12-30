@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6a73670f721ed84ab1178ec7181cad6, type: 3}
+  m_Name: BagOfScrap
+  m_EditorClassIdentifier: Assembly-CSharp::ResourceItemSO
+  id: 
+  displayName: Bag Of Scrap
+  description: 
+  icon: {fileID: 21300000, guid: 2a68acb829e37c649b71e8d78ff6d8c6, type: 3}
+  hudIcon: {fileID: 21300000, guid: f260604bea5aec64eaac23a3a99124a3, type: 3}
+  dropPrefab: {fileID: 8101140918052141500, guid: be3db07a3ecf62440bbb2f8c48ba9d38, type: 3}
+  stackable: 0
+  maxStack: 1
+  category: 0
+  requiredSlot: 1
+  actions:
+  - {fileID: 11400000, guid: 265c58256fea6a945a01ed3a1b310011, type: 2}
+  resourceType: {fileID: 11400000, guid: 82a802fe11c556c449c92464aab61ae1, type: 2}
+  resourceUnits: 10

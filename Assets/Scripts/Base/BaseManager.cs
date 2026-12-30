@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 public class BaseManager : MonoBehaviour
@@ -89,10 +90,32 @@ public class BaseManager : MonoBehaviour
     public bool TryFinishConstruction(BaseSlotData baseSlotData) => baseSlotService.TryFinishConstruction(baseSlotData);
     public bool TryDemolish(BaseSlotData baseSlotData) => baseSlotService.TryDemolish(baseSlotData);
 
+    /// <summary>Tylko te budynki mozna teraz budowac i naprawiac. Null = wszystkie. Ustawia misja.</summary>
+    public IReadOnlyList<BaseBuildingType> AllowedBuildings { get; set; }
+
+    public bool IsLockedByMission(BuildingDefinitionSO building) =>
+        building != null && AllowedBuildings != null && !AllowedBuildings.Contains(building.buildingType);
+
+    /// <summary>
+    /// Miejsce, z ktorym na razie nic nie wolno zrobic: plot w czasie pierwszej misji albo magazyn przed swoja misja.
+    /// Mapa bazy go nie pokazuje.
+    /// </summary>
+    public bool IsHiddenByMission(BaseSlotRef slotRef)
+    {
+        if (slotRef.Data.SlotState == BaseSlotState.Ruined) return IsLockedByMission(slotRef.Point.GetAttachBuildingDefinition());
+
+        return slotRef.Data.SlotState == BaseSlotState.Empty && slotRef.Point.HasBuildOptions
+            && slotRef.Point.GetAvailableBuildOptions().All(IsLockedByMission);
+    }
+
+    /// <summary>Caly budynek jest ukryty, gdy w zadnym jego pokoju nic nie wolno zrobic.</summary>
+    public bool IsHiddenByMission(BaseBuildingGroup group) =>
+        group.Rooms.All(room => TryGetSlotById(room.GetSlotId(), out BaseSlotRef slot) && IsHiddenByMission(slot));
+
     public bool CanAffordRepair(BaseSlotRef slotRef)
     {
         BuildingDefinitionSO building = slotRef.Point.GetAttachBuildingDefinition();
-        return building != null && building.canBeRepaired && resourceManager.CanAfford(building.repairCost);
+        return building != null && building.canBeRepaired && !IsLockedByMission(building) && resourceManager.CanAfford(building.repairCost);
     }
 
     /// <summary>Pobiera koszt z zasobow bazy i zaczyna naprawe.</summary>
@@ -111,7 +134,7 @@ public class BaseManager : MonoBehaviour
 
     public bool CanBuild(BaseSlotRef slotRef, BuildingDefinitionSO building)
     {
-        return building != null && building.canBeBuilt
+        return building != null && building.canBeBuilt && !IsLockedByMission(building)
             && baseSlotService.CanBuildOnSlot(slotRef.Data)
             && !slotRef.Point.IsCluttered
             && resourceManager.CanAfford(building.buildCost);

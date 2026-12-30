@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -16,9 +17,14 @@ public class CommunityMeals : MonoBehaviour
     [Tooltip("O ile mniej zdrowia i kondycji ma osoba po kolejnych dniach bez jedzenia. Dzien po ostatnim umiera.")]
     [SerializeField] private float[] hungerPenalties = { 0.15f, 0.35f, 0.7f, 0.9f };
 
-    private void Start()
+    private IEnumerator Start()
     {
         if (DayNightManager.Instance != null) DayNightManager.Instance.OnDayChanged += ServeMeal;
+
+        // posilki z polnocy, ktore minely, gdy gracz byl na wyprawie; napisy maja byc widoczne
+        int missed = GameSave.MissedMidnights;
+        while (missed > 0 && (LoadingScreenUI.IsLoading || ExpeditionTravel.IsTravelling)) yield return null;
+        for (int i = missed - 1; i >= 0; i--) ServeMeal(DayNightManager.Instance.CurrentDay - i);
     }
 
     private void OnDestroy()

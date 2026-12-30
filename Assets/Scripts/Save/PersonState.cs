@@ -11,20 +11,13 @@ public static class PersonState
     {
         CharacterCore core = person.GetCharacterCore();
         TowerLadder tower = FindTowerOf(core);
-        var data = new PersonData
-        {
-            id = person.GetInstanceGuid(),
-            character = GameCatalogSO.IdOf(core.GetCharacterSO()),
-            // spiacy lezy obok miejsca, w ktorym stoi jego agent
-            position = tower != null ? tower.Bottom : core.StandingPosition,
-            yaw = core.transform.eulerAngles.y,
-            onTower = tower != null,
-            health = core.GetComponent<Health>().CurrentHealth,
-            rangedWeapon = GameCatalogSO.IdOf(core.HasWeapon() ? core.GetWeaponItemSO() : null),
-            rangedAmmo = core.HasWeapon() ? core.GetAmmoInfo().CurrentAmmo : 0,
-            meleeWeapon = GameCatalogSO.IdOf(core.HasMeleeWeapon() ? core.GetMeleeWeaponItemSO() : null),
-            inventory = InventoryState.Capture(core.inventory),
-        };
+        PersonData data = CaptureBelongings(core);
+        data.id = person.GetInstanceGuid();
+        // spiacy lezy obok miejsca, w ktorym stoi jego agent
+        data.position = tower != null ? tower.Bottom : core.StandingPosition;
+        data.yaw = core.transform.eulerAngles.y;
+        data.onTower = tower != null;
+        data.health = core.GetComponent<Health>().CurrentHealth;
         if (core.TryGetComponent(out CharacterStamina stamina)) data.stamina = stamina.Current;
         if (core.TryGetComponent(out CharacterSkills skills)) data.skills = skills.Capture();
         if (core.TryGetComponent(out CharacterHunger hunger))
@@ -40,7 +33,7 @@ public static class PersonState
         CharacterCore core = person.GetCharacterCore();
 
         InventoryState.Restore(core.inventory, data.inventory);
-        core.RestoreWeapons(GameCatalogSO.Find<WeaponItemSO>(data.rangedWeapon), data.rangedAmmo, GameCatalogSO.Find<WeaponItemSO>(data.meleeWeapon));
+        RestoreWeapons(core, data);
 
         // glod zmniejsza maksimum, wiec idzie przed zdrowiem i kondycja
         if (data.missedMeals > 0)
@@ -54,6 +47,19 @@ public static class PersonState
 
         Place(core, data);
     }
+
+    public static void RestoreWeapons(CharacterCore core, PersonData data) =>
+        core.RestoreWeapons(GameCatalogSO.Find<WeaponItemSO>(data.rangedWeapon), data.rangedAmmo, GameCatalogSO.Find<WeaponItemSO>(data.meleeWeapon));
+
+    /// <summary>Kim jest i co niesie, bez miejsca, w ktorym stoi.</summary>
+    public static PersonData CaptureBelongings(CharacterCore core) => new()
+    {
+        character = GameCatalogSO.IdOf(core.GetCharacterSO()),
+        rangedWeapon = GameCatalogSO.IdOf(core.HasWeapon() ? core.GetWeaponItemSO() : null),
+        rangedAmmo = core.HasWeapon() ? core.GetAmmoInfo().CurrentAmmo : 0,
+        meleeWeapon = GameCatalogSO.IdOf(core.HasMeleeWeapon() ? core.GetMeleeWeaponItemSO() : null),
+        inventory = InventoryState.Capture(core.inventory),
+    };
 
     private static void Place(CharacterCore core, PersonData data)
     {

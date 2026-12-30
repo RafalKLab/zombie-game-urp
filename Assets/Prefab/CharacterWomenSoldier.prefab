@@ -946,6 +946,7 @@ GameObject:
   - component: {fileID: 7648923656131843978}
   - component: {fileID: 7666567554040099671}
   - component: {fileID: 8564595386202102751}
+  - component: {fileID: 1781329466916974815}
   m_Layer: 0
   m_Name: CharacterWomenSoldier
   m_TagString: Untagged
@@ -1041,7 +1042,7 @@ MonoBehaviour:
   cameraLookAtPoint: {fileID: 6569919186943334680}
   weaponItemSO: {fileID: 0}
   weaponSocket: {fileID: 6513108902823660232}
-  PistolSocketIdle: {fileID: 6768484130337720614}
+  PistolSocketIdle: {fileID: 5931299626722023455}
   RifleSocketIdle: {fileID: 6135674005281480289}
   eyesPoint: {fileID: 6569919186943334680}
   lineOfSightMask:
@@ -1112,6 +1113,12 @@ MonoBehaviour:
   rifleCarryWeight: 0.85
   crouchArmsLayerName: CrouchArms
   crouchBlendSpeed: 6
+  meleeGripLayerName: MeleeGrip
+  pistolDrawSpeed: 1.4
+  pistolHolsterSpeed: 1.4
+  pistolGrabTime: 0.57
+  pistolClipStart: 0.1
+  pistolClipEnd: 1.05
   aimFollowSpeed: 14
   maxAimUp: 45
   maxAimDown: 45
@@ -1243,6 +1250,9 @@ MonoBehaviour:
     m_Bits: 512
   interactableDetectCooldownMax: 0.5
   interactionPivot: {fileID: 8157266843855969934}
+  lookSideAngle: 15
+  lookUpAngle: 30
+  lookDetectInterval: 0.06
 --- !u!114 &2238612851344397658
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1261,6 +1271,8 @@ MonoBehaviour:
     idleStandMax: 6
     arriveDistance: 0.5
     navmeshSampleMaxDistance: 2
+    activityChance: 0.75
+    fidgetChance: 0.5
     idleSubState: 0
   characterAiStateDefendHelper:
     defendDetectionCooldown: 0.5
@@ -1362,6 +1374,8 @@ MonoBehaviour:
   hammerPosition: {x: 0, y: 0.09, z: 0.026}
   hammerRotation: {x: 0, y: 0, z: 78}
   fingerBend: 65
+  wristTurn: -75
+  forearmShare: 0.5
   sparksPrefab: {fileID: 8121814709422045690, guid: 2fda9823e59f00640bd4e0d1b51bb6e4, type: 3}
   hitSound: {fileID: 8300000, guid: 6b9abef69bd7cae4f92dd574093f3025, type: 3}
   hitVolume: 0.6
@@ -1401,6 +1415,21 @@ MonoBehaviour:
   riseTime: 0.05
   fadeTime: 0.35
   bodyShare: 0.5
+--- !u!114 &1781329466916974815
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2677238270325724499}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6fa0f2d2a7f1a9146a7388833ffa7a55, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::InteractableActionTransferItems
+  priority: 2
+  executePrompt: Transfer Items
+  lingerTime: 0.8
 --- !u!1 &2708121904272645449
 GameObject:
   m_ObjectHideFlags: 0
@@ -2180,6 +2209,37 @@ Transform:
   m_Children:
   - {fileID: 7036634503896955077}
   m_Father: {fileID: 5602429546069110990}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &3854253832190289193
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5931299626722023455}
+  m_Layer: 0
+  m_Name: PistolSocketBack
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5931299626722023455
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3854253832190289193}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.62304044, y: -0.21659882, z: 0.237012, w: -0.71325374}
+  m_LocalPosition: {x: 0.072, y: -0.027, z: -0.092}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 6432936610611372869}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3910591442588766076
 GameObject:
@@ -3315,6 +3375,7 @@ Transform:
   - {fileID: 1284966996048486241}
   - {fileID: 6588102472957152552}
   - {fileID: 5267498904214330410}
+  - {fileID: 5931299626722023455}
   m_Father: {fileID: 8023858359220790080}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6686817261208862073

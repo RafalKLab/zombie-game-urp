@@ -238,7 +238,11 @@ public partial class CharacterCore : MonoBehaviour, IMoveModeProvider
         health.OnDamaged += Health_OnDamaged;
         
         if (characterAnimatorFacade != null)
+        {
             characterAnimatorFacade.OnMeleeAttackHit += CharacterCore_OnMeleeAttackHit;
+            characterAnimatorFacade.OnRangedEquiped += RangedEquipped;
+            characterAnimatorFacade.OnRangedDisarm += RangedDisarmed;
+        }
     }
 
     private void OnDisable()
@@ -247,7 +251,11 @@ public partial class CharacterCore : MonoBehaviour, IMoveModeProvider
         health.OnDamaged -= Health_OnDamaged;
 
         if (characterAnimatorFacade != null)
+        {
             characterAnimatorFacade.OnMeleeAttackHit -= CharacterCore_OnMeleeAttackHit;
+            characterAnimatorFacade.OnRangedEquiped -= RangedEquipped;
+            characterAnimatorFacade.OnRangedDisarm -= RangedDisarmed;
+        }
     }
 
     private void CharacterCore_OnMeleeAttackHit()
@@ -258,6 +266,7 @@ public partial class CharacterCore : MonoBehaviour, IMoveModeProvider
     private void Health_OnDied(object sender, OnDiedEventArgs e)
     {
         isDead = true;
+        pistolModelPending = false;
 
         // Combat / actions
         ClearAttackTarget();
@@ -272,7 +281,9 @@ public partial class CharacterCore : MonoBehaviour, IMoveModeProvider
         characterAnimatorFacade.DisableAim();
         characterAnimatorFacade.DisableRifleIdle();
 
-        if (fallForward)
+        if (shotInHead)
+            characterAnimatorFacade.PlayMeleeState(HeadshotState, fallStart, HeadshotSpeed, 0.08f);
+        else if (fallForward)
             characterAnimatorFacade.PlayDeathForward(fallStart);
         else if (e.killedByWeaponTypeSO != null)
             characterAnimatorFacade.PlayWeaponDeath();
@@ -307,9 +318,7 @@ public partial class CharacterCore : MonoBehaviour, IMoveModeProvider
     private void StartMove(Vector3 target, bool run)
     {
         ClearAttackTarget();
-        characterWeaponHandler.HolsterWeapon();
-        characterAnimatorFacade?.DisableAim();
-        characterAnimatorFacade?.DisableRifleIdle();
+        HolsterWeapon();
 
         if (run) characterMoveHandler.RunTo(target);
         else characterMoveHandler.MoveTo(target);
@@ -335,17 +344,17 @@ public partial class CharacterCore : MonoBehaviour, IMoveModeProvider
     {
         if (characterWeaponHandler.GetIsPrepared() == true) return true;
 
-        characterWeaponHandler.PrepareWeapon();
+        TakeRangedInHand();
         characterAnimatorFacade?.DisableRifleIdle();
-        characterAnimatorFacade?.EnableAim(EquippedWeaponTypeSO);
+        EnableAim();
 
         return characterWeaponHandler.GetIsPrepared();
     }
 
     public void DisableAim()
     {
+        aimAfterDraw = false;
         characterAnimatorFacade?.DisableAim();
-        
     }
 
     public void EnableRifleIdle()
@@ -368,12 +377,19 @@ public partial class CharacterCore : MonoBehaviour, IMoveModeProvider
 
     public void EnableAim()
     {
+        // tulow obraca sie do celu dopiero, gdy pistolet jest juz w dloni
+        if (pistolModelPending && IsRangedInHand)
+        {
+            aimAfterDraw = true;
+            return;
+        }
+
         characterAnimatorFacade?.EnableAim(EquippedWeaponTypeSO);
     }
 
     public void HolsterWeapon()
     {
-        characterWeaponHandler.HolsterWeapon();
+        PutRangedAway();
         DisableAim();
         DisableRifleIdle();
     }
@@ -395,6 +411,7 @@ public partial class CharacterCore : MonoBehaviour, IMoveModeProvider
     {
         if (aiTarget == null) return;
         if (!characterWeaponHandler.WeaponIsReadyToShoot()) return;
+        if (characterAnimatorFacade != null && characterAnimatorFacade.IsPistolMoving) return;
 
         // Reposition when no line of sight if allowed 
         if (!HasLineOfSightToTarget(aiTarget))
@@ -846,9 +863,12 @@ public partial class CharacterCore : MonoBehaviour, IMoveModeProvider
 
     private bool HandleWeaponSwap(ItemStack itemStack, WeaponItemSO weaponItemSO)
     {
+        if (!HasRoomForPrevious(itemStack, weaponItemSO.useMelee ? meleeWeaponItemSO : this.weaponItemSO)) return false;
+
         if (weaponItemSO.useMelee == false)
         {
             // swap ranged weapon
+            FinishPistolModel();
             WeaponRuntimeState previousWeaponRuntimeState =
             characterWeaponHandler.SwapCurrentWeaponWithWeaponItem(weaponItemSO, itemStack.weaponRuntimeState);
 
@@ -885,6 +905,16 @@ public partial class CharacterCore : MonoBehaviour, IMoveModeProvider
 
             return true;
         }
+    }
+
+    /// <summary>Zamiana ma sens tylko wtedy, gdy stara bron zmiesci sie do plecaka. Inaczej by przepadla.</summary>
+    private bool HasRoomForPrevious(ItemStack taken, WeaponItemSO previous)
+    {
+        if (previous.requiredSlot == taken.definition.requiredSlot || inventory.GetAddableAmount(previous) > 0) return true;
+
+        if (IsDirectControl)
+            ItemNotifications.Notify(new CommunityMessage { icon = previous.UiIcon, title = "No room", detail = $"{previous.displayName} does not fit in the backpack", isBad = true });
+        return false;
     }
 
     private bool HandleWeaponFirstEquip(ItemStack itemStack, WeaponItemSO weaponItemSO)
@@ -926,10 +956,33 @@ public partial class CharacterCore : MonoBehaviour, IMoveModeProvider
     {
         if (isDead || ItemDropHandler.Instance == null) return false;
 
-        if (!melee) HolsterWeapon();
+        ItemStack stack = TakeEquipped(melee);
+        if (stack == null) return false;
+
+        ItemDropHandler.Instance.PutInFront(stack, transform);
+        return true;
+    }
+
+    /// <summary>Oddaje zalozona bron do czyjegos plecaka, razem z nabojami w magazynku. False, gdy tam nie ma miejsca.</summary>
+    public bool TryGiveEquipped(bool melee, Inventory to)
+    {
+        WeaponItemSO item = melee ? meleeWeaponItemSO : weaponItemSO;
+        if (isDead || item == null || to == null || to.GetAddableAmount(item) <= 0) return false;
+
+        ItemStack stack = TakeEquipped(melee);
+        return stack != null && to.InsertStack(stack);
+    }
+
+    private ItemStack TakeEquipped(bool melee)
+    {
+        if (!melee)
+        {
+            HolsterWeapon();
+            FinishPistolModel();
+        }
 
         WeaponRuntimeState dropped = melee ? characterMeleeWeaponHandler.TakeWeapon() : characterWeaponHandler.TakeWeapon();
-        if (dropped == null) return false;
+        if (dropped == null) return null;
 
         if (melee)
         {
@@ -938,15 +991,14 @@ public partial class CharacterCore : MonoBehaviour, IMoveModeProvider
         else
         {
             weaponItemSO = null;
-            IsRangedChanging = false;
+            isPlayerChangingRanged = false;
         }
         OnWeaponChanged?.Invoke();
         OnAmmoChanged?.Invoke();
 
         ItemStack stack = new ItemStack(dropped.WeaponItemSO, 1);
         stack.weaponRuntimeState = dropped;
-        ItemDropHandler.Instance.PutInFront(stack, transform);
-        return true;
+        return stack;
     }
 
     public bool TryGetRejectedAiTarget(out AiTarget rejectedTarget)

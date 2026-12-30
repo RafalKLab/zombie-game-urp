@@ -6,11 +6,13 @@ using UnityEngine;
 public static class SaveFiles
 {
     public const int SlotCount = 5;
+    /// <summary>Osobny plik na zapis automatyczny. Gracz nie wybiera go przy zapisie.</summary>
+    public const int AutoSlot = SlotCount;
 
     /// <summary>Folder zapisow. Testy moga podac inny, zeby nie ruszac zapisow gracza.</summary>
     public static string Folder { get; set; } = Path.Combine(Application.persistentDataPath, "Saves");
 
-    private static string PathOf(int slot) => Path.Combine(Folder, $"slot{slot + 1}.json");
+    private static string PathOf(int slot) => Path.Combine(Folder, slot == AutoSlot ? "autosave.json" : $"slot{slot + 1}.json");
     private static string BackupOf(int slot) => PathOf(slot) + ".bak";
 
     public static bool Exists(int slot) => File.Exists(PathOf(slot)) || File.Exists(BackupOf(slot));
@@ -66,12 +68,12 @@ public static class SaveFiles
         }
     }
 
-    /// <summary>Slot z najnowszym zapisem albo -1.</summary>
+    /// <summary>Slot z najnowszym zapisem, takze automatycznym, albo -1.</summary>
     public static int FindNewest()
     {
         int newest = -1;
         DateTime newestTime = DateTime.MinValue;
-        for (int slot = 0; slot < SlotCount; slot++)
+        for (int slot = 0; slot <= AutoSlot; slot++)
         {
             if (!TryRead(slot, out SaveData data)) continue;
 

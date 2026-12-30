@@ -21,12 +21,15 @@ public class EquippedInventoryUI : MonoBehaviour, IPointerEnterHandler, IPointer
     [SerializeField] private InventoryItemActionButtonUI dropButton;
 
     private bool hasWeapon;
+    private bool canDrop;
 
     public void Init(WeaponItemSO weaponItemSO, AmmoInfo ammoInfo, UnityAction onDrop)
     {
         hasWeapon = weaponItemSO != null;
+        // bez onDrop broni nie da sie wyrzucic, np. gdy klikniecie oddaje ja drugiej osobie
+        canDrop = onDrop != null;
         ShowHover(false);
-        if (dropButton != null) dropButton.Init("Drop", onDrop);
+        if (dropButton != null && canDrop) dropButton.Init("Drop", onDrop);
 
         if (weaponImage == null) return;
         if (weaponName == null) return;
@@ -66,6 +69,6 @@ public class EquippedInventoryUI : MonoBehaviour, IPointerEnterHandler, IPointer
     private void ShowHover(bool visible)
     {
         if (hoverMark != null) hoverMark.SetActive(visible);
-        if (dropButton != null) dropButton.gameObject.SetActive(visible);
+        if (dropButton != null) dropButton.gameObject.SetActive(visible && canDrop);
     }
 }

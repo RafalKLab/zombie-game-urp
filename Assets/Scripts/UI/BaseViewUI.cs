@@ -22,6 +22,13 @@ public class BaseViewUI : MonoBehaviour
     // otwarty budynek; null = cala mapa
     private BaseBuildingGroup openGroup;
     private bool isDetailOpen;
+    private IReadOnlyList<BaseBuildingType> shownAllowedBuildings;
+
+    private void Update()
+    {
+        // misja skonczyla sie przy otwartej mapie, wiec dochodza nowe ikonki
+        if (isActive && !isDetailOpen && shownAllowedBuildings != baseManager.AllowedBuildings) ShowLabels();
+    }
 
     #region Initialization
 
@@ -125,7 +132,8 @@ public class BaseViewUI : MonoBehaviour
     private bool IsLabelVisible(BaseViewSlotUI label)
     {
         if (openGroup != null) return label.Group == null && openGroup.Contains(label.SlotId);
-        if (label.Group != null) return true;
+        if (label.Group != null) return !baseManager.IsHiddenByMission(label.Group);
+        if (baseManager.TryGetSlotById(label.SlotId, out BaseSlotRef slot) && baseManager.IsHiddenByMission(slot)) return false;
 
         foreach (BaseViewSlotUI other in baseViewSlotUIList)
         {
@@ -141,6 +149,7 @@ public class BaseViewUI : MonoBehaviour
     private void ShowLabels()
     {
         StopShowLabelsRoutine();
+        shownAllowedBuildings = baseManager.AllowedBuildings;
 
         foreach (BaseViewSlotUI baseViewSlotUI in baseViewSlotUIList)
         {

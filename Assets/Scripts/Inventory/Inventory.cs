@@ -14,6 +14,9 @@ public class Inventory : MonoBehaviour
     [Header("Huge Slots")]
     [SerializeField] private int hugeCapacity = 2;
 
+    [Tooltip("Magazyn bez limitu: gdy brakuje miejsca, dochodzi nowe.")]
+    [SerializeField] private bool unlimited;
+
     [Header("Starting Items")]
     [SerializeField] private List<ItemStack> startingItems = new();
     [SerializeField] private bool loadStartingItemsOnAwake = true;
@@ -80,6 +83,8 @@ public class Inventory : MonoBehaviour
     public int GetAddableAmount(ItemDefinitionSO item)
     {
         if (item == null) return 0;
+
+        if (unlimited) return int.MaxValue;
 
         var target = (item.requiredSlot == InventorySlotType.Huge) ? hugeSlots : slots;
 
@@ -155,8 +160,9 @@ public class Inventory : MonoBehaviour
         }
 
         // 2) Puste sloty
-        for (int i = 0; i < target.Count; i++)
+        for (int i = 0; i < target.Count || unlimited; i++)
         {
+            if (i == target.Count) target.Add(null);
             if (target[i] != null) continue;
 
             int stackAmount = (item.requiredSlot == InventorySlotType.Huge)
@@ -244,8 +250,9 @@ public class Inventory : MonoBehaviour
             ? hugeSlots
             : slots;
 
-        for (int i = 0; i < target.Count; i++)
+        for (int i = 0; i < target.Count || unlimited; i++)
         {
+            if (i == target.Count) target.Add(null);
             if (target[i] == null)
             {
                 target[i] = stack;
@@ -259,16 +266,47 @@ public class Inventory : MonoBehaviour
         return false; // brak miejsca
     }
 
+    /// <summary>
+    /// Przenosi do innego plecaka albo magazynu. Rzeczy, ktore sie sklada, dokladaja sie do zaczetych stosow,
+    /// a to, co sie nie zmiescilo, zostaje. False, gdy nie weszlo nic.
+    /// </summary>
+    public bool MoveStack(ItemStack stack, Inventory to)
+    {
+        if (stack == null || stack.definition == null || to == null) return false;
+
+        if (!stack.definition.stackable || stack.definition.requiredSlot == InventorySlotType.Huge)
+            return to.InsertStack(stack) && RemoveStack(stack);
+
+        int left = to.TryAddReturnRemaining(stack.definition, stack.amount);
+        if (left == stack.amount) return false;
+        if (left == 0) return RemoveStack(stack);
+
+        stack.amount = left;
+        NotifyChanged();
+        return true;
+    }
+
     /// <summary>Zawartosc z zapisu gry zamiast obecnej, takze zamiast rzeczy na start.</summary>
     public void Restore(List<(int slot, ItemStack stack)> normal, List<(int slot, ItemStack stack)> huge)
     {
         EnsureInitialized();
-        Fill(slots, normal);
-        Fill(hugeSlots, huge);
+        // rzecz mogla od czasu zapisu zmienic rozmiar, np. Glock jest teraz maly
+        Fill(slots, OfSize(InventorySlotType.Normal, normal, huge));
+        Fill(hugeSlots, OfSize(InventorySlotType.Huge, huge, normal));
         NotifyChanged();
     }
 
-    private static void Fill(List<ItemStack> target, List<(int slot, ItemStack stack)> saved)
+    /// <summary>Rzeczy tego rozmiaru: najpierw te, ktore juz lezaly dobrze, potem przeniesione z drugiej listy.</summary>
+    private static List<(int slot, ItemStack stack)> OfSize(
+        InventorySlotType size, List<(int slot, ItemStack stack)> own, List<(int slot, ItemStack stack)> other)
+    {
+        List<(int slot, ItemStack stack)> result = own.FindAll(entry => entry.stack.definition.requiredSlot == size);
+        foreach ((int _, ItemStack stack) in other)
+            if (stack.definition.requiredSlot == size) result.Add((int.MaxValue, stack));
+        return result;
+    }
+
+    private void Fill(List<ItemStack> target, List<(int slot, ItemStack stack)> saved)
     {
         for (int i = 0; i < target.Count; i++) target[i] = null;
         foreach ((int slot, ItemStack stack) in saved)
@@ -276,6 +314,7 @@ public class Inventory : MonoBehaviour
             // mniejszy plecak niz przy zapisie: nadmiar trafia na wolne miejsce
             int index = slot < target.Count && target[slot] == null ? slot : target.IndexOf(null);
             if (index >= 0) target[index] = stack;
+            else if (unlimited) target.Add(stack);
         }
     }
 
@@ -283,6 +322,7 @@ public class Inventory : MonoBehaviour
     {
         if (stack == null || stack.definition == null)
             return false;
+        if (unlimited) return true;
 
         var target = stack.definition.requiredSlot == InventorySlotType.Huge
             ? hugeSlots

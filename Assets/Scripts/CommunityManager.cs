@@ -72,13 +72,26 @@ public class CommunityManager : MonoBehaviour
             CharacterSO characterSO = GameCatalogSO.Find<CharacterSO>(data.character);
             if (characterSO == null) continue;
 
+            if (data.arriving) PutAtArrival(data);
             PlayableCharacter person = Spawn(characterSO, data.position, data);
             if (data.isPlayer) SavedPlayer = person;
         }
     }
 
+    // przyszedl z innej sceny
+    private static void PutAtArrival(PersonData data)
+    {
+        data.arriving = false;
+        TravelPoint point = FindFirstObjectByType<TravelPoint>();
+        if (point == null) return;
+
+        data.position = point.Arrival.position;
+        data.yaw = point.Arrival.eulerAngles.y;
+    }
+
     private void CharacterDeathManager_OnCharacterKilled(object sender, CharacterDeathManager.CharacterKilledEventArgs e)
     {
+        FallenPerson.Mark(e.playableCharacter.GetCharacterCore());
         bool wasRemoved = spawnedPlayableCharacterDictionary.Remove(e.playableCharacter.GetInstanceGuid());
 
         if (wasRemoved)
@@ -109,27 +122,10 @@ public class CommunityManager : MonoBehaviour
 
     private PlayableCharacter Spawn(CharacterSO characterSO, Vector3 spawnPosition, PersonData saved)
     {
-        // pod wylaczonym obiektem Awake czeka, az postac dowie sie, kim jest (wspolny prefab bohaterow)
-        var waitingRoom = new GameObject("Spawning character");
-        waitingRoom.SetActive(false);
+        CharacterCore characterCore = CharacterSpawner.Create(characterSO, spawnPosition);
+        if (characterCore == null) return null;
 
-        Transform characterTransform = Instantiate(characterSO.prefab, spawnPosition, Quaternion.identity, waitingRoom.transform);
-        CharacterCore characterCore = characterTransform.GetComponent<CharacterCore>();
-        if (characterCore != null) characterCore.SetCharacterSO(characterSO);
-
-        characterTransform.SetParent(null);
-        Destroy(waitingRoom);
-
-        if (characterSO.hero != null) characterTransform.GetComponentInChildren<HeroBody>().Dress(characterSO.hero);
-
-        if (characterCore == null)
-        {
-            Debug.LogError($"Prefab {characterSO.name} missing CharacterCore!");
-            Destroy(characterTransform.gameObject);
-            return null;
-        }
-
-        PlayableCharacter playableCharacter = characterTransform.gameObject.AddComponent<PlayableCharacter>();
+        PlayableCharacter playableCharacter = characterCore.gameObject.AddComponent<PlayableCharacter>();
 
         string id = saved?.id;
         while (string.IsNullOrEmpty(id) || spawnedPlayableCharacterDictionary.ContainsKey(id))

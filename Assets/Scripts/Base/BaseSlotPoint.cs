@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Unity.AI.Navigation;
 using Unity.Cinemachine;
 using UnityEngine;
@@ -25,6 +26,8 @@ public class BaseSlotPoint : MonoBehaviour
     [SerializeField] private string placeName = "Empty slot";
 
     public IReadOnlyList<BuildingDefinitionSO> GetBuildOptions() => buildOptions;
+    /// <summary>To, co gracz widzi w wyborze: bez budynkow, ktore maja wylaczone Can Be Built.</summary>
+    public IReadOnlyList<BuildingDefinitionSO> GetAvailableBuildOptions() => buildOptions.Where(option => option.canBeBuilt).ToList();
     public bool HasBuildOptions => buildOptions.Count > 0;
     public RoomArea GetRoom() => room;
     public bool IsCluttered => room != null && !room.IsClear;

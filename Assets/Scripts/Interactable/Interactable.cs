@@ -51,6 +51,9 @@ public class Interactable : MonoBehaviour, IInteractable
 
     public Transform GetUIAnchor() => uiAnchor != null ? uiAnchor : transform;
 
+    /// <summary>Akcja dodana w czasie gry, np. przeszukanie ciala.</summary>
+    public void AddAction(IInteractableAction action) => actions.Add(action);
+
     public IReadOnlyList<IInteractableAction> GetActions(Interactor interactor)
     {
         RemoveMissingActionsFromCache();
@@ -89,6 +92,9 @@ public class Interactable : MonoBehaviour, IInteractable
 
         if (exec.Count == 0) return string.Empty;
 
+        if (exec[0] is IInteractableActionListed listed)
+            return InteractKeyLabel + " - " + listed.GetListPrompt(interactor);
+
         if (useShortcutWhenOnlyOneExecutableAction && exec.Count == 1)
             return InteractKeyLabel + " - " + exec[0].GetExecutePrompt(interactor);
 
@@ -100,13 +106,16 @@ public class Interactable : MonoBehaviour, IInteractable
         var exec = GetExecutableActions(interactor);
         if (exec.Count == 0) return InteractResult.None;
 
-        if (useShortcutWhenOnlyOneExecutableAction && exec.Count == 1)
+        if (useShortcutWhenOnlyOneExecutableAction && exec.Count == 1 && exec[0] is not IInteractableActionListed)
         {
             if (!exec[0].Execute(interactor)) return InteractResult.None;
 
             RemoveIfDepleted();
             return InteractResult.Executed;
         }
+
+        foreach (IInteractableAction action in exec)
+            if (action is IInteractableActionListed listed) listed.OnListOpened(interactor);
 
         return InteractResult.NeedsChoice;
     }

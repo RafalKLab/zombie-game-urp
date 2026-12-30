@@ -6,11 +6,14 @@ public class InteractableActionOpenExpeditionMap : MonoBehaviour, IInteractableA
     [SerializeField] private int priority = 0;
     [SerializeField] private string executePrompt = "Map";
     [SerializeField] private MainOverviewUI mainOverviewUI;
+    [Tooltip("Mapa dziala dopiero po misji 1. Puste = zawsze.")]
+    [SerializeField] private MissionManager missionManager;
 
     public int Priority => priority;
     public bool IsDepleted => false;
 
-    public bool CanExecute(Interactor interactor) => mainOverviewUI != null && mainOverviewUI.IsGameplayUi;
+    public bool CanExecute(Interactor interactor) =>
+        mainOverviewUI != null && mainOverviewUI.IsGameplayUi && (missionManager == null || missionManager.IsMapUnlocked);
 
     public bool Execute(Interactor interactor)
     {

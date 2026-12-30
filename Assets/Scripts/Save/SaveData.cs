@@ -13,6 +13,8 @@ public class SaveData
     [Tooltip("Inne w kazdej nowej grze.")]
     public string gameId;
     public string savedAt;
+    [Tooltip("Slot gracza, do ktorego nalezy ta gra. -1 = nieznany.")]
+    public int slot = -1;
     public float playSeconds;
 
     [Tooltip("Scena, w ktorej jest gracz.")]
@@ -25,6 +27,10 @@ public class SaveData
     public List<PersonData> people = new();
     [Tooltip("Stan kazdej sceny, w ktorej gracz juz byl.")]
     public List<SceneData> scenes = new();
+    [Tooltip("Miejsca, z ktorych ktos wrocil zywy.")]
+    public List<string> returnedFrom = new();
+    [Tooltip("Napad przy sklepie: czy byl, jak sie skonczyl i kto to byl.")]
+    public RobberyData robbery = new();
 
     public SceneData FindScene(string sceneName) => scenes.Find(entry => entry.scene == sceneName);
 }
@@ -36,10 +42,14 @@ public class PersonData
     public string character;
     public string scene;
     public bool isPlayer;
+    [Tooltip("Wlasnie przyszedl z innej sceny i stanie przy wejsciu, nie w zapisanym miejscu.")]
+    public bool arriving;
 
     public Vector3 position;
     public float yaw;
     public bool onTower;
+    [Tooltip("Cialo po strzale w glowe: lezy na plecach.")]
+    public bool fellBack;
 
     public float health;
     public float stamina;
@@ -82,6 +92,10 @@ public class StackData
 public class SceneData
 {
     public string scene;
+    [Tooltip("Dzien, w ktorym gracz widzial te scene ostatni raz. 0 = nieznany.")]
+    public int day;
+    [Tooltip("Ciala ludzi z osady i to, co przy sobie mieli.")]
+    public List<PersonData> bodies = new();
     public List<ResourceData> resources = new();
     public List<BaseSlotSaveData> slots = new();
     public List<ObjectData> objects = new();

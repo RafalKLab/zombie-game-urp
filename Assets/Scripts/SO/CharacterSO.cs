@@ -11,6 +11,8 @@ public class CharacterSO : ScriptableObject
     public PreviewPoseSO previewPose;
     [Tooltip("Wyglad z kreatora postaci. Wtedy prefab to wspolny CharacterHero, a mesh to mesh_hero_stage. Puste = stara postac z wlasnym modelem.")]
     public HeroLookSO hero;
+    [Tooltip("Wyglad losowany raz na gre, np. napastnik przy sklepie. Uzywany, gdy Hero jest puste.")]
+    public RobberLookSO randomLook;
 
     [Header("Identity")]
     public string characterName;

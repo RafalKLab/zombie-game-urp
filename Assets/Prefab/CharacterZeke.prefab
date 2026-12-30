@@ -444,6 +444,7 @@ GameObject:
   - component: {fileID: 2084383056866711031}
   - component: {fileID: 8867942436951582008}
   - component: {fileID: 1215519814695095340}
+  - component: {fileID: 8994329690244239623}
   m_Layer: 0
   m_Name: CharacterZeke
   m_TagString: Untagged
@@ -539,7 +540,7 @@ MonoBehaviour:
   cameraLookAtPoint: {fileID: 4298324805336489829}
   weaponItemSO: {fileID: 0}
   weaponSocket: {fileID: 1367704028181128846}
-  PistolSocketIdle: {fileID: 5036379054756461963}
+  PistolSocketIdle: {fileID: 4656559482950083093}
   RifleSocketIdle: {fileID: 6080125182333243591}
   eyesPoint: {fileID: 4298324805336489829}
   lineOfSightMask:
@@ -610,6 +611,12 @@ MonoBehaviour:
   rifleCarryWeight: 0.85
   crouchArmsLayerName: CrouchArms
   crouchBlendSpeed: 6
+  meleeGripLayerName: MeleeGrip
+  pistolDrawSpeed: 1.4
+  pistolHolsterSpeed: 1.4
+  pistolGrabTime: 0.57
+  pistolClipStart: 0.1
+  pistolClipEnd: 1.05
   aimFollowSpeed: 14
   maxAimUp: 45
   maxAimDown: 45
@@ -801,6 +808,9 @@ MonoBehaviour:
     m_Bits: 512
   interactableDetectCooldownMax: 0.5
   interactionPivot: {fileID: 2852314168334636888}
+  lookSideAngle: 15
+  lookUpAngle: 30
+  lookDetectInterval: 0.06
 --- !u!114 &6894991017151058643
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -819,6 +829,8 @@ MonoBehaviour:
     idleStandMax: 6
     arriveDistance: 0.5
     navmeshSampleMaxDistance: 2
+    activityChance: 0.75
+    fidgetChance: 0.5
     idleSubState: 0
   characterAiStateDefendHelper:
     defendDetectionCooldown: 0.5
@@ -918,6 +930,8 @@ MonoBehaviour:
   hammerPosition: {x: 0, y: 0.09, z: 0.026}
   hammerRotation: {x: 0, y: 0, z: 78}
   fingerBend: 65
+  wristTurn: -75
+  forearmShare: 0.5
   sparksPrefab: {fileID: 8121814709422045690, guid: 2fda9823e59f00640bd4e0d1b51bb6e4, type: 3}
   hitSound: {fileID: 8300000, guid: 6b9abef69bd7cae4f92dd574093f3025, type: 3}
   hitVolume: 0.6
@@ -957,6 +971,21 @@ MonoBehaviour:
   riseTime: 0.05
   fadeTime: 0.35
   bodyShare: 0.5
+--- !u!114 &8994329690244239623
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3793638073760354250}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6fa0f2d2a7f1a9146a7388833ffa7a55, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::InteractableActionTransferItems
+  priority: 2
+  executePrompt: Transfer Items
+  lingerTime: 0.8
 --- !u!1 &3837891434967049283
 GameObject:
   m_ObjectHideFlags: 0
@@ -1720,6 +1749,37 @@ MonoBehaviour:
     m_HintWeight: 1
     m_MaintainTargetPositionOffset: 0
     m_MaintainTargetRotationOffset: 0
+--- !u!1 &9178209241697104692
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4656559482950083093}
+  m_Layer: 0
+  m_Name: PistolSocketBack
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4656559482950083093
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9178209241697104692}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.62304044, y: -0.21659882, z: 0.237012, w: -0.71325374}
+  m_LocalPosition: {x: 0.072, y: -0.027, z: -0.1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3909331370684973534}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1592411206479492583
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3210,6 +3270,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 5465940246521907071, guid: b536f22e9a09e374b9111126bc6bc810, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7537791417548509936}
+    - targetCorrespondingSourceObject: {fileID: 5465940246521907071, guid: b536f22e9a09e374b9111126bc6bc810, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4656559482950083093}
     - targetCorrespondingSourceObject: {fileID: 8169382868667117632, guid: b536f22e9a09e374b9111126bc6bc810, type: 3}
       insertIndex: -1
       addedObject: {fileID: 5036379054756461963}

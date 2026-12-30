@@ -11,7 +11,12 @@ public class UiEventsManager : MonoBehaviour
     public class OnOpenStorageRequestedEventArgs : EventArgs
     {
         public Inventory inventory;
+        /// <summary>Null = zwykly magazyn bazy.</summary>
+        public string title;
     }
+
+    /// <summary>Okno z dwoma plecakami: gracza i tej osoby.</summary>
+    public event Action<CharacterCore> OnTransferRequested;
 
     private void Awake()
     {
@@ -34,11 +39,16 @@ public class UiEventsManager : MonoBehaviour
         mainOverviewUI.ToggleUiOverview(UiOverviewType.Characters);
     }
 
-    public void RequestOpenStorage(Inventory inventory)
+    public void RequestOpenStorage(Inventory inventory, string title = null)
     {
         if (inventory == null) return;
 
-        OnOpenStorageRequested?.Invoke(this, new OnOpenStorageRequestedEventArgs { inventory = inventory });
+        OnOpenStorageRequested?.Invoke(this, new OnOpenStorageRequestedEventArgs { inventory = inventory, title = title });
+    }
+
+    public void RequestTransfer(CharacterCore person)
+    {
+        if (person != null) OnTransferRequested?.Invoke(person);
     }
 
     public bool IsGameplayUi()
@@ -49,6 +59,6 @@ public class UiEventsManager : MonoBehaviour
     /// <summary>Menu na caly ekran, pod ktorym kamera zostaje za postacia, wiec po zamknieciu nie musi wracac.</summary>
     public bool KeepsPlayerCamera()
     {
-        return mainOverviewUI.IsExpeditionMapOpen;
+        return mainOverviewUI.IsExpeditionMapOpen || mainOverviewUI.IsCloseUpOpen;
     }
 }

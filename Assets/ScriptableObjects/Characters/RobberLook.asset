@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 754f00a565a67fd4a98a5ccc06ea3fcf, type: 3}
+  m_Name: RobberLook
+  m_EditorClassIdentifier: Assembly-CSharp::RobberLookSO
+  parts: {fileID: 11400000, guid: 5d404193c32a14741a5994175aa02c23, type: 2}
+  faces:
+  - Tough
+  - Heavy
+  - Sharp
+  - Scarred
+  - Eyepatch
+  - Old
+  hairs:
+  - Swept back
+  - Buzz cut
+  - Mohawk
+  - Long
+  - Undercut
+  - Dreadlocks
+  - Messy
+  - Crew cut
+  beards:
+  - Long beard
+  tops:
+  - Hoodie
+  - Bomber
+  - Long coat
+  - Biker jacket
+  - Tactical vest
+  - Parka
+  - Scrap armor
+  - Work jacket
+  pants:
+  - Cargo
+  - Combat
+  - Plain jeans
+  - Knee pads
+  - Leg wraps
+  - Shin plates
+  - Holster
+  boots:
+  - Work boots
+  - Combat boots
+  - Hiking boots
+  - Buckled boots
+  - Winter boots
+  hairColors:
+  - Brown
+  - Black
+  - Grey
+  topColors:
+  - Charcoal
+  - Slate
+  scarfColors:
+  - Red
+  pantsColors:
+  - Black
+  - Brown
+  bootsColors:
+  - Black
+  - Brown

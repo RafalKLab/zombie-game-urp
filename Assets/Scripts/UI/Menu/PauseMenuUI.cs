@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-/// <summary>Pauza w grze (Escape): zapis, wczytanie i wyjscie do menu. Czas stoi, dopoki jest otwarta.</summary>
+/// <summary>Menu w grze (Escape): zapis, wczytanie i wyjscie do menu glownego. Gra toczy sie dalej, tylko gracz nie steruje postacia.</summary>
 public class PauseMenuUI : MonoBehaviour
 {
     [SerializeField] private MainOverviewUI mainOverviewUI;
@@ -38,7 +38,7 @@ public class PauseMenuUI : MonoBehaviour
     private void Update()
     {
         if (IsOpen) buttons.SetActive(!saveSlotsUI.IsOpen);
-        if (LoadingScreenUI.IsLoading || Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame) return;
+        if (LoadingScreenUI.IsLoading || ExpeditionTravel.IsTravelling || Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame) return;
 
         if (!IsOpen)
         {
@@ -55,8 +55,6 @@ public class PauseMenuUI : MonoBehaviour
     {
         opened = this;
         window.SetActive(true);
-        Time.timeScale = 0f;
-        AudioListener.pause = true;
         GameInput.Instance.SetEnabled(false);
     }
 
@@ -64,9 +62,18 @@ public class PauseMenuUI : MonoBehaviour
     {
         opened = null;
         window.SetActive(false);
-        Time.timeScale = 1f;
-        AudioListener.pause = false;
         GameInput.Instance.SetEnabled(true);
+    }
+
+    /// <summary>Zamyka menu bez oddawania sterowania, bo gracz wlasnie zginal.</summary>
+    public static void CloseForDeath()
+    {
+        if (!IsOpen) return;
+
+        opened.confirmWindow.Hide();
+        opened.saveSlotsUI.Hide();
+        opened.window.SetActive(false);
+        opened = null;
     }
 
     private void AskToLeave() =>
