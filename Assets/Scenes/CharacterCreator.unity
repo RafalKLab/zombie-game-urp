@@ -13441,6 +13441,8 @@ MonoBehaviour:
   genders:
   - {fileID: 11400000, guid: 5d404193c32a14741a5994175aa02c23, type: 2}
   - {fileID: 11400000, guid: 5a3757552e4c85b45b092ab8555c13a3, type: 2}
+  - {fileID: 11400000, guid: f011811c187c01e4e9b2c0ee62272037, type: 2}
+  - {fileID: 11400000, guid: 634453985ad5e3b45bf3070cfcaff94d, type: 2}
   bodyPrefab: {fileID: 7168711991327441965, guid: 829c9789d7a6d8d47a8c6b32f295e63a, type: 3}
   creatorCamera: {fileID: 689720335}
   poses:
@@ -13489,6 +13491,37 @@ MonoBehaviour:
   - name: Climbing
     previewPose: {fileID: 0}
     clip: {fileID: -203655887218126122, guid: 9e05b974187255f49bdf687349dfb6ba, type: 3}
+  - name: T-pose
+    previewPose: {fileID: 0}
+    clip: {fileID: -203655887218126122, guid: a3e0bad13f0757e4bb2c8053dcdb7980, type: 3}
+  zombiePoses:
+  - name: Standing
+    previewPose: {fileID: 0}
+    clip: {fileID: -203655887218126122, guid: 1d38c05b6ae140e4fa5074876a066e29, type: 3}
+  - name: Walk
+    previewPose: {fileID: 0}
+    clip: {fileID: -203655887218126122, guid: 9e94bdf6d65498541b139c01b8a35c28, type: 3}
+  - name: Run
+    previewPose: {fileID: 0}
+    clip: {fileID: -203655887218126122, guid: 3465b0cd98794124a813195df865ff24, type: 3}
+  - name: Attack
+    previewPose: {fileID: 0}
+    clip: {fileID: 4723146814002874508, guid: e067ee6fd9c9c7b4a809e73bca8a6e3c, type: 3}
+  - name: Punch
+    previewPose: {fileID: 0}
+    clip: {fileID: -203655887218126122, guid: 100d925f91b0f9b429e69049cb7444b0, type: 3}
+  - name: Headbutt
+    previewPose: {fileID: 0}
+    clip: {fileID: -1642236219410762125, guid: e067ee6fd9c9c7b4a809e73bca8a6e3c, type: 3}
+  - name: Hit
+    previewPose: {fileID: 0}
+    clip: {fileID: -4717865956490945229, guid: e067ee6fd9c9c7b4a809e73bca8a6e3c, type: 3}
+  - name: Stand up
+    previewPose: {fileID: 0}
+    clip: {fileID: -203655887218126122, guid: b320999151c82c84eaabb7098f322460, type: 3}
+  - name: Death
+    previewPose: {fileID: 0}
+    clip: {fileID: 6059336001588132254, guid: e067ee6fd9c9c7b4a809e73bca8a6e3c, type: 3}
   - name: T-pose
     previewPose: {fileID: 0}
     clip: {fileID: -203655887218126122, guid: a3e0bad13f0757e4bb2c8053dcdb7980, type: 3}

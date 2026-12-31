@@ -26,6 +26,8 @@ public class HeroCreatorCamera : MonoBehaviour
     [Tooltip("Przesuniecie w bok (czesc odleglosci), zeby panel nie zaslanial postaci.")]
     [SerializeField] private float sideShift = 0.17f;
 
+    private const float HeadCenter = 0.06f;
+
     private float yaw = 200f;
     private float pitch = 6f;
     private float zoom;
@@ -36,6 +38,9 @@ public class HeroCreatorCamera : MonoBehaviour
     private bool isDragging;
 
     public bool IsCrowd { get; set; }
+
+    /// <summary>Zombie sie garbia: zblizenie idzie za glowa. Pusto = stala wysokosc twarzy.</summary>
+    public Transform Head { get; set; }
 
     public void ShowBody() => zoom = 0f;
 
@@ -60,7 +65,9 @@ public class HeroCreatorCamera : MonoBehaviour
         float distance = Mathf.Lerp(Mathf.Lerp(bodyDistance, faceDistance, shownZoom), crowdDistance, crowdBlend);
 
         Quaternion rotation = Quaternion.Euler(shownPitch, shownYaw, 0f);
-        Vector3 pivot = Vector3.up * height + rotation * Vector3.left * (sideShift * distance);
+        Vector3 center = Vector3.up * height;
+        if (Head != null) center = Vector3.Lerp(center, Head.position + Head.up * HeadCenter, shownZoom * (1f - crowdBlend));
+        Vector3 pivot = center + rotation * Vector3.left * (sideShift * distance);
         transform.SetPositionAndRotation(pivot - rotation * Vector3.forward * distance, rotation);
     }
 

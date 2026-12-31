@@ -24,6 +24,9 @@ public class CharacterAi : MonoBehaviour, ICharacterController
     /// <summary>Na warte mozna tez kogos obudzic.</summary>
     public bool CanGoOnWatch => CanGoToBed || (!isDead && !isAiSuspended && IsSleeping);
 
+    /// <summary>Idzie w wyznaczone miejsce i nic innego nie robi, np. wyrusza na eksploracje.</summary>
+    public bool IsWalking => mainState == MainState.Walk;
+
     /// <summary>Zaczepiony przez gracza: stoi, patrzy na niego i czeka.</summary>
     public bool IsWaiting => mainState == MainState.Wait;
     /// <summary>Kto spi, wartuje na wiezy, walczy albo ma obok zombie, nie da sie zaczepic.</summary>
@@ -69,6 +72,9 @@ public class CharacterAi : MonoBehaviour, ICharacterController
     private CharacterAiStateWaitHelper waitHelper;
     private CharacterCore waitPartner;
     private MainState stateAfterWait;
+    private Vector3 walkPoint;
+    private float walkUntil;
+    private Action walkFinished;
 
     private enum MainState
     {
@@ -79,7 +85,12 @@ public class CharacterAi : MonoBehaviour, ICharacterController
         Sleep,
         Guard,
         Wait,
+        Walk,
     }
+
+    private const float WalkArriveDistance = 1.5f;
+    // gdy droga jest zablokowana, nie probuje bez konca
+    private const float MaxWalkTime = 60f;
 
     private void Awake()
     {
@@ -128,7 +139,7 @@ public class CharacterAi : MonoBehaviour, ICharacterController
         if (characterCore.IsInBed && mainState != MainState.Sleep) return;
         if (characterCore.IsClimbing) return;
         // siedzial, gdy dostal rozkaz: najpierw wstaje, a potem zaczyna od poczatku
-        if (characterCore.IsSeated && (mainState is MainState.Defend or MainState.Build))
+        if (characterCore.IsSeated && (mainState is MainState.Defend or MainState.Build or MainState.Walk))
         {
             startsAfterStandingUp = true;
             return;
@@ -170,9 +181,22 @@ public class CharacterAi : MonoBehaviour, ICharacterController
                 if (!waitHelper.Tick()) CommandEndWait();
                 break;
 
+            case MainState.Walk:
+                TickWalk();
+                break;
+
             case MainState.Dead:
                 break;
         }
+    }
+
+    private void TickWalk()
+    {
+        if (Vector3.Distance(transform.position, walkPoint) > WalkArriveDistance && Time.time < walkUntil) return;
+
+        Action finished = walkFinished;
+        SetMainState(MainState.Idle);
+        finished?.Invoke();
     }
 
     // ===== Commands =====
@@ -254,6 +278,16 @@ public class CharacterAi : MonoBehaviour, ICharacterController
         if (IsWaiting) SetMainState(stateAfterWait);
     }
 
+    /// <summary>Idzie w to miejsce, a zombie go po drodze nie widza. Finished wola sie na miejscu, a gdy cos mu przerwie, wcale.</summary>
+    public void CommandWalk(Vector3 point, Action finished)
+    {
+        if (!CanGoToBed) return;
+
+        walkPoint = point;
+        walkFinished = finished;
+        SetMainState(MainState.Walk);
+    }
+
     // ===== Active character suspend/resume =====
 
     private void SubscribeToActiveCharacterManager()
@@ -311,7 +345,7 @@ public class CharacterAi : MonoBehaviour, ICharacterController
 
         // przejety budowniczy zwalnia miejsce, a po oddaniu sterowania sam znajdzie sobie prace
         // a spiacy sie budzi. Wartownika zastapi ktos inny
-        if (mainState is MainState.Build or MainState.Sleep or MainState.Guard or MainState.Wait) SetMainState(MainState.Idle);
+        if (mainState is MainState.Build or MainState.Sleep or MainState.Guard or MainState.Wait or MainState.Walk) SetMainState(MainState.Idle);
 
         if (mainState == MainState.Idle && characterAiStateIdleHelper != null) characterAiStateIdleHelper.Exit();
 
@@ -487,6 +521,14 @@ public class CharacterAi : MonoBehaviour, ICharacterController
                 waitHelper.Enter(waitPartner);
                 break;
 
+            case MainState.Walk:
+                ClearAttackTarget();
+                characterCore.HolsterWeapon();
+                entityAiTarget.IsHidden = true;
+                walkUntil = Time.time + MaxWalkTime;
+                characterCore.MoveTo(walkPoint);
+                break;
+
             case MainState.Dead:
                 break;
         }
@@ -499,7 +541,15 @@ public class CharacterAi : MonoBehaviour, ICharacterController
         if (exitedMainState == MainState.Sleep) sleeper.GetUp(quick: true);
         if (exitedMainState == MainState.Guard) guard.Stop();
         if (exitedMainState == MainState.Wait) waitHelper.Exit();
+        if (exitedMainState == MainState.Walk)
+        {
+            entityAiTarget.IsHidden = false;
+            characterCore.ResetPath();
+        }
     }
+
+    // osoba, ktora wyszla z bazy, znika ze sceny zywa
+    private void OnDestroy() => UnsubscribeFromActiveCharacterManager();
 
     private void CharacterCore_OnKilled(object sender, EventArgs e)
     {

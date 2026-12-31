@@ -87,6 +87,8 @@ public sealed class HitscanShooterService
             if (health.TryGetComponent(out BulletHitReaction reaction))
                 reaction.React(hit.collider, hit.point, direction, damage, delay, ignoreRoot);
 
+            if (health.IsDead && IsEnemy(target, ignoreRoot)) result.Kills++;
+
             penetrationsDone++;
 
             if (isActive)
@@ -101,6 +103,9 @@ public sealed class HitscanShooterService
 
         return result;
     }
+
+    private static bool IsEnemy(AiTarget target, Transform shooter) =>
+        shooter != null && shooter.TryGetComponent(out AiTarget own) && own.GetFaction() != target.GetFaction();
 
     private void SortByDistance(int hitCount)
     {
@@ -132,4 +137,6 @@ public struct ShotResult
     public bool DidHitSomething;
     public bool ActiveTargetKilled;
     public bool HitActiveTarget;
+    /// <summary>Ilu wrogow zabil ten strzal.</summary>
+    public int Kills;
 }

@@ -3,7 +3,7 @@ using UnityEngine;
 using Random = System.Random;
 
 /// <summary>
-/// Zestaw czesci i kolorow, z ktorych sklada sie ludzi.
+/// Zestaw czesci i kolorow, z ktorych sklada sie ludzi albo zombie.
 /// Nowa czesc: siatka do FBX z zestawem (ten sam szkielet i uklad palety) i wpis na koncu listy.
 /// </summary>
 [CreateAssetMenu(menuName = "ScriptableObjects/Hero Parts")]
@@ -14,6 +14,13 @@ public class HeroPartsSO : ScriptableObject
     {
         public string name;
         public SkinnedMeshRenderer mesh;
+    }
+
+    [Serializable]
+    public class TopPart : Part
+    {
+        [Tooltip("Tylko zombie: ta sama gora z dziura na kazda rane, w kolejnosci ran. Pusto = zawsze ta sama siatka.")]
+        public SkinnedMeshRenderer[] meshPerWound;
     }
 
     [Serializable]
@@ -54,12 +61,18 @@ public class HeroPartsSO : ScriptableObject
     private enum Slot
     {
         Hair, Brow, Top, TopTrim, Shirt, Pants, PantsCuff, Boots, Sole, Scarf, Leather, Metal, Patch, Lace, EyeWhite, Iris, Pupil, HighVisibility,
+        // tylko zombie
+        Blood, Gore, Flesh, Bone, Dirt, Teeth, TopStain, TopStainWide, PantsStain, PantsStainWide, TopDirt, PantsDirt,
     }
 
     private const int PaletteSize = 64;
     private const int SkinSize = 32;
     private const float MinShade = 0.6f;
     private const float MaxShade = 1.4f;
+    private const float ClothDirt = 0.55f;
+
+    public const int BloodLevels = 3;
+    public const int DirtLevels = 2;
 
     [Tooltip("Nazwa w kreatorze, np. Male.")]
     public string genderName;
@@ -70,9 +83,15 @@ public class HeroPartsSO : ScriptableObject
     public Part[] faces;
     public Part[] hairs;
     public Beard[] beards;
-    public Part[] tops;
+    public TopPart[] tops;
     public PantsPart[] pants;
     public BootsPart[] boots;
+
+    [Header("Zombie")]
+    public bool isZombie;
+    [Tooltip("Cialo pod ubraniem, za kazdym razem z inna rana.")]
+    public Part[] wounds;
+    public Part[] arms;
 
     [Header("Colors")]
     public ColorOption[] skinColors;
@@ -98,6 +117,17 @@ public class HeroPartsSO : ScriptableObject
     [Tooltip("Jasnosc brwi wzgledem wlosow.")]
     [SerializeField, Range(0.2f, 1f)] private float browShade = 0.75f;
 
+    [Header("Zombie colors")]
+    [SerializeField] private Color blood = new(0.33f, 0.04f, 0.035f);
+    [Tooltip("Zaschnieta krew na ubraniu.")]
+    [SerializeField] private Color driedBlood = new(0.27f, 0.035f, 0.03f);
+    [Tooltip("Wnetrze ran.")]
+    [SerializeField] private Color gore = new(0.36f, 0.04f, 0.035f);
+    [SerializeField] private Color flesh = new(0.42f, 0.11f, 0.09f);
+    [SerializeField] private Color bone = new(0.56f, 0.52f, 0.43f);
+    [SerializeField] private Color dirt = new(0.16f, 0.135f, 0.11f);
+    [SerializeField] private Color teeth = new(0.62f, 0.55f, 0.36f);
+
     [Header("Material")]
     public Material material;
 
@@ -116,6 +146,10 @@ public class HeroPartsSO : ScriptableObject
         scarfColor = random.Next(scarfColors.Length),
         pantsColor = random.Next(pantsColors.Length),
         bootsColor = random.Next(bootsColors.Length),
+        wound = isZombie ? random.Next(wounds.Length) : 0,
+        arms = isZombie ? random.Next(arms.Length) : 0,
+        blood = isZombie ? random.Next(BloodLevels) : 0,
+        dirt = isZombie ? random.Next(DirtLevels) : 0,
     };
 
     /// <summary>Po zmianie plci numery moga wyjsc poza liste drugiego zestawu.</summary>
@@ -134,6 +168,8 @@ public class HeroPartsSO : ScriptableObject
         look.scarfColor %= scarfColors.Length;
         look.pantsColor %= pantsColors.Length;
         look.bootsColor %= bootsColors.Length;
+        look.wound = isZombie ? look.wound % wounds.Length : 0;
+        look.arms = isZombie ? look.arms % arms.Length : 0;
     }
 
     public static Texture2D CreatePalette() => new(PaletteSize, PaletteSize, TextureFormat.RGBA32, false)
@@ -174,10 +210,33 @@ public class HeroPartsSO : ScriptableObject
         SetRow(pixels, Slot.Pupil, pupil);
         SetRow(pixels, Slot.HighVisibility, highVisibility);
 
+        if (isZombie) SetZombieRows(pixels, top.color, trousers.color, look);
+
         SetSkin(pixels, Pick(skinColors, look.skinColor).color, hair, beards[look.beard].stubble);
 
         palette.SetPixels(pixels);
         palette.Apply(false);
+    }
+
+    /// <summary>Plamy na ubraniu maja wlasne wiersze: bez krwi i brudu dostaja po prostu kolor ubrania.</summary>
+    private void SetZombieRows(Color[] pixels, Color top, Color trousers, HeroLook look)
+    {
+        SetRow(pixels, Slot.Blood, blood);
+        SetRow(pixels, Slot.Gore, gore);
+        SetRow(pixels, Slot.Flesh, flesh);
+        SetRow(pixels, Slot.Bone, bone);
+        SetRow(pixels, Slot.Dirt, dirt);
+        SetRow(pixels, Slot.Teeth, teeth);
+
+        Color dirtyTop = look.dirt > 0 ? Color.Lerp(top, dirt, ClothDirt) : top;
+        Color dirtyTrousers = look.dirt > 0 ? Color.Lerp(trousers, dirt, ClothDirt) : trousers;
+        SetRow(pixels, Slot.TopDirt, dirtyTop);
+        SetRow(pixels, Slot.PantsDirt, dirtyTrousers);
+
+        SetRow(pixels, Slot.TopStain, look.blood > 0 ? driedBlood : top);
+        SetRow(pixels, Slot.PantsStain, look.blood > 0 ? driedBlood : trousers);
+        SetRow(pixels, Slot.TopStainWide, look.blood > 1 ? driedBlood : top);
+        SetRow(pixels, Slot.PantsStainWide, look.blood > 1 ? driedBlood : trousers);
     }
 
     private static ColorOption Pick(ColorOption[] options, int index) => options[Mathf.Clamp(index, 0, options.Length - 1)];

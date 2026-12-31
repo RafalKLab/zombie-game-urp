@@ -17,7 +17,6 @@ public class RobberyScene : MonoBehaviour
     // tyle klatek kamera gry staje za plecami
     private const int SettleFrames = 3;
 
-    private const string ThrowState = "Robbery Throw";
     private const string PickUpState = "Robbery Pick Up";
     private const string CockyState = "Robbery Cocky";
 
@@ -76,6 +75,9 @@ public class RobberyScene : MonoBehaviour
     private DirectPlayerController controller;
     private CinemachineBrain brain;
     private CinemachineBlendDefinition normalBlend;
+
+    private HeadLook heroHead;
+    private HeadLook robberHead;
 
     private Vector3 heroVelocity;
     private Vector3 robberVelocity;
@@ -192,6 +194,8 @@ public class RobberyScene : MonoBehaviour
     {
         robber = CharacterSpawner.Create(robberCharacter, World(waitingPlace));
         robberAnimator = robber.GetComponent<CharacterAnimatorFacade>();
+        heroHead = hero.gameObject.AddComponent<HeadLook>();
+        robberHead = robber.gameObject.AddComponent<HeadLook>();
         AiTarget target = robber.GetComponent<AiTarget>();
         target.SetFaction(Faction.Player);
         target.IsHidden = true;
@@ -222,6 +226,9 @@ public class RobberyScene : MonoBehaviour
         Place(robber, robberPlace, Vector3.forward);
         ShowRobber(true);
         SetCamera(() => robber.transform.TransformPoint(0.95f, 1.62f, -1.1f), () => hero.transform.position + Vector3.up * 1.2f + Direction(new Vector3(0.35f, 0f, 0f)), 42f);
+        // najpierw sama glowa, potem reszta
+        heroHead.LookAt(FaceOf(robber));
+        robberHead.LookAt(FaceOf(hero));
         yield return new WaitForSeconds(0.5f);
         heroLook = Direction(Vector3.back);
         yield return new WaitForSeconds(1.7f);
@@ -248,32 +255,31 @@ public class RobberyScene : MonoBehaviour
         while (!Pressed()) yield return null;
         ui.HidePrompt();
 
-        // z boku: rzut
-        SetCamera(() => World(new Vector3(3.6f, 1.25f, 3.1f)), () => World(new Vector3(0.1f, 0.95f, 3.1f)), 50f);
-        TakeBagsInHands();
-        heroAnimator.PlayMeleeState(ThrowState, 1f, 1.35f, 0.1f);
-        yield return new WaitForSeconds(0.55f);
-        StartCoroutine(Throw(bags[0], World(bagPlace), 18f));
-        if (bags.Count > 1)
+        // sam asfalt, na ktory spadaja torby. Nasz czlowiek czeka dalej, zeby w kadrze nie bylo butow ani cienia
+        Place(hero, heroStepBack + Vector3.forward * 2f, Vector3.back);
+        Vector3 middle = (bagPlace + secondBagPlace) / 2f;
+        SetCamera(() => World(middle + new Vector3(1.45f, 1.5f, 0.1f)), () => World(middle), 42f);
+        TakeBagsOut();
+        yield return new WaitForSeconds(0.25f);
+        for (int i = 0; i < bags.Count; i++)
         {
-            yield return new WaitForSeconds(0.14f);
-            StartCoroutine(Throw(bags[1], World(secondBagPlace), -35f));
+            StartCoroutine(Fall(bags[i], World(i == 0 ? bagPlace : secondBagPlace), i == 0 ? 18f : -35f));
+            yield return new WaitForSeconds(0.45f);
         }
-        yield return new WaitForSeconds(1.1f);
-        heroAnimator.EndMeleeState(false, 0.3f);
-        yield return new WaitForSeconds(0.35f);
+        yield return new WaitForSeconds(0.9f);
     }
 
     private IEnumerator ComeForBags(bool canShoot, Action<bool> done)
     {
         // nisko przy torbach
         robber.DisableAim();
-        // krok w tyl, zeby miedzy nimi bylo miejsce na strzal
         Place(hero, heroStepBack, Vector3.back);
         SetCamera(() => World(new Vector3(1.75f, 0.4f, 4.75f)), () => robber.transform.position + Vector3.up * 0.85f, 48f);
         yield return Walk(robber, robberAnimator, pickUpPlace, velocity => robberVelocity = velocity, look => robberLook = look);
         robberLook = Direction(Vector3.forward);
+        robberHead.LookAt(() => World(bagPlace));
         yield return new WaitForSeconds(0.35f);
+        robberHead.Stop();
 
         robberAnimator.PlayMeleeState(PickUpState, 0.7f, 1.3f, 0.25f);
         yield return new WaitForSeconds(0.6f);
@@ -307,12 +313,15 @@ public class RobberyScene : MonoBehaviour
         hero.DrawRanged();
         for (float waited = 0f; !(hero.IsRangedInHand && !hero.IsRangedChanging) && waited < 1.5f; waited += Time.deltaTime) yield return null;
         hero.FinishRangedChange(true);
-        yield return new WaitForSeconds(0.12f);
+        yield return new WaitForSeconds(0.1f);
+        hero.EnableAim();
+        yield return new WaitForSeconds(0.45f);
 
-        // z boku: podnosi glowe i dostaje
+        // z boku: napastnik podnosi glowe i widzi wycelowana lufe
         robberAnimator.EndMeleeState(false, 0.3f);
+        robberHead.LookAt(FaceOf(hero));
         SetCamera(() => World(new Vector3(3.7f, 1.35f, 3.5f)), () => World(new Vector3(0.1f, 1.0f, 3.65f)), 50f);
-        yield return new WaitForSeconds(0.33f);
+        yield return new WaitForSeconds(0.75f);
 
         Vector3 head = HeadOf(robber).position + Vector3.up * 0.1f;
         Vector3 direction = hero.ShootAt(head);
@@ -320,6 +329,7 @@ public class RobberyScene : MonoBehaviour
         effects.PlayBlood(head, direction, 1.6f);
         GameSave.Robbery.outcome = RobberyOutcome.RobberShot;
         robberLook = Vector3.zero;
+        Destroy(robberHead);
         robber.KillByHeadshot(0.45f);
         FallenPerson.Mark(robber);
 
@@ -334,7 +344,9 @@ public class RobberyScene : MonoBehaviour
         if (effects.showBlood) BloodSplat.Spawn(effects.splatPrefab, new Vector3(body.x, robber.transform.position.y, body.z), Vector3.up, 1.7f);
         ShowHiddenZombies();
         SetCamera(() => body + Direction(new Vector3(1.1f, 0.35f, -1.3f)), () => hero.transform.position + Vector3.up * 0.75f, 48f);
-        yield return new WaitForSeconds(1.9f);
+        yield return new WaitForSeconds(0.8f);
+        hero.DisableAim();
+        yield return new WaitForSeconds(1.5f);
     }
 
     private IEnumerator TakeBags()
@@ -347,6 +359,7 @@ public class RobberyScene : MonoBehaviour
         yield return new WaitForSeconds(1.3f);
 
         robberAnimator.EndMeleeState(false, 0.35f);
+        robberHead.LookAt(FaceOf(hero));
         yield return new WaitForSeconds(0.3f);
         Transform head = HeadOf(robber);
         SetCamera(() => robber.transform.TransformPoint(-0.35f, 1.4f, 1.3f), () => head.position, 34f);
@@ -358,6 +371,7 @@ public class RobberyScene : MonoBehaviour
     private IEnumerator LeaveWithoutBags(Action goHome)
     {
         // odchodzi w las
+        robberHead.Stop();
         SetCamera(() => World(new Vector3(1.6f, 1.75f, 6.3f)), () => robber.transform.position + Vector3.up, 45f);
         robberAnimator.SetPlayerRun(true, true, false);
         Vector3 away = World(forest) - robber.transform.position;
@@ -370,6 +384,7 @@ public class RobberyScene : MonoBehaviour
 
         GameSave.Robbery.outcome = RobberyOutcome.BagsTaken;
         cameraPosition = null;
+        heroHead.Stop();
         foreach (DroppedItemStack bag in bags) Destroy(bag.gameObject);
         Destroy(robber.gameObject);
         robber = null;
@@ -396,6 +411,7 @@ public class RobberyScene : MonoBehaviour
     {
         playing = null;
         cameraPosition = null;
+        Destroy(heroHead);
         heroLook = robberLook = heroVelocity = robberVelocity = Vector3.zero;
         shotCamera.gameObject.SetActive(false);
         brain.DefaultBlend = normalBlend;
@@ -410,15 +426,14 @@ public class RobberyScene : MonoBehaviour
 
     // ===== Torby =====
 
-    private void TakeBagsInHands()
+    // czekaja nad kadrem
+    private void TakeBagsOut()
     {
-        Animator animator = hero.GetComponentInChildren<Animator>();
         foreach (ItemStack stack in FindBags(hero))
         {
             hero.inventory.RemoveStack(stack);
-            DroppedItemStack bag = ItemDropHandler.Instance.SpawnStack(stack, Vector3.zero, Quaternion.identity);
-            Transform hand = animator.GetBoneTransform(bags.Count == 0 ? HumanBodyBones.RightHand : HumanBodyBones.LeftHand);
-            Carry(bag, hand, 0);
+            DroppedItemStack bag = ItemDropHandler.Instance.SpawnStack(stack, World(new Vector3(0f, 20f, 0f)), Quaternion.identity);
+            SetColliders(bag, false);
             bags.Add(bag);
         }
     }
@@ -432,26 +447,34 @@ public class RobberyScene : MonoBehaviour
         stick.Offset = new Vector3(0f, -0.42f, 0.16f * index);
     }
 
-    private IEnumerator Throw(DroppedItemStack bag, Vector3 to, float yaw)
+    private IEnumerator Fall(DroppedItemStack bag, Vector3 to, float yaw)
     {
-        const float FlyTime = 0.42f;
-        const float Height = 0.35f;
+        const float Height = 1.5f;
+        const float Tilt = 14f;
+        const float BounceTime = 0.16f;
+        const float Bounce = 0.05f;
 
-        Destroy(bag.GetComponent<StickToHand>());
-        Vector3 from = bag.transform.position;
-        Quaternion fromRotation = bag.transform.rotation;
-        Quaternion toRotation = Quaternion.Euler(0f, travelPoint.Departure.eulerAngles.y + 90f + yaw, 0f);
-        for (float time = 0f; time < FlyTime; time += Time.deltaTime)
+        Quaternion rest = Quaternion.Euler(0f, travelPoint.Departure.eulerAngles.y + 90f + yaw, 0f);
+        float fallTime = Mathf.Sqrt(2f * Height / -Physics.gravity.y);
+        for (float time = 0f; time < fallTime; time += Time.deltaTime)
         {
-            float part = time / FlyTime;
-            bag.transform.SetPositionAndRotation(
-                Vector3.Lerp(from, to, part) + Vector3.up * (4f * Height * part * (1f - part)),
-                Quaternion.Slerp(fromRotation, toRotation, part));
+            float part = time / fallTime;
+            bag.transform.SetPositionAndRotation(to + Vector3.up * (Height * (1f - part * part)), rest * Quaternion.Euler(Tilt, 0f, Tilt * 0.6f));
             yield return null;
         }
-        bag.transform.SetPositionAndRotation(to, toRotation);
-        SetColliders(bag, true);
+
+        // ciezka torba tylko lekko podskakuje i kladzie sie plasko
         sound.PlayOneShot(bagSound);
+        for (float time = 0f; time < BounceTime; time += Time.deltaTime)
+        {
+            float part = time / BounceTime;
+            bag.transform.SetPositionAndRotation(
+                to + Vector3.up * (4f * Bounce * part * (1f - part)),
+                rest * Quaternion.Slerp(Quaternion.Euler(Tilt, 0f, Tilt * 0.6f), Quaternion.identity, part));
+            yield return null;
+        }
+        bag.transform.SetPositionAndRotation(to, rest);
+        SetColliders(bag, true);
     }
 
     private static IEnumerator Grab(DroppedItemStack bag, Transform hand, int index)
@@ -576,6 +599,11 @@ public class RobberyScene : MonoBehaviour
 
     private Vector3 World(Vector3 place) => travelPoint.Departure.TransformPoint(place);
     private Vector3 Direction(Vector3 direction) => travelPoint.Departure.TransformDirection(direction);
+    private static Func<Vector3> FaceOf(CharacterCore person)
+    {
+        Transform head = HeadOf(person);
+        return () => head.position + Vector3.up * 0.08f;
+    }
     private static Transform HeadOf(CharacterCore person) => person.GetComponentInChildren<Animator>().GetBoneTransform(HumanBodyBones.Head);
 
     // sterowanie gry jest wylaczone, wiec klawisze prosto z klawiatury i myszy

@@ -394,6 +394,22 @@ public class InventoryUI : MonoBehaviour
         label.text = $"{used} / {slots.Count}";
     }
 
+    private void Transfer(ItemStack stack, Inventory from, Inventory to)
+    {
+        if (stack == null || stack.definition == null) return;
+
+        if (!to.TryGetComponent(out CharacterCore person))
+        {
+            from.MoveStack(stack, to);
+            return;
+        }
+
+        // bron mogla trafic do reki, a wtedy plecak sie nie zmienil
+        if (!person.TryTakeFrom(from, stack)) return;
+        ShowMain();
+        if (TransferPerson != null) ShowPerson();
+    }
+
     public void ShowSecondary(Inventory inventory)
     {
         UpdateSlots(
@@ -494,7 +510,7 @@ public class InventoryUI : MonoBehaviour
                     transferBtn = Instantiate(inventoryItemTransferButton, uiSlots[uiIndex].transform);
 
                 transferBtn.gameObject.SetActive(true);
-                transferBtn.Init(itemStack, fromInventory, toInventory);
+                transferBtn.Init(() => Transfer(itemStack, fromInventory, toInventory));
             }
 
             uiIndex++;

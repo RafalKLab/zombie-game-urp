@@ -101,6 +101,10 @@ public class CharacterAnimatorFacade : MonoBehaviour
     private int buildSpeedHash;
     private int meleeSpeedHash;
     private const string MeleeLayer = "MeleeTopBody";
+    // sekunda klipu, w ktorej rece zaslaniaja glowe; stan stoi w miejscu
+    private const float FistBlockPose = 1.15f;
+    private const float FistBlockHitStart = 1f;
+    private const float FistBlockHighStart = 0.85f;
     private Coroutine freezeRoutine;
 
     private Dictionary<WeaponType, WeaponAimConfig> aimConfigMap;
@@ -174,6 +178,7 @@ public class CharacterAnimatorFacade : MonoBehaviour
         public Quaternion written;
     }
 
+    private GuardBody guardBody;
     private LookBone neck;
     private LookBone head;
     private Vector2 wantedHeadLook;
@@ -455,6 +460,24 @@ public class CharacterAnimatorFacade : MonoBehaviour
         if (animator) animator.CrossFadeInFixedTime("Death from weapon", 0.12f, 0, startTime);
     }
 
+    /// <summary>Animacja, w ktorej postac teraz jest albo do ktorej wlasnie przechodzi.</summary>
+    public int CurrentPose
+    {
+        get
+        {
+            if (!animator) return 0;
+            return animator.IsInTransition(0) ? animator.GetNextAnimatorStateInfo(0).fullPathHash : animator.GetCurrentAnimatorStateInfo(0).fullPathHash;
+        }
+    }
+
+    public bool HasPose(int pose) => animator && pose != 0 && animator.HasState(0, pose);
+
+    /// <summary>Od razu ostatnia klatka upadku.</summary>
+    public void LieDown(int pose)
+    {
+        if (animator) animator.Play(pose, 0, 1f);
+    }
+
     public void EnableRifleIdle()
     {
         if (isRifleIdle) return;
@@ -492,6 +515,13 @@ public class CharacterAnimatorFacade : MonoBehaviour
         animator.SetBool(playerRunHash, running);
         // po biegu zostaje ostatnia poza, zeby nie mignela inna w czasie przejscia
         if (running) animator.SetFloat(playerRunRifleHash, withRifle ? 1f : 0f, 0.1f, Time.deltaTime);
+    }
+
+    /// <summary>Wolac co klatke w bloku: nogi ida w bok i do tylu, a cialo patrzy przed siebie. Kucanie ma na to wlasne animacje.</summary>
+    public void HoldGuard(bool fists)
+    {
+        if (guardBody == null && !TryGetComponent(out guardBody)) guardBody = gameObject.AddComponent<GuardBody>();
+        guardBody.Hold(fists, !crouching);
     }
 
     /// <summary>Kucanie gracza. Armed: bron palna w rece (przykleka na kolano). LongGun: karabin trzymany oburacz.</summary>
@@ -592,16 +622,23 @@ public class CharacterAnimatorFacade : MonoBehaviour
     }
 
     /// <summary>Blok: rece trzymaja bron przed soba, nogi chodza normalnie.</summary>
-    public void SetMeleeBlock(bool blocking)
+    public void SetMeleeBlock(bool blocking, bool fists = false)
     {
         if (!animator) return;
 
-        animator.CrossFadeInFixedTime(blocking ? "Melee Block" : "Empty", blocking ? 0.07f : 0.18f, animator.GetLayerIndex(MeleeLayer));
+        string state = !blocking ? "Empty" : fists ? "Fist Block" : "Melee Block";
+        animator.CrossFadeInFixedTime(state, blocking ? 0.07f : 0.18f, animator.GetLayerIndex(MeleeLayer), blocking && fists ? FistBlockPose : 0f);
     }
 
-    public void PlayMeleeBlockHit()
+    public void PlayMeleeBlockHit(bool fists = false)
     {
-        if (animator) animator.CrossFadeInFixedTime("Melee Block Hit", 0.04f, animator.GetLayerIndex(MeleeLayer), 0.1f);
+        if (!animator) return;
+
+        // dwie rozne zaslony, zeby seria ciosow nie wygladala jak powtorka
+        bool high = UnityEngine.Random.value < 0.5f;
+        string state = !fists ? "Melee Block Hit" : high ? "Fist Block Hit 2" : "Fist Block Hit";
+        float start = !fists ? 0.1f : high ? FistBlockHighStart : FistBlockHitStart;
+        animator.CrossFadeInFixedTime(state, 0.04f, animator.GetLayerIndex(MeleeLayer), start);
     }
 
     /// <summary>Postac dostala: zgina sie albo leci w bok, zaleznie skad przyszedl cios (kierunek lokalny).</summary>
@@ -609,7 +646,7 @@ public class CharacterAnimatorFacade : MonoBehaviour
     {
         if (!animator) return;
 
-        string state = from.x < -0.75f ? "Hurt Left" : from.x > 0.75f ? "Hurt Right" : "Hurt Front";
+        string state = from.x < -0.75f ? "Hurt Left" : from.x > 0.75f ? "Hurt Right" : UnityEngine.Random.value < 0.5f ? "Hurt Face" : "Hurt Front";
         animator.SetFloat(meleeSpeedHash, Mathf.Clamp(1.1f / Mathf.Max(0.1f, seconds), 0.9f, 1.8f));
         animator.CrossFadeInFixedTime(state, 0.05f, 0, 0.08f);
     }

@@ -22,35 +22,49 @@ public class CharacterStamina : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float tiredStrength = 0.5f;
 
     private float current;
-    private float maxPart = 1f;
+    private float hungerPart = 1f;
+    private float fatiguePart = 1f;
+    private float fatigueRecovery = 1f;
+    private bool tooTiredToSprint;
     private float recoverAt;
 
     public float Current => current;
     /// <summary>Ile kondycji zostalo z pelnej, u glodnego nigdy nie dojdzie do 1.</summary>
     public float Normalized => current / maxStamina;
-    /// <summary>Jaka czesc pelnej kondycji postac moze teraz miec (glod to zmniejsza).</summary>
-    public float MaxPart => maxPart;
+    /// <summary>Jaka czesc pelnej kondycji postac moze teraz miec (zmniejszaja to glod i zmeczenie, liczy sie wieksza kara).</summary>
+    public float MaxPart => Mathf.Min(hungerPart, fatiguePart);
+    /// <summary>Czy bardziej ogranicza zmeczenie niz glod.</summary>
+    public bool IsLimitedByFatigue => fatiguePart < hungerPart;
     public float TiredSpeed => tiredSpeed;
     public float TiredStrength => tiredStrength;
 
-    public bool CanStartSprint => current >= minToStartSprint;
+    public bool CanStartSprint => !tooTiredToSprint && current >= minToStartSprint;
 
     private void Awake() => current = maxStamina;
 
     private void Update()
     {
-        if (Time.time >= recoverAt) current = Mathf.MoveTowards(current, maxStamina * maxPart, recoveryPerSecond * Time.deltaTime);
+        if (Time.time >= recoverAt) current = Mathf.MoveTowards(current, maxStamina * MaxPart, recoveryPerSecond * fatigueRecovery * Time.deltaTime);
     }
 
-    /// <summary>Zmienia maksimum kondycji: 1 = pelna, 0.3 = o 70% mniejsza.</summary>
+    /// <summary>Glod zmienia maksimum kondycji: 1 = pelna, 0.3 = o 70% mniejsza.</summary>
     public void SetMaxPart(float part)
     {
-        maxPart = Mathf.Clamp01(part);
-        current = Mathf.Min(current, maxStamina * maxPart);
+        hungerPart = Mathf.Clamp01(part);
+        current = Mathf.Min(current, maxStamina * MaxPart);
+    }
+
+    /// <summary>Zmeczenie: maksimum kondycji, tempo powrotu i czy mozna sprintowac.</summary>
+    public void SetFatigue(float part, float recovery, bool blocksSprint)
+    {
+        fatiguePart = Mathf.Clamp01(part);
+        fatigueRecovery = recovery;
+        tooTiredToSprint = blocksSprint;
+        current = Mathf.Min(current, maxStamina * MaxPart);
     }
 
     /// <summary>Kondycja z zapisu gry.</summary>
-    public void Restore(float stamina) => current = Mathf.Clamp(stamina, 0f, maxStamina * maxPart);
+    public void Restore(float stamina) => current = Mathf.Clamp(stamina, 0f, maxStamina * MaxPart);
 
     /// <summary>Powolne zuzycie, np. trzymanie bloku.</summary>
     public void Drain(float amount)
@@ -62,8 +76,9 @@ public class CharacterStamina : MonoBehaviour
     /// <summary>Jedna klatka sprintu. Zwraca false, gdy kondycja sie skonczyla.</summary>
     public bool DrainSprint()
     {
-        Drain(sprintCostPerSecond * Time.deltaTime);
-        return current > 0f;
+        Drain(sprintCostPerSecond * SkillEffects.SprintCost(this) * Time.deltaTime);
+        if (TryGetComponent(out CharacterExperience experience)) experience.AddSprint(Time.deltaTime);
+        return current > 0f && !tooTiredToSprint;
     }
 
     /// <summary>Zabiera kondycje. Zwraca false, gdy jej nie starczylo i cios bedzie slaby.</summary>

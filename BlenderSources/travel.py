@@ -1,4 +1,4 @@
-# Droga pod nogi idacego (powtarzalny kawalek) i drogowskaz "HOME" przy sklepie.
+# Droga pod nogi idacego (powtarzalny kawalek) stary drogowskaz "HOME", szyld farmy Millerow i zbocza lasu przy drodze.
 # Uruchomienie: blender -b -P travel.py -- <folder na fbx>
 import os
 _h5 = os.path.dirname(os.path.abspath(__file__)); _s5 = open(os.path.join(_h5, 'store_details.py'), encoding='utf-8').read(); __file__ = os.path.join(_h5, 'store_details.py')
@@ -37,4 +37,35 @@ def sign():   # przod = -y, strzalka w strone +x
     for u in (-.02, .06): w.box(u, z+.11, .03, .02, .02, .008, 'Iron'); w.box(u, z-.1, .034, .02, .02, .008, 'Iron')
     w.box(0, 1.26, 0, .13, .035, .035, 'Rust'); p.box((.0, -.075, 1.18), (.035, .02, .2), 'BarnC', (0, 7, 0)); p.box((.05, -.07, 1.16), (.035, .02, .17), 'BarnC', (0, -12, 0))   # drut i szmatka
     export('TR_HomeSign', [p.obj()])
-road(); sign(); print('DONE')
+def farm_sign():   # szyld Millerow przy drodze do sklepu: przod = -y, strzalka w strone +x
+    random.seed(17); p = P('FarmSign')
+    for s in (-1, 1):
+        p.box((s*.78, .06, .92), (.1, .1, 1.9), 'WoodGray', (U(-2, 2), 2*s, 0)); p.box((s*.78, .06, .02), (.3, .28, .1), 'DirtB', (4, 6, 20*s))
+    p.box((.62, .34, .5), (.07, .05, 1.15), 'WoodGrayB', (32, 0, 0))   # podporka z tylu
+    w = On(p, (0, 0, 0), '-y'); tilt = -1.6
+    for i, (z, du) in enumerate(((1.72, 1.96), (1.47, 1.92), (1.22, 1.98))): w.box(U(-.02, .02), z, 0, du, .235, .03, 'WhiteWash' if i != 1 else 'TrimWhite', tilt+U(-.5, .5))
+    w.box(.12, .9, 0, 1.3, .24, .03, 'WhiteWash', tilt+3.2)   # osobna deska ze strzalka
+    w.text('MILLER FARM', -.02, 1.6, .036, .43, 'BarnA', tilt); w.text('FRESH EGGS', -.02, 1.24, .036, .24, 'Iron', tilt)
+    w.text('3 MI', -.2, .885, .036, .22, 'Iron', tilt+3.2)
+    w.box(.32, .905, .031, .5, .035, .004, 'BarnA', tilt+3.2)
+    for s in (-1, 1): w.box(.52, .912+s*.045, .031, .15, .035, .004, 'BarnA', tilt+3.2-s*38)
+    # farba odlazi, szpary i zacieki rdzy pod gwozdziami
+    for i in range(34): s = U(.02, .07); w.box(U(-.9, .9), random.choice((1.72, 1.47, 1.22))+U(-.09, .09), .031, s*U(1, 3.2), s*.45, .0065, 'WoodGray', U(-14, 14))
+    for i in range(9): w.box(U(-.42, .68), .9+U(-.08, .08), .031, U(.03, .12), .018, .0065, 'WoodGray', U(-10, 10))
+    for s in (-1, 1):
+        for z in (1.72, 1.47, 1.22): w.box(s*.78, z, .031, .022, .022, .008, 'Iron'); w.box(s*.78, z-.05, .031, .012, U(.05, .09), .004, 'Rust')
+    export('TR_FarmSign', [p.obj()])
+FL = 48.
+def hill(d): return 0 if d < 17 else 15*((min(d, 80)-17)/63)**1.35
+def forest_ground():   # zbocza po obu stronach drogi, powtarzaja sie co 48 m
+    random.seed(5); p = P('Forest'); st = 3.
+    for s in (-1, 1):
+        def v(i, j): d = 17+i*st; y = -FL/2+j*st; a = (j % int(FL/st))/(FL/st)*math.tau; k = min(1, i/3); return (s*(d+k*.8*noise.noise((d*.3, math.cos(a)*2, math.sin(a)*2))), y, hill(d)-(.12 if i == 0 else 0)+k*1.3*noise.noise((d*.11+s*9, math.cos(a)*1.3, math.sin(a)*1.3)))
+        for i in range(21):
+            for j in range(int(FL/st)):
+                q = [v(i, j), v(i+1, j), v(i+1, j+1), v(i, j+1)]; q = q if s > 0 else q[::-1]
+                for tr in (((0, 1, 2), (0, 2, 3)) if (i+j) % 2 else ((0, 1, 3), (1, 2, 3))): p.mesh([q[n] for n in tr], [(0, 1, 2)], ['Grass', 'GrassB', 'GrassC', 'GrassC'][int(U(0, 3.99))])
+    export('TR_ForestGround', [p.obj()])
+if '--new' in sys.argv: farm_sign(); forest_ground()
+else: road(); sign(); farm_sign(); forest_ground()
+print('DONE')

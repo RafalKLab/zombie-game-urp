@@ -26,10 +26,10 @@ public partial class ZombieAi
     private bool diedLying;
 
     /// <summary>Lezy albo dopiero sie podnosi.</summary>
-    public bool IsDown => activeState == State.Asleep
+    public bool IsDown => activeState == State.Asleep || IsKnockedDown
         || (activeState == State.WakingUp && wakeClock < zombieAnimatorFacade.GetDownTime(sleepPose));
 
-    private bool IsDefenceless => activeState == State.Asleep || (activeState == State.WakingUp && wakeClock < DefencelessTime);
+    private bool IsDefenceless => activeState == State.Asleep || (IsKnockedDown && knockdownClock > StillFalling) || (activeState == State.WakingUp && wakeClock < DefencelessTime);
 
     /// <summary>Wysokosc rany, gdy lezy. Null = stoi.</summary>
     public float? LyingWoundHeight => diedLying || IsDown ? LyingBloodHeight : null;

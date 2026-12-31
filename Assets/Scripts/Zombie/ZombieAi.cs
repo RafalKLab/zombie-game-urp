@@ -98,6 +98,7 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
         Asleep,
         WakingUp,
         Lured,
+        KnockedDown,
     }
 
     private void Awake()
@@ -136,6 +137,7 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
         zombieAnimatorFacade.AttackEnd += ZombieAnimatorFacade_AttackEnd;
         // wylaczony i wlaczony Animator zaczyna od stania
         if (activeState == State.Asleep) FallAsleep();
+        if (IsKnockedDown) zombieAnimatorFacade.PlaySleep(KnockdownPose, 0f);
     }
 
     private void OnDisable()
@@ -182,6 +184,9 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
             case State.Lured:
                 HandleLuredState();
                 break;
+            case State.KnockedDown:
+                HandleKnockedDownState();
+                break;
         }
 
         if (attackCooldownTimer > 0f)
@@ -194,7 +199,7 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
     /// Trafienie bronia biala: przerywa atak, oglusza i odpycha. Wolac po TakeDamage,
     /// wtedy mocny cios, ktory zabil, przewraca na plecy.
     /// </summary>
-    public void TakeMeleeHit(Vector3 push, float staggerTime, float freeze, bool heavy, Transform attacker)
+    public void TakeMeleeHit(Vector3 push, float staggerTime, float freeze, bool heavy, Transform attacker, bool inFace = false)
     {
         if (IsDefenceless) KillAsleep();
         if (diedLying) return;
@@ -218,7 +223,7 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
         CancelAttack();
         if (activeState == State.WakingUp) StandReady();
         staggerTimer = Mathf.Max(staggerTimer, staggerTime);
-        zombieAnimatorFacade.PlayHit(staggerTimer);
+        zombieAnimatorFacade.PlayHit(staggerTimer, inFace);
 
         // uderzony od tylu tez rusza na napastnika
         NoticeAttacker(attacker);
@@ -390,8 +395,9 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
 
         if (result != MeleeStrikeResult.Parried) return;
 
-        MeleeWeaponTypeSO weapon = character.MeleeType;
-        TakeMeleeHit(-direction * 0.8f, weapon != null ? weapon.block.parryStun : 2f, 0.1f, false, null);
+        MeleeBlock block = character.IsMeleeInHand && character.MeleeType != null ? character.MeleeType.block
+            : UnarmedStyleSO.Current != null ? UnarmedStyleSO.Current.skilledBlock : null;
+        TakeMeleeHit(-direction * 0.8f, block != null ? block.parryStun : 2f, 0.1f, false, null);
         parried = true;
     }
 
@@ -598,6 +604,7 @@ public partial class ZombieAi : MonoBehaviour, IStealthVictim
         if (!isDeathAnimationPlayed)
         {
             if (diedLying) zombieAnimatorFacade.PlaySleep(sleepPose, 0.35f);
+            else if (knockedOut) zombieAnimatorFacade.PlayDeathKnockedOut();
             else if (fallForward) zombieAnimatorFacade.PlayDeathForward(fallForwardStart);
             else if (fallBackwards) zombieAnimatorFacade.PlayDeathBackwards();
             else zombieAnimatorFacade.PlayDeath();

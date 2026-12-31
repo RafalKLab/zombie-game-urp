@@ -25,6 +25,18 @@ public static class PersonState
             data.missedMeals = hunger.MissedMeals;
             data.hungerPenalty = hunger.Penalty;
         }
+        data.savedAtHours = DayNightManager.Instance.TotalHours;
+        if (core.TryGetComponent(out CharacterFatigue fatigue)) data.hoursAwake = fatigue.HoursAwake;
+        if (core.TryGetComponent(out CharacterStory story))
+        {
+            data.story = story.Text;
+            data.joinedDay = story.JoinedDay;
+        }
+        if (core.TryGetComponent(out CharacterExperience experience))
+        {
+            data.wasHurt = experience.WasHurt;
+            data.lastRecovery = experience.LastRecovery;
+        }
         return data;
     }
 
@@ -35,15 +47,22 @@ public static class PersonState
         InventoryState.Restore(core.inventory, data.inventory);
         RestoreWeapons(core, data);
 
-        // glod zmniejsza maksimum, wiec idzie przed zdrowiem i kondycja
+        // glod i zmeczenie zmniejszaja maksimum, wiec ida przed zdrowiem i kondycja
         if (data.missedMeals > 0)
         {
             CharacterHunger hunger = core.TryGetComponent(out CharacterHunger existing) ? existing : core.gameObject.AddComponent<CharacterHunger>();
             hunger.Restore(data.missedMeals, data.hungerPenalty);
         }
+        if (core.TryGetComponent(out CharacterFatigue fatigue))
+        {
+            // gdy gracza tu nie bylo, zostali sami dbali o sen
+            float hoursAlone = data.savedAtHours < 0f ? 0f : Mathf.Max(0f, DayNightManager.Instance.TotalHours - data.savedAtHours);
+            fatigue.Restore(data.hoursAwake, hoursAlone, Mathf.Repeat(data.savedAtHours, 24f));
+        }
         core.GetComponent<Health>().Restore(data.health);
         if (core.TryGetComponent(out CharacterStamina stamina)) stamina.Restore(data.stamina);
         if (core.TryGetComponent(out CharacterSkills skills)) skills.Restore(data.skills);
+        if (core.TryGetComponent(out CharacterExperience experience)) experience.Restore(data.wasHurt, data.lastRecovery);
 
         Place(core, data);
     }

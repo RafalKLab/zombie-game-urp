@@ -111,6 +111,7 @@ public class PlayerStealthKill
         Vector3 wound = head != null ? head.position : victimBody.position + Vector3.up * 1.5f;
 
         victim.KillByStealth(attack.victimFallStart);
+        CharacterExperience.CreditKills(core, 1, SkillType.Fighting);
 
         if (core.HeldMeleeWeapon != null) core.HeldMeleeWeapon.PlayHitFleshSound(true);
         if (type != null && type.effects != null)

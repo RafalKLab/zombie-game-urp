@@ -119,7 +119,7 @@ public partial class ZombieAi
 
     private void HearNoise(Vector3 position, float radius, Transform source)
     {
-        if (debugFreeze || health.IsDead || heldForStealth) return;
+        if (debugFreeze || health.IsDead || heldForStealth || IsKnockedDown) return;
 
         float distance = Vector3.Distance(position, transform.position);
         if (activeState == State.Asleep || activeState == State.WakingUp)

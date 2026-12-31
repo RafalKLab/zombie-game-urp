@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 /// <summary>
@@ -26,6 +27,15 @@ public class PlayerHudUI : MonoBehaviour
     [SerializeField] private Color staminaLowColor = new Color(0.86f, 0.52f, 0.18f);
     [SerializeField, Range(0f, 1f)] private float staminaLow = 0.15f;
 
+    [Header("Fatigue")]
+    [Tooltip("Ikonka przy pasku kondycji, widoczna od progu Tired.")]
+    [SerializeField] private Image fatigueIcon;
+    [Tooltip("Kolor czesci paska zabranej przez zmeczenie. Przy glodzie zostaje kolor z prefabu.")]
+    [SerializeField] private Color fatigueLostColor = new Color(0.33f, 0.40f, 0.52f, 0.9f);
+    [Tooltip("Ciemniejsze brzegi ekranu u padnietego.")]
+    [SerializeField] private Volume darkEdges;
+    [SerializeField, Min(0.01f)] private float darkEdgesSpeed = 0.5f;
+
     [Header("Weapons")]
     [SerializeField] private HudWeaponSlotUI pistolSlot;
     [SerializeField] private HudWeaponSlotUI rifleSlot;
@@ -48,6 +58,8 @@ public class PlayerHudUI : MonoBehaviour
     private CharacterCore core;
     private CharacterStamina stamina;
     private Health health;
+    private CharacterFatigue fatigue;
+    private Color hungerLostColor;
 
     private void Start()
     {
@@ -64,6 +76,7 @@ public class PlayerHudUI : MonoBehaviour
         baseShortcut.SetActive(mainOverviewUI.BaseViewEnabled);
         charactersShortcut.SetActive(mainOverviewUI.CharacterMenuEnabled);
         content.SetActive(false);
+        hungerLostColor = staminaLost.color;
     }
 
     /// <summary>Najkrotsza nazwa klawisza, np. "N" zamiast "Tab", gdy dziala jedno i drugie.</summary>
@@ -85,6 +98,7 @@ public class PlayerHudUI : MonoBehaviour
             : null;
         bool visible = active != null && mainOverviewUI.IsGameplayUi;
         if (content.activeSelf != visible) content.SetActive(visible);
+        UpdateDarkEdges(visible);
         if (!visible) return;
 
         CharacterCore activeCore = active.GetCharacterCore();
@@ -93,10 +107,12 @@ public class PlayerHudUI : MonoBehaviour
             core = activeCore;
             stamina = core.GetComponent<CharacterStamina>();
             health = core.GetComponent<Health>();
+            fatigue = core.GetComponent<CharacterFatigue>();
             healthTrail.fillAmount = health.CurrentHealth / health.FullMaxHealth;
         }
 
         UpdateBars();
+        UpdateFatigue();
         UpdateWeapons();
         if (stealthPrompt != null && stealthPrompt.activeSelf != core.StealthKillReady) stealthPrompt.SetActive(core.StealthKillReady);
     }
@@ -113,6 +129,20 @@ public class PlayerHudUI : MonoBehaviour
         float left = stamina != null ? stamina.Normalized : 1f;
         staminaFill.fillAmount = left;
         staminaFill.color = left <= staminaLow ? staminaLowColor : staminaColor;
+    }
+
+    private void UpdateFatigue()
+    {
+        bool tired = fatigue != null && fatigue.Level != FatigueLevel.Rested;
+        if (fatigueIcon.gameObject.activeSelf != tired) fatigueIcon.gameObject.SetActive(tired);
+        if (tired) fatigueIcon.color = fatigue.Stage.color;
+        staminaLost.color = stamina != null && stamina.IsLimitedByFatigue ? fatigueLostColor : hungerLostColor;
+    }
+
+    private void UpdateDarkEdges(bool visible)
+    {
+        float target = visible && fatigue != null ? fatigue.Stage.darkEdges : 0f;
+        darkEdges.weight = visible ? Mathf.MoveTowards(darkEdges.weight, target, darkEdgesSpeed * Time.deltaTime) : 0f;
     }
 
     private void UpdateWeapons()

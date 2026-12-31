@@ -1023,14 +1023,8 @@ MonoBehaviour:
   missionManager: {fileID: 0}
   mainOverviewUI: {fileID: 0}
   inventoryUI: {fileID: 0}
-  content: {fileID: 9078743050426189230}
-  titleText: {fileID: 8801179287552110927}
-  hintText: {fileID: 4124749480182676143}
-  rowTemplate: {fileID: 8666510103091675197}
-  panel: {fileID: 6951840699407637326}
-  headerHeight: 104
-  rowHeight: 36
-  bottomMargin: 14
+  panelTemplate: {fileID: 266484924036481628}
+  spacing: 12
   completedSeconds: 8
 --- !u!1 &9078743050426189230
 GameObject:
@@ -1041,6 +1035,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6689185381093740969}
+  - component: {fileID: 266484924036481628}
   m_Layer: 5
   m_Name: Content
   m_TagString: Untagged
@@ -1071,6 +1066,25 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &266484924036481628
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9078743050426189230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bdb3f9187480607448121e80aa257b02, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MissionPanelUI
+  titleText: {fileID: 8801179287552110927}
+  hintText: {fileID: 4124749480182676143}
+  rowTemplate: {fileID: 8666510103091675197}
+  panel: {fileID: 6951840699407637326}
+  headerHeight: 104
+  rowHeight: 36
+  bottomMargin: 14
 --- !u!1 &9083670469034325987
 GameObject:
   m_ObjectHideFlags: 0

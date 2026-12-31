@@ -80,6 +80,31 @@ public partial class CharacterCore
         return stack != null && TryToEquipItem(stack);
     }
 
+    /// <summary>
+    /// Bierze rzecz z magazynu albo od ciala. Bron, na ktora nie ma miejsca w plecaku, trafia od razu do reki,
+    /// a poprzednia idzie do plecaka, jesli sie tam miesci (np. Glock ustepuje karabinowi).
+    /// </summary>
+    public bool TryTakeFrom(Inventory from, ItemStack stack)
+    {
+        if (from.MoveStack(stack, inventory)) return true;
+
+        if (stack.definition is WeaponItemSO weapon && TryFreeHandFor(weapon) && TrySetWeapon(weapon, stack.weaponRuntimeState))
+            return from.RemoveStack(stack);
+
+        if (IsDirectControl)
+            ItemNotifications.Notify(new CommunityMessage { icon = stack.definition.UiIcon, title = "No room", detail = $"{stack.definition.displayName} does not fit in the backpack", isBad = true });
+        return false;
+    }
+
+    private bool TryFreeHandFor(WeaponItemSO weapon)
+    {
+        WeaponItemSO held = weapon.useMelee ? GetMeleeWeaponItemSO() : GetWeaponItemSO();
+        if (held == null) return true;
+        if (inventory.GetAddableAmount(held) <= 0) return false;
+
+        return inventory.InsertStack(TakeEquipped(weapon.useMelee));
+    }
+
     private ItemStack FindMeleeInInventory()
     {
         static bool IsMelee(WeaponItemSO w) => w.useMelee && w.meleeWeaponTypeSO != null;
@@ -203,11 +228,12 @@ public partial class CharacterCore
         float accuracy = IsTargetInWeaponEffectiveRange(aimPoint, origin)
             ? type.accuracy
             : type.accuracyOutEffectiveRange;
-        float spread = Mathf.Lerp(type.maxSpreadAngle, 0f, accuracy) * spreadMultiplier;
+        float spread = Mathf.Lerp(type.maxSpreadAngle, 0f, accuracy) * spreadMultiplier * SkillEffects.Aiming(this);
         Vector3 direction = AimSpreadService.ApplyConeSpread((aimPoint - origin).normalized, spread);
 
         ShotResult shot = hitscanShooterService.Shoot(
             origin, direction, type, transform.root, null, useHitZones: true);
+        CharacterExperience.CreditKills(this, shot.Kills, SkillType.Shooting);
         weapon.PlayShot(shot);
         weapon.PlayCooldown();
         characterWeaponHandler.UpdateAfterShot();
@@ -239,8 +265,9 @@ public partial class CharacterCore
             if (Vector3.Angle(transform.forward, toTarget) > 75f) continue;
             if (!hit.Add(target)) continue;
 
-            target.TakeDamage(type.damage);
+            target.TakeDamage(type.damage * SkillEffects.MeleeDamage(this));
             ShowMeleeHit(type, target, toTarget.normalized, null);
+            CharacterExperience.CreditHit(this, target, SkillType.Fighting);
         }
 
         if (hit.Count > 0) weapon.PlayHitFleshSound();
@@ -268,8 +295,81 @@ public partial class CharacterCore
         MeleeWeaponTypeSO type = MeleeType;
         if (isDead || weapon == null || type == null) return 0;
 
+        FindMeleeTargets(attack, type.targetableMask);
+        if (meleeTargets.Count == 0)
+        {
+            DirectDemolishHit(type.range);
+            return 0;
+        }
+
+        int hits = Mathf.Min(meleeTargets.Count, attack.maxTargets);
+        for (int i = 0; i < hits; i++)
+        {
+            Vector3 toEnemy = FlatTo(meleeTargets[i]);
+            Vector3 push = toEnemy.sqrMagnitude > 0.01f ? toEnemy.normalized : transform.forward;
+            // ogluszony idealnym blokiem dostaje mocniej
+            float counter = meleeTargets[i].TryGetComponent(out ZombieAi zombie) && zombie.IsParried ? type.block.counterDamage : 1f;
+            meleeTargets[i].TakeDamage(attack.damage * strength * counter * SkillEffects.MeleeDamage(this));
+            ShowMeleeHit(type, meleeTargets[i], push, attack, strength);
+            // spiacy zombie ginie dopiero w reakcji na cios
+            CharacterExperience.CreditHit(this, meleeTargets[i], SkillType.Fighting);
+        }
+
+        weapon.PlayHitFleshSound(attack.heavy);
+        return hits;
+    }
+
+    /// <summary>
+    /// Cios reka albo noga. Point = miejsce trafienia. Najpierw obrywa ten, w ktorego cios byl wymierzony.
+    /// Lezacy zombie od niego ginie, a stojacy moze sie przewrocic.
+    /// </summary>
+    public int DirectUnarmedHit(UnarmedStrike strike, float strength, float damagePart, float knockdownPart,
+        UnarmedStyleSO style, Transform aimed, Vector3 point, Vector3 blow)
+    {
+        if (isDead) return 0;
+
+        FindMeleeTargets(strike, style.targetableMask);
+        if (meleeTargets.Count == 0) return 0;
+
+        int first = meleeTargets.FindIndex(enemy => enemy.transform == aimed);
+        if (first > 0) (meleeTargets[0], meleeTargets[first]) = (meleeTargets[first], meleeTargets[0]);
+
+        int hits = Mathf.Min(meleeTargets.Count, strike.maxTargets);
+        for (int i = 0; i < hits; i++)
+        {
+            Health enemy = meleeTargets[i];
+            Vector3 toEnemy = FlatTo(enemy);
+            Vector3 push = toEnemy.sqrMagnitude > 0.01f ? toEnemy.normalized : transform.forward;
+            // trafiony ktos inny niz ten, w kogo cios byl wymierzony
+            if (enemy.transform != aimed) point = enemy.transform.position + Vector3.up * 1.4f;
+            enemy.TryGetComponent(out ZombieAi zombie);
+            float counter = zombie != null && zombie.IsParried ? style.skilledBlock.counterDamage : 1f;
+            enemy.TakeDamage(strike.damage * strength * damagePart * counter * SkillEffects.MeleeDamage(this));
+
+            if (zombie != null)
+            {
+                zombie.TakeMeleeHit(push * (strike.push * strength), strike.stagger * strength, strike.hitStop, strike.heavy, transform, !strike.atBody);
+                if (strike.heavy && !strike.atBody) zombie.FallKnockedOut();
+                if (UnityEngine.Random.value < strike.knockdown * strength * knockdownPart) zombie.KnockDown(transform);
+            }
+
+            if (!strike.atBody) HitRecoil.Play(enemy, blow, strike.heavy);
+
+            // piesc rzadko rozcina skore, dopiero mocny cios albo smierc
+            if (style.effects != null && (strike.heavy || enemy.IsDead))
+                style.effects.PlayBlood(point, push, enemy.IsDead ? 0.8f : 0.5f);
+            CharacterExperience.CreditHit(this, enemy, SkillType.Fighting);
+        }
+
+        style.PlayHit(point, strike.heavy);
+        return hits;
+    }
+
+    /// <summary>Wrogowie w luku i zasiegu ciosu, od najblizszego.</summary>
+    private void FindMeleeTargets(MeleeAttack attack, LayerMask mask)
+    {
         int count = Physics.OverlapSphereNonAlloc(
-            transform.position + Vector3.up, attack.reach + 0.5f, directMeleeHits, type.targetableMask, QueryTriggerInteraction.Ignore);
+            transform.position + Vector3.up, attack.reach + 0.5f, directMeleeHits, mask, QueryTriggerInteraction.Ignore);
 
         meleeTargets.Clear();
         for (int i = 0; i < count; i++)
@@ -284,26 +384,7 @@ public partial class CharacterCore
             meleeTargets.Add(enemy);
         }
 
-        if (meleeTargets.Count == 0)
-        {
-            DirectDemolishHit(type.range);
-            return 0;
-        }
-
         meleeTargets.Sort((a, b) => FlatTo(a).sqrMagnitude.CompareTo(FlatTo(b).sqrMagnitude));
-        int hits = Mathf.Min(meleeTargets.Count, attack.maxTargets);
-        for (int i = 0; i < hits; i++)
-        {
-            Vector3 toEnemy = FlatTo(meleeTargets[i]);
-            Vector3 push = toEnemy.sqrMagnitude > 0.01f ? toEnemy.normalized : transform.forward;
-            // ogluszony idealnym blokiem dostaje mocniej
-            float counter = meleeTargets[i].TryGetComponent(out ZombieAi zombie) && zombie.IsParried ? type.block.counterDamage : 1f;
-            meleeTargets[i].TakeDamage(attack.damage * strength * counter);
-            ShowMeleeHit(type, meleeTargets[i], push, attack, strength);
-        }
-
-        weapon.PlayHitFleshSound(attack.heavy);
-        return hits;
     }
 
     /// <summary>Obrona gracza (blok, ogluszenie). Puste u ludzi sterowanych przez AI: oni po prostu dostaja obrazenia.</summary>

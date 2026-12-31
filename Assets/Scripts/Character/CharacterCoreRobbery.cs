@@ -7,6 +7,7 @@ public partial class CharacterCore
     private const float HeadshotSpeed = 1.4f;
 
     private bool shotInHead;
+    private int lyingPose;
 
     /// <summary>Lezy na plecach po strzale w glowe.</summary>
     public bool FellBack => shotInHead;
@@ -36,6 +37,13 @@ public partial class CharacterCore
         weapon.PlayCooldown();
         characterWeaponHandler.UpdateAfterShot();
         return (point - origin).normalized;
+    }
+
+    /// <summary>Zabija postac, ktora od razu lezy dokladnie tak, jak przy zapisie.</summary>
+    public void KillLying(int pose)
+    {
+        lyingPose = pose;
+        health.TakeDamage(health.CurrentHealth + health.MaxHealth);
     }
 
     /// <summary>Pada na plecy. FallStart to moment animacji, w sekundach.</summary>

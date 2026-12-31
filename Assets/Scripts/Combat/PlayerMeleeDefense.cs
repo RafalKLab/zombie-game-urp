@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// Obrona gracza: blok pod prawym przyciskiem, idealny blok (wcisniety tuz przed ciosem),
-/// a po trafieniu krotkie ogluszenie i odepchniecie. Liczby bloku sa w MeleeWeaponTypeSO.
+/// a po trafieniu krotkie ogluszenie i odepchniecie. Liczby bloku sa w MeleeWeaponTypeSO, a golych rak w UnarmedStyleSO.
 /// </summary>
 public class PlayerMeleeDefense
 {
@@ -17,11 +17,13 @@ public class PlayerMeleeDefense
     private readonly CharacterCore core;
     private readonly CharacterAnimatorFacade animatorFacade;
     private readonly CharacterStamina stamina;
+    private readonly CharacterSkills skills;
 
     private float raisedAt = -10f;
     private bool parryReady;
     // blok pekl: trzeba puscic i wcisnac jeszcze raz
     private bool broken;
+    private bool blocksWithFists;
 
     private float stunTimer;
     private float noStunUntil;
@@ -37,6 +39,7 @@ public class PlayerMeleeDefense
         this.core = core;
         this.animatorFacade = animatorFacade;
         stamina = core.GetComponent<CharacterStamina>();
+        skills = core.GetComponent<CharacterSkills>();
     }
 
     public bool IsBlocking { get; private set; }
@@ -46,9 +49,13 @@ public class PlayerMeleeDefense
     /// <summary>Odepchniecie: na poczatku szybkie, na koncu wolne.</summary>
     public Vector3 PushVelocity => pushTimer > 0f ? pushVelocity * (2f * pushTimer / PushTime) : Vector3.zero;
 
-    private MeleeBlock Block => core.MeleeType != null ? core.MeleeType.block : null;
+    private static UnarmedStyleSO Fists => UnarmedStyleSO.Current;
+    private bool HandsFree => !core.IsMeleeInHand && !core.IsRangedInHand && Fists != null;
+    private MeleeBlock Block => HandsFree ? Fists.BlockAt(skills != null ? skills.GetLevel(SkillType.Fighting) : 1)
+        : core.MeleeType != null ? core.MeleeType.block : null;
 
-    public bool CanBlock => !IsStunned && core.IsMeleeInHand && !core.IsMeleeChanging && Block != null && Block.canBlock;
+    public bool CanBlock => !IsStunned && (core.IsMeleeInHand || HandsFree) && !core.IsMeleeChanging && !core.IsRangedChanging
+        && Block != null && Block.canBlock;
 
     public void Tick(bool pressed, bool held, bool attacking)
     {
@@ -85,13 +92,14 @@ public class PlayerMeleeDefense
         if (blocking == IsBlocking) return;
 
         IsBlocking = blocking;
-        animatorFacade.SetMeleeBlock(blocking);
+        if (blocking) blocksWithFists = HandsFree;
+        animatorFacade.SetMeleeBlock(blocking, blocksWithFists);
     }
 
     /// <summary>Wola to core, gdy dolatuje cios wroga.</summary>
     public MeleeStrikeResult Receive(MeleeStrike strike)
     {
-        MeleeEffectsSO effects = core.MeleeType != null ? core.MeleeType.effects : null;
+        MeleeEffectsSO effects = core.MeleeType != null ? core.MeleeType.effects : Fists != null ? Fists.effects : null;
         Vector3 toAttacker = strike.attacker.position - core.transform.position;
         toAttacker.y = 0f;
         Vector3 contact = core.transform.position + Vector3.up * 1.25f + toAttacker.normalized * 0.45f;
@@ -102,7 +110,7 @@ public class PlayerMeleeDefense
             if (parryReady && Time.time - raisedAt <= Block.parryWindow)
             {
                 if (effects != null) effects.PlayParry(contact, toAttacker);
-                animatorFacade.PlayMeleeBlockHit();
+                animatorFacade.PlayMeleeBlockHit(blocksWithFists);
                 animatorFacade.Freeze(0.1f);
                 OnShake?.Invoke(new Vector2(side * 0.8f, 0.8f));
                 return MeleeStrikeResult.Parried;
@@ -111,7 +119,7 @@ public class PlayerMeleeDefense
             if (stamina == null || stamina.Spend(strike.blockCost))
             {
                 if (effects != null) effects.PlayBlock(contact);
-                animatorFacade.PlayMeleeBlockHit();
+                animatorFacade.PlayMeleeBlockHit(blocksWithFists);
                 Push(strike.push.normalized * BlockedPush);
                 OnShake?.Invoke(new Vector2(side * 0.5f, 0.3f));
                 if (Block.damageThrough > 0f) core.TakeMeleeDamage(strike.damage * Block.damageThrough);

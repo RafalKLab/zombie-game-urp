@@ -31,6 +31,8 @@ public class ExpeditionTravel : MonoBehaviour
     [Tooltip("Jak dlugo widac osobe, ktora odchodzi.")]
     [SerializeField, Min(0f)] private float leaveTime = 4f;
     [SerializeField] private float leaveFov = 45f;
+    [Tooltip("Zombie blizej niz tyle od odchodzacego znikaja, zeby zaden nie stal przed kamera.")]
+    [SerializeField, Min(0f)] private float hideZombiesRadius = 14f;
     [Tooltip("Najkrotszy czas ujecia na nogi. Trwa dluzej, gdy scena jeszcze sie laduje.")]
     [SerializeField, Min(0f)] private float legsTime = 3.5f;
     [Tooltip("Nogi po zaladowaniu, zanim kamera sie podniesie.")]
@@ -75,6 +77,7 @@ public class ExpeditionTravel : MonoBehaviour
             return false;
         }
 
+        if (ExplorationManager.Instance != null) ExplorationManager.Instance.FinishDepartures(traveller);
         // zapis sprzed wyprawy, zanim zacznie sie droga
         if (SceneManager.GetActiveScene().name == GameSave.FirstScene) GameSave.AutoSave();
         Create().StartCoroutine(instance.TravelRoutine(traveller, scene, placeName, hours, alreadyLeft));
@@ -84,7 +87,10 @@ public class ExpeditionTravel : MonoBehaviour
     /// <summary>Gracz zginal poza domem i nikogo wiecej tu nie ma. Dalej gra ktos z tych, ktorzy zostali w domu.</summary>
     public static void PlayerDied(string personName, string homeScene)
     {
-        if (!IsTravelling && !LoadingScreenUI.IsLoading) Create().StartCoroutine(instance.DeathRoutine(personName, homeScene));
+        if (IsTravelling || LoadingScreenUI.IsLoading) return;
+
+        if (ExplorationManager.Instance != null) ExplorationManager.Instance.Close();
+        Create().StartCoroutine(instance.DeathRoutine(personName, homeScene));
     }
 
     private static ExpeditionTravel Create()
@@ -154,6 +160,7 @@ public class ExpeditionTravel : MonoBehaviour
     {
         walker.transform.rotation = point.Departure.rotation;
         cameraAtLegs = false;
+        HideZombiesNear(point.Departure.position);
         shotCamera.Lens.FieldOfView = leaveFov;
         shotCamera.transform.position = point.DepartureCamera.position;
 
@@ -166,6 +173,13 @@ public class ExpeditionTravel : MonoBehaviour
         }
         yield return fade;
         yield return WalkWhile(Fade(blackScreen, 1f));
+    }
+
+    // stan sceny jest juz zapamietany i zaraz zniknie, wiec nie trzeba ich przywracac
+    private void HideZombiesNear(Vector3 place)
+    {
+        foreach (ZombieAi zombie in FindObjectsByType<ZombieAi>(FindObjectsSortMode.None))
+            if (Vector3.Distance(zombie.transform.position, place) < hideZombiesRadius) zombie.gameObject.SetActive(false);
     }
 
     private IEnumerator WalkWhile(IEnumerator routine)
@@ -250,7 +264,7 @@ public class ExpeditionTravel : MonoBehaviour
         PersonData next = GameSave.TakeOverSomeoneIn(homeScene);
         string nextName = next != null ? GameCatalogSO.Find<CharacterSO>(next.character).characterName : null;
         yield return ShowTexts("You died", next != null
-            ? $"{personName} is dead. The body and everything on it stays there.\nYou are now {nextName}."
+            ? $"{personName} is dead. The body and everything on it stays there.\nYou are now {nextName}{(next.arriving ? ", just back from exploring" : "")}."
             : $"{personName} is dead. Nobody is left at home.");
         yield return new WaitForSeconds(deathTextTime);
 

@@ -24,6 +24,9 @@ public static class GameSave
     /// <summary>Napad przy sklepie. Zdarza sie raz w calej grze.</summary>
     public static RobberyData Robbery { get; private set; } = new();
 
+    /// <summary>Ludzie szukajacy surowcow. Trwa takze wtedy, gdy gracz jest poza baza.</summary>
+    public static ExplorationData Exploration { get; private set; } = new();
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetOnPlay()
     {
@@ -52,6 +55,7 @@ public static class GameSave
         gameId = data.gameId;
         PlaySeconds = data.playSeconds;
         Robbery = data.robbery ?? new RobberyData();
+        Exploration = data.exploration ?? new ExplorationData();
         LoadingScreenUI.Load(data.scene);
         return true;
     }
@@ -143,19 +147,38 @@ public static class GameSave
         MakePlayer(traveller);
 
         (current.day, current.timeOfDay) = DayNightManager.AddHours(current.day, current.timeOfDay, hours);
+        // w drodze sie nie spi
+        traveller.hoursAwake += hours;
+        traveller.savedAtHours = DayNightManager.TotalHoursOf(current.day, current.timeOfDay);
         return traveller;
     }
 
-    /// <summary>Po smierci gracza: losowa zywa osoba z tamtej sceny. Null, gdy nikogo nie ma.</summary>
+    /// <summary>Po smierci gracza: losowa zywa osoba z tamtej sceny, a gdy nikogo tam nie ma, pierwsza, ktora wroci z eksploracji. Null, gdy nikogo nie ma.</summary>
     public static PersonData TakeOverSomeoneIn(string sceneName)
     {
         CaptureCurrentScene(out _);
         List<PersonData> people = current.people.Where(person => person.scene == sceneName).ToList();
-        if (people.Count == 0) return null;
+        PersonData chosen = people.Count > 0 ? people[UnityEngine.Random.Range(0, people.Count)] : WaitForExplorer(sceneName);
+        if (chosen == null) return null;
 
-        PersonData chosen = people[UnityEngine.Random.Range(0, people.Count)];
         MakePlayer(chosen);
         return chosen;
+    }
+
+    // czas mija, az ktos wroci; lup odda juz ExplorationManager w bazie
+    private static PersonData WaitForExplorer(string sceneName)
+    {
+        float now = DayNightManager.TotalHoursOf(current.day, current.timeOfDay);
+        float back = now;
+        TripData trip = ExplorationSimulation.AdvanceToFirstReturn(Exploration.trips, ref back);
+        if (trip == null) return null;
+
+        (current.day, current.timeOfDay) = DayNightManager.AddHours(current.day, current.timeOfDay, back - now);
+        trip.personIsHome = true;
+        trip.person.scene = sceneName;
+        trip.person.arriving = true;
+        current.people.Add(trip.person);
+        return trip.person;
     }
 
     private static void CaptureCurrentScene(out string sceneName)
@@ -185,6 +208,7 @@ public static class GameSave
             day = DayNightManager.Instance.CurrentDay,
             timeOfDay = DayNightManager.Instance.TimeOfDay,
             robbery = Robbery,
+            exploration = Exploration,
         };
 
         if (current != null)
@@ -212,6 +236,17 @@ public static class GameSave
         ? ActiveCharacterManager.Instance.GetActivePlayableCharacter()
         : null;
 
+    /// <summary>Czy zyje ktos jeszcze, takze w innych scenach.</summary>
+    public static bool HasOtherPeople(PlayableCharacter person)
+    {
+        foreach (PlayableCharacter other in CommunityManager.Instance.GetSpawnedPlayableCharacterDictionary().Values)
+            if (other != null && other != person && !IsDying(other)) return true;
+        if (Exploration.IsAnyoneOut) return true;
+
+        string sceneName = person.gameObject.scene.name;
+        return current != null && current.people.Exists(entry => entry.scene != sceneName);
+    }
+
     // trafiony kula umiera dopiero, gdy ona doleci, ale zdrowia juz nie ma
     public static bool IsDying(PlayableCharacter person) =>
         person.GetCharacterCore().IsDead || person.GetComponent<Health>().IsDead;
@@ -237,6 +272,7 @@ public static class GameSave
         CurrentSlot = -1;
         PlaySeconds = 0f;
         Robbery = new RobberyData();
+        Exploration = new ExplorationData();
         IsFirstSavePending = false;
     }
 }

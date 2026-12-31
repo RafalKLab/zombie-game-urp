@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f1361b349f2f3c4e9ea0b110b0d3fae, type: 3}
+  m_Name: zombie5
+  m_EditorClassIdentifier: Assembly-CSharp::HeroLookSO
+  heroName: zombie5
+  parts: {fileID: 11400000, guid: f011811c187c01e4e9b2c0ee62272037, type: 2}
+  look:
+    face: 0
+    hair: 2
+    beard: 0
+    top: 10
+    pants: 0
+    boots: 3
+    skinColor: 6
+    hairColor: 0
+    eyeColor: 4
+    topColor: 2
+    scarfColor: 1
+    pantsColor: 2
+    bootsColor: 2
+    wound: 2
+    arms: 2
+    blood: 0
+    dirt: 0

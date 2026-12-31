@@ -35,7 +35,7 @@ public class CommunityMeals : MonoBehaviour
     private void ServeMeal(int day)
     {
         CharacterHunger[] people = CommunityManager.Instance.GetSpawnedPlayableCharacterDictionary().Values
-            .Where(person => person != null && !person.GetCharacterAi().IsDead)
+            .Where(person => person != null && !person.GetCharacterAi().IsDead && !ExplorationManager.WasAwayAt(person, (day - 1) * 24f))
             .Select(person => person.TryGetComponent(out CharacterHunger hunger) ? hunger : person.gameObject.AddComponent<CharacterHunger>())
             .OrderByDescending(person => person.MissedMeals)
             .ThenBy(person => person.GetComponent<Health>().CurrentHealth)
@@ -55,6 +55,14 @@ public class CommunityMeals : MonoBehaviour
         foreach (IGrouping<float, CharacterHunger> group in hungry.GroupBy(person => person.Penalty))
             Notify(NamesOf(group.ToArray(), people.Length), "Hungry: max health, stamina", $"-{Mathf.RoundToInt(group.Key * 100f)}%", true);
         foreach (CharacterHunger person in starved) Notify(NameOf(person), "Starved to death", "", true);
+    }
+
+    /// <summary>Glod kogos, kto wrocil z terenu. Na eksploracji nikt nie ginie, wiec najwyzej ostatnia kara.</summary>
+    public void RestoreHunger(PlayableCharacter person, int missedMeals)
+    {
+        int missed = Mathf.Min(missedMeals, hungerPenalties.Length);
+        CharacterHunger hunger = person.TryGetComponent(out CharacterHunger existing) ? existing : person.gameObject.AddComponent<CharacterHunger>();
+        hunger.Restore(missed, hungerPenalties[missed - 1]);
     }
 
     private void NotifyEaten(int fedCount, int peopleCount)

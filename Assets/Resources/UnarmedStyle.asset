@@ -1,0 +1,630 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8164bd04073461d4eb7b49b3fe2f2ae9, type: 3}
+  m_Name: UnarmedStyle
+  m_EditorClassIdentifier: Assembly-CSharp::UnarmedStyleSO
+  strikes:
+  - animatorState: Fist Punching
+    speed: 1.15
+    startTime: 0.28
+    hitTime: 0.5
+    chainTime: 0.72
+    endTime: 1.05
+    damage: 9
+    reach: 1.5
+    arc: 100
+    maxTargets: 1
+    staminaCost: 6
+    stagger: 0.4
+    push: 0.12
+    lunge: 0.6
+    hitStop: 0.05
+    cameraKick: {x: 0.35, y: 0.25}
+    heavy: 0
+    name: Jab
+    unlockLevel: 1
+    use: 0
+    limb: 0
+    atBody: 0
+    blow: {x: 0, y: 0, z: 1}
+    distance: 0.8
+    knockdown: 0.02
+    withWeapon: 0
+  - animatorState: Fist Cross Punch
+    speed: 1.3
+    startTime: 0.78
+    hitTime: 1.12
+    chainTime: 1.36
+    endTime: 1.75
+    damage: 13
+    reach: 1.5
+    arc: 100
+    maxTargets: 1
+    staminaCost: 9
+    stagger: 0.5
+    push: 0.25
+    lunge: 0.6
+    hitStop: 0.05
+    cameraKick: {x: 0.35, y: 0.25}
+    heavy: 0
+    name: Cross
+    unlockLevel: 1
+    use: 0
+    limb: 1
+    atBody: 0
+    blow: {x: 0, y: 0, z: 1}
+    distance: 0.78
+    knockdown: 0.06
+    withWeapon: 0
+  - animatorState: Fist Boxing
+    speed: 1.15
+    startTime: 0.12
+    hitTime: 0.43
+    chainTime: 0.68
+    endTime: 1.1
+    damage: 12
+    reach: 1.5
+    arc: 100
+    maxTargets: 1
+    staminaCost: 8
+    stagger: 0.55
+    push: 0.15
+    lunge: 0.6
+    hitStop: 0.05
+    cameraKick: {x: 0.35, y: 0.25}
+    heavy: 0
+    name: Body
+    unlockLevel: 2
+    use: 0
+    limb: 0
+    atBody: 1
+    blow: {x: 0, y: 0, z: 1}
+    distance: 0.75
+    knockdown: 0.03
+    withWeapon: 0
+  - animatorState: Fist Elbow Punch
+    speed: 1.15
+    startTime: 0.3
+    hitTime: 0.67
+    chainTime: 0.95
+    endTime: 1.4
+    damage: 22
+    reach: 1.5
+    arc: 100
+    maxTargets: 1
+    staminaCost: 14
+    stagger: 0.7
+    push: 0.35
+    lunge: 0.6
+    hitStop: 0.09
+    cameraKick: {x: 0.7, y: 0.8}
+    heavy: 1
+    name: Elbow
+    unlockLevel: 3
+    use: 1
+    limb: 2
+    atBody: 0
+    blow: {x: -0.7, y: 0, z: 0.7}
+    distance: 0.55
+    knockdown: 0.25
+    withWeapon: 0
+  - animatorState: Fist Uppercut Jab
+    speed: 1.1
+    startTime: 0.45
+    hitTime: 0.8
+    chainTime: 1
+    endTime: 1.25
+    damage: 14
+    reach: 1.5
+    arc: 100
+    maxTargets: 1
+    staminaCost: 8
+    stagger: 0.5
+    push: 0.15
+    lunge: 0.6
+    hitStop: 0.05
+    cameraKick: {x: 0.35, y: 0.25}
+    heavy: 0
+    name: Hook
+    unlockLevel: 5
+    use: 0
+    limb: 0
+    atBody: 0
+    blow: {x: 0.8, y: 0, z: 0.6}
+    distance: 0.68
+    knockdown: 0.08
+    withWeapon: 0
+  - animatorState: Fist Uppercut Jab
+    speed: 1.1
+    startTime: 1
+    hitTime: 1.4
+    chainTime: 1.58
+    endTime: 1.75
+    damage: 20
+    reach: 1.5
+    arc: 100
+    maxTargets: 1
+    staminaCost: 13
+    stagger: 0.7
+    push: 0.3
+    lunge: 0.6
+    hitStop: 0.09
+    cameraKick: {x: 0.7, y: 0.8}
+    heavy: 1
+    name: Uppercut
+    unlockLevel: 5
+    use: 1
+    limb: 1
+    atBody: 0
+    blow: {x: 0, y: 0.8, z: 0.6}
+    distance: 0.62
+    knockdown: 0.28
+    withWeapon: 0
+  - animatorState: Fist Uppercut Jab
+    speed: 1.1
+    startTime: 1.55
+    hitTime: 1.77
+    chainTime: 1.87
+    endTime: 2
+    damage: 14
+    reach: 1.5
+    arc: 100
+    maxTargets: 1
+    staminaCost: 7
+    stagger: 0.5
+    push: 0.12
+    lunge: 0.6
+    hitStop: 0.05
+    cameraKick: {x: 0.35, y: 0.25}
+    heavy: 0
+    name: Hook 2
+    unlockLevel: 8
+    use: 0
+    limb: 0
+    atBody: 0
+    blow: {x: 0.8, y: 0, z: 0.6}
+    distance: 0.68
+    knockdown: 0.08
+    withWeapon: 0
+  - animatorState: Fist Uppercut Jab
+    speed: 1.1
+    startTime: 1.82
+    hitTime: 2.03
+    chainTime: 2.13
+    endTime: 2.3
+    damage: 16
+    reach: 1.5
+    arc: 100
+    maxTargets: 1
+    staminaCost: 8
+    stagger: 0.5
+    push: 0.2
+    lunge: 0.6
+    hitStop: 0.05
+    cameraKick: {x: 0.35, y: 0.25}
+    heavy: 0
+    name: Cross 2
+    unlockLevel: 8
+    use: 0
+    limb: 1
+    atBody: 0
+    blow: {x: 0, y: 0, z: 1}
+    distance: 0.75
+    knockdown: 0.12
+    withWeapon: 0
+  - animatorState: Fist Uppercut Jab
+    speed: 1.1
+    startTime: 2.1
+    hitTime: 2.3
+    chainTime: 2.4
+    endTime: 2.5
+    damage: 12
+    reach: 1.5
+    arc: 100
+    maxTargets: 1
+    staminaCost: 6
+    stagger: 0.45
+    push: 0.1
+    lunge: 0.6
+    hitStop: 0.05
+    cameraKick: {x: 0.35, y: 0.25}
+    heavy: 0
+    name: Jab 2
+    unlockLevel: 10
+    use: 0
+    limb: 0
+    atBody: 0
+    blow: {x: 0, y: 0, z: 1}
+    distance: 0.75
+    knockdown: 0.05
+    withWeapon: 0
+  - animatorState: Fist Uppercut Jab
+    speed: 1.1
+    startTime: 2.36
+    hitTime: 2.53
+    chainTime: 2.85
+    endTime: 3.2
+    damage: 26
+    reach: 1.5
+    arc: 100
+    maxTargets: 1
+    staminaCost: 13
+    stagger: 0.9
+    push: 0.5
+    lunge: 0.6
+    hitStop: 0.09
+    cameraKick: {x: 0.7, y: 0.8}
+    heavy: 1
+    name: Uppercut 2
+    unlockLevel: 10
+    use: 0
+    limb: 1
+    atBody: 0
+    blow: {x: 0, y: 0.8, z: 0.6}
+    distance: 0.62
+    knockdown: 0.6
+    withWeapon: 0
+  - animatorState: Fist Fist Fight A
+    speed: 1.2
+    startTime: 1.8
+    hitTime: 2.1
+    chainTime: 2.3
+    endTime: 2.5
+    damage: 18
+    reach: 1.5
+    arc: 100
+    maxTargets: 1
+    staminaCost: 10
+    stagger: 0.55
+    push: 0.25
+    lunge: 0.6
+    hitStop: 0.05
+    cameraKick: {x: 0.35, y: 0.25}
+    heavy: 0
+    name: Brawl Right
+    unlockLevel: 7
+    use: 0
+    limb: 1
+    atBody: 0
+    blow: {x: -0.5, y: 0, z: 0.8}
+    distance: 0.75
+    knockdown: 0.15
+    withWeapon: 0
+  - animatorState: Fist Fist Fight A
+    speed: 1.2
+    startTime: 2.4
+    hitTime: 2.73
+    chainTime: 3
+    endTime: 3.3
+    damage: 20
+    reach: 1.5
+    arc: 100
+    maxTargets: 1
+    staminaCost: 11
+    stagger: 0.65
+    push: 0.35
+    lunge: 0.6
+    hitStop: 0.05
+    cameraKick: {x: 0.35, y: 0.25}
+    heavy: 0
+    name: Brawl Left
+    unlockLevel: 7
+    use: 0
+    limb: 0
+    atBody: 0
+    blow: {x: 0.8, y: 0, z: 0.6}
+    distance: 0.82
+    knockdown: 0.25
+    withWeapon: 0
+  - animatorState: Fist Fist Fight A
+    speed: 1.2
+    startTime: 3.2
+    hitTime: 3.7
+    chainTime: 4.05
+    endTime: 4.4
+    damage: 30
+    reach: 1.8
+    arc: 100
+    maxTargets: 1
+    staminaCost: 15
+    stagger: 0.9
+    push: 0.7
+    lunge: 0.6
+    hitStop: 0.09
+    cameraKick: {x: 0.7, y: 0.8}
+    heavy: 1
+    name: Brawl Kick
+    unlockLevel: 9
+    use: 0
+    limb: 3
+    atBody: 0
+    blow: {x: 0, y: 0, z: 1}
+    distance: 1.05
+    knockdown: 0.6
+    withWeapon: 0
+  - animatorState: Fist Cross Punch
+    speed: 1.1
+    startTime: 0.4
+    hitTime: 1.12
+    chainTime: 1.5
+    endTime: 1.95
+    damage: 20
+    reach: 1.5
+    arc: 100
+    maxTargets: 1
+    staminaCost: 16
+    stagger: 0.8
+    push: 0.5
+    lunge: 0.6
+    hitStop: 0.09
+    cameraKick: {x: 0.7, y: 0.8}
+    heavy: 1
+    name: Swing
+    unlockLevel: 1
+    use: 1
+    limb: 1
+    atBody: 0
+    blow: {x: 0, y: 0, z: 1}
+    distance: 0.78
+    knockdown: 0.2
+    withWeapon: 0
+  - animatorState: Fist Kicking
+    speed: 1.45
+    startTime: 0.7
+    hitTime: 1.23
+    chainTime: 1.6
+    endTime: 2
+    damage: 12
+    reach: 1.8
+    arc: 100
+    maxTargets: 1
+    staminaCost: 14
+    stagger: 0.8
+    push: 1.2
+    lunge: 0.6
+    hitStop: 0.05
+    cameraKick: {x: 0.35, y: 0.25}
+    heavy: 0
+    name: Front Kick
+    unlockLevel: 1
+    use: 2
+    limb: 3
+    atBody: 1
+    blow: {x: 0, y: 0, z: 1}
+    distance: 1.12
+    knockdown: 0.2
+    withWeapon: 1
+  - animatorState: Fist Roundhouse Kick
+    speed: 1.3
+    startTime: 0.45
+    hitTime: 0.95
+    chainTime: 1.35
+    endTime: 1.85
+    damage: 24
+    reach: 1.8
+    arc: 100
+    maxTargets: 1
+    staminaCost: 17
+    stagger: 0.9
+    push: 0.7
+    lunge: 0.6
+    hitStop: 0.09
+    cameraKick: {x: 0.7, y: 0.8}
+    heavy: 1
+    name: Roundhouse
+    unlockLevel: 4
+    use: 2
+    limb: 3
+    atBody: 0
+    blow: {x: 0.8, y: 0, z: 0.6}
+    distance: 1.05
+    knockdown: 0.4
+    withWeapon: 1
+  - animatorState: Fist Martelo 2
+    speed: 0.95
+    startTime: 0.05
+    hitTime: 0.47
+    chainTime: 0.75
+    endTime: 1.1
+    damage: 30
+    reach: 1.8
+    arc: 100
+    maxTargets: 1
+    staminaCost: 19
+    stagger: 1
+    push: 0.7
+    lunge: 0.6
+    hitStop: 0.09
+    cameraKick: {x: 0.7, y: 0.8}
+    heavy: 1
+    name: Head Kick
+    unlockLevel: 6
+    use: 2
+    limb: 3
+    atBody: 0
+    blow: {x: 0.8, y: 0, z: 0.6}
+    distance: 0.98
+    knockdown: 0.55
+    withWeapon: 0
+  - animatorState: Fist Chapa Giratoria 2
+    speed: 1.4
+    startTime: 1
+    hitTime: 1.8
+    chainTime: 2.1
+    endTime: 2.35
+    damage: 40
+    reach: 1.9
+    arc: 100
+    maxTargets: 1
+    staminaCost: 24
+    stagger: 1.1
+    push: 1.1
+    lunge: 0.6
+    hitStop: 0.09
+    cameraKick: {x: 0.7, y: 0.8}
+    heavy: 1
+    name: Spin Kick
+    unlockLevel: 10
+    use: 2
+    limb: 4
+    atBody: 0
+    blow: {x: 0, y: 0, z: 1}
+    distance: 1.05
+    knockdown: 0.85
+    withWeapon: 0
+  - animatorState: Fist Chapa-Giratoria
+    speed: 1.5
+    startTime: 1.4
+    hitTime: 2.28
+    chainTime: 2.6
+    endTime: 2.95
+    damage: 45
+    reach: 1.9
+    arc: 100
+    maxTargets: 1
+    staminaCost: 26
+    stagger: 1.2
+    push: 1.3
+    lunge: 0.8
+    hitStop: 0.09
+    cameraKick: {x: 0.7, y: 0.8}
+    heavy: 1
+    name: Master Spin
+    unlockLevel: 10
+    use: 3
+    limb: 3
+    atBody: 0
+    blow: {x: 0.8, y: 0, z: 0.6}
+    distance: 1
+    knockdown: 0.95
+    withWeapon: 0
+  series:
+  - unlockLevel: 1
+    strikes:
+    - Jab
+    - Cross
+  - unlockLevel: 2
+    strikes:
+    - Jab
+    - Cross
+    - Body
+  - unlockLevel: 3
+    strikes:
+    - Jab
+    - Body
+    - Elbow
+  - unlockLevel: 5
+    strikes:
+    - Cross
+    - Hook
+    - Uppercut
+  - unlockLevel: 7
+    strikes:
+    - Body
+    - Brawl Right
+    - Brawl Left
+  - unlockLevel: 8
+    strikes:
+    - Hook
+    - Uppercut
+    - Hook 2
+    - Cross 2
+  - unlockLevel: 9
+    strikes:
+    - Brawl Right
+    - Brawl Left
+    - Brawl Kick
+  - unlockLevel: 10
+    strikes:
+    - Hook
+    - Uppercut
+    - Hook 2
+    - Cross 2
+    - Jab 2
+    - Uppercut 2
+  - unlockLevel: 10
+    strikes:
+    - Cross
+    - Elbow
+    - Roundhouse
+    - Master Spin
+  finisher:
+    animatorState: Fist Kicking
+    speed: 1.3
+    startTime: 0.5
+    hitTime: 1.23
+    chainTime: 1.65
+    endTime: 2
+    damage: 60
+    reach: 2.4
+    arc: 220
+    maxTargets: 1
+    staminaCost: 12
+    stagger: 0.5
+    push: 0
+    lunge: 0.6
+    hitStop: 0.09
+    cameraKick: {x: 0.7, y: 0.8}
+    heavy: 1
+    name: Stomp
+    unlockLevel: 1
+    use: 0
+    limb: 3
+    atBody: 0
+    blow: {x: 0, y: -1, z: 0.01}
+    distance: 0.4
+    knockdown: 0
+    withWeapon: 1
+  newMoves:
+  - 'New move: body punch'
+  - 'New move: elbow strike'
+  - 'New move: roundhouse kick'
+  - 'New move: uppercut'
+  - 'New move: head kick. Better block'
+  - 'New move: heavy swings'
+  - 'New move: four-punch combo'
+  - 'New move: combo with a kick'
+  - 'Master: spinning kicks and long combos'
+  heavyHoldTime: 0.22
+  targetableMask:
+    serializedVersion: 2
+    m_Bits: 64
+  beginnerSpeed: 0.78
+  beginnerDamage: 0.65
+  beginnerKnockdown: 0.3
+  block:
+    canBlock: 1
+    parryWindow: 0
+    parryStun: 1.5
+    counterDamage: 1
+    holdCostPerSecond: 6
+    damageThrough: 0.5
+    arc: 130
+    breakStun: 1.1
+  skilledBlockLevel: 6
+  skilledBlock:
+    canBlock: 1
+    parryWindow: 0.2
+    parryStun: 1.8
+    counterDamage: 2
+    holdCostPerSecond: 5
+    damageThrough: 0.25
+    arc: 150
+    breakStun: 1
+  effects: {fileID: 11400000, guid: cd5ddd190ad12464ba38bee246e34999, type: 2}
+  hitSounds:
+  - {fileID: 8300000, guid: f6bc0f651f6a3df48a28548332fc8dd1, type: 3}
+  - {fileID: 8300000, guid: 0df773e6dd3da0640b40ddc1db891355, type: 3}
+  - {fileID: 8300000, guid: 563d005cc3bdebc4bbe832d32463f907, type: 3}
+  - {fileID: 8300000, guid: fa114a41b4d6e4948bda91b987baab84, type: 3}
+  hitVolume: 0.8
+  swingVolume: 0.25

@@ -31,6 +31,8 @@ public class SaveData
     public List<string> returnedFrom = new();
     [Tooltip("Napad przy sklepie: czy byl, jak sie skonczyl i kto to byl.")]
     public RobberyData robbery = new();
+    [Tooltip("Kto szuka teraz surowcow i co ostatnio przyniesiono.")]
+    public ExplorationData exploration = new();
 
     public SceneData FindScene(string sceneName) => scenes.Find(entry => entry.scene == sceneName);
 }
@@ -50,11 +52,25 @@ public class PersonData
     public bool onTower;
     [Tooltip("Cialo po strzale w glowe: lezy na plecach.")]
     public bool fellBack;
+    [Tooltip("Cialo: animacja, w ktorej lezy. 0 = zapis sprzed tej liczby.")]
+    public int lyingPose;
 
     public float health;
     public float stamina;
     public int missedMeals;
     public float hungerPenalty;
+    [Tooltip("Ile godzin gry bez snu.")]
+    public float hoursAwake;
+    [Tooltip("Godzina gry (od poczatku), z ktorej jest ten zapis. -1 = nieznana.")]
+    public float savedAtHours = -1f;
+
+    public string story;
+    [Tooltip("Dzien gry, w ktorym osoba dolaczyla do grupy.")]
+    public int joinedDay = 1;
+    [Tooltip("Ciezko ranna, jeszcze nie wyleczona.")]
+    public bool wasHurt;
+    [Tooltip("Godzina gry, o ktorej ostatnio nauczyla sie czegos z ran. -1 = nigdy.")]
+    public float lastRecovery = -1f;
 
     public string rangedWeapon;
     public int rangedAmmo;

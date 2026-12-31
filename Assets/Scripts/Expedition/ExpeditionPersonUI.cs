@@ -23,13 +23,14 @@ public class ExpeditionPersonUI : MonoBehaviour
         person = newPerson;
         CharacterSO character = person.GetCharacterCore().GetCharacterSO();
         Health health = person.GetComponent<Health>();
-        bool hungry = person.TryGetComponent(out CharacterHunger hunger) && hunger.MissedMeals > 0;
+        // rany widac po liczbach, wiec tu tylko zmeczenie i glod
+        string condition = string.Join(", ", PersonCondition.Describe(person, withInjuries: false)).ToLowerInvariant();
 
         portrait.sprite = character.sprite;
         portrait.enabled = character.sprite != null;
         nameText.text = character.characterName;
         nameText.color = selected ? selectedColor : normalColor;
-        healthText.text = $"{Mathf.CeilToInt(health.CurrentHealth)}/{Mathf.CeilToInt(health.FullMaxHealth)}" + (hungry ? "  hungry" : "");
+        healthText.text = $"{Mathf.CeilToInt(health.CurrentHealth)}/{Mathf.CeilToInt(health.FullMaxHealth)}" + (condition.Length > 0 ? $"  {condition}" : "");
         healthFill.fillAmount = health.CurrentHealth / health.FullMaxHealth;
         selectedMark.SetActive(selected);
 

@@ -32,6 +32,16 @@ public class SelectCharacterStage : MonoBehaviour
 
     public bool IsActive => selectCharacterStageIsActive;
 
+    /// <summary>Osoba, na ktora patrzy kamera. Moze byc pusta.</summary>
+    public PlayableCharacter FocusedCharacter
+    {
+        get
+        {
+            CharacterPreviewSlot slot = FindSlotByNavigationIndex(currentSelectedNavigationIndex);
+            return slot != null ? slot.GetAssignedPlayableCharacter() : null;
+        }
+    }
+
     private void Awake()
     {
         GenerateSlots();

@@ -1,6 +1,6 @@
 using System;
 
-/// <summary>Wyglad jednego czlowieka: numery czesci i kolorow z HeroPartsSO.</summary>
+/// <summary>Wyglad jednego czlowieka albo zombie: numery czesci i kolorow z HeroPartsSO.</summary>
 [Serializable]
 public class HeroLook
 {
@@ -20,6 +20,14 @@ public class HeroLook
     public int scarfColor;
     public int pantsColor;
     public int bootsColor;
+
+    // tylko zombie
+    public int wound;
+    public int arms;
+    /// <summary>0 = bez krwi na ubraniu, 1 = troche, 2 = duzo.</summary>
+    public int blood;
+    /// <summary>0 = czyste ubranie, 1 = brudne.</summary>
+    public int dirt;
 
     public HeroLook Clone() => (HeroLook)MemberwiseClone();
 }

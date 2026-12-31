@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 public class CommunityManager : MonoBehaviour
@@ -103,6 +104,26 @@ public class CommunityManager : MonoBehaviour
         }
     }
 
+    /// <summary>Osoba wychodzi z tej sceny zywa. Jej stan trzeba zapamietac wczesniej.</summary>
+    public void Leave(PlayableCharacter person)
+    {
+        if (!spawnedPlayableCharacterDictionary.Remove(person.GetInstanceGuid())) return;
+
+        OnPlayableCharacterRemoved?.Invoke(this, new OnPlayableCharacterRemovedEventArgs { playableCharacter = person });
+        Destroy(person.gameObject);
+    }
+
+    /// <summary>Osoba wraca do tej sceny. AtRoad: widac, jak wchodzi droga, inaczej jest juz w bazie. Null, gdy tej postaci nie ma w grze.</summary>
+    public PlayableCharacter ComeBack(PersonData data, bool atRoad)
+    {
+        CharacterSO characterSO = GameCatalogSO.Find<CharacterSO>(data.character);
+        if (characterSO == null) return null;
+
+        if (atRoad) PutAtArrival(data);
+        else data.position = GetSpawnPointNearby();
+        return Spawn(characterSO, data.position, data);
+    }
+
     public Dictionary<string, PlayableCharacter> GetSpawnedPlayableCharacterDictionary()
     {
         return spawnedPlayableCharacterDictionary;
@@ -135,7 +156,10 @@ public class CommunityManager : MonoBehaviour
 
         playableCharacter.gameObject.GetComponent<AiTarget>().SetFaction(Faction.Player);
         playableCharacter.gameObject.GetComponent<CharacterAi>().RefreshBase();
+        playableCharacter.gameObject.AddComponent<CharacterFatigue>();
+        playableCharacter.gameObject.AddComponent<CharacterExperience>();
         if (saved != null) PersonState.Restore(playableCharacter, saved);
+        GiveStory(playableCharacter, saved);
 
         spawnedPlayableCharacterDictionary.Add(id, playableCharacter);
 
@@ -144,6 +168,36 @@ public class CommunityManager : MonoBehaviour
         OnPlayableCharacterSpawned?.Invoke(this,
             new OnPlayableCharacterSpawnedEventArgs { playableCharacter = playableCharacter });
         return playableCharacter;
+    }
+
+    // historia powstaje raz; stare zapisy jej nie maja i dostaja nowa
+    private void GiveStory(PlayableCharacter person, PersonData saved)
+    {
+        CharacterStory story = person.gameObject.AddComponent<CharacterStory>();
+        if (!string.IsNullOrEmpty(saved?.story))
+        {
+            story.Set(saved.story, saved.joinedDay);
+            GiveStartSkill(person, saved);
+            return;
+        }
+
+        IEnumerable<string> taken = spawnedPlayableCharacterDictionary.Values
+            .Where(other => other != null && other.TryGetComponent(out CharacterStory _))
+            .Select(other => other.GetComponent<CharacterStory>().Text);
+        CharacterSkills skills = person.GetComponent<CharacterSkills>();
+        // w starym zapisie poziom juz jest, wiec to praca musi do niego pasowac
+        int maxBuilding = saved == null || skills == null ? int.MaxValue : skills.GetLevel(SkillType.Building);
+        string text = StoryWriter.Write(taken, maxBuilding);
+        story.Set(text, saved?.joinedDay ?? (DayNightManager.Instance != null ? DayNightManager.Instance.CurrentDay : 1));
+        GiveStartSkill(person, saved);
+    }
+
+    // zapis sprzed tej umiejetnosci nic o niej nie wie, wiec wtedy tez liczy sie historia
+    private static void GiveStartSkill(PlayableCharacter person, PersonData saved)
+    {
+        (SkillType skill, int level) = StoryWriter.GetStartSkill(person.GetComponent<CharacterStory>().Text);
+        bool isKnown = saved != null && (skill == SkillType.Building || saved.skills.Exists(entry => entry.type == skill.ToString()));
+        if (!isKnown && person.TryGetComponent(out CharacterSkills skills)) skills.RaiseTo(skill, level);
     }
 
     public bool TryAddToCommunity(CharacterCore characterCore)
@@ -166,6 +220,9 @@ public class CommunityManager : MonoBehaviour
 
         playableCharacter.gameObject.GetComponent<AiTarget>().SetFaction(Faction.Player);
         playableCharacter.gameObject.GetComponent<CharacterAi>().RefreshBase();
+        if (!playableCharacter.TryGetComponent(out CharacterFatigue _)) playableCharacter.gameObject.AddComponent<CharacterFatigue>();
+        if (!playableCharacter.TryGetComponent(out CharacterExperience _)) playableCharacter.gameObject.AddComponent<CharacterExperience>();
+        if (!playableCharacter.TryGetComponent(out CharacterStory _)) GiveStory(playableCharacter, null);
 
         spawnedPlayableCharacterDictionary.Add(id, playableCharacter);
 

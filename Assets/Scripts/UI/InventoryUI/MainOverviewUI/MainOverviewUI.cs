@@ -14,6 +14,8 @@ public class MainOverviewUI : MonoBehaviour
     [SerializeField] private BaseViewUI baseViewUI;
     [Tooltip("Mapa okolicy. Moze byc puste, gdy scena jej nie ma.")]
     [SerializeField] private ExpeditionMapUI expeditionMapUI;
+    [Tooltip("Eksploracja. Moze byc puste, gdy scena jej nie ma.")]
+    [SerializeField] private RaidsUI raidsUI;
 
     [Header("Overview Logic")]
     [SerializeField] private SelectCharacterStage selectCharacterStage;
@@ -22,6 +24,10 @@ public class MainOverviewUI : MonoBehaviour
     [SerializeField] private Transform navigation;
     [SerializeField] private NavButtonUI charactersNavButtonUI;
     [SerializeField] private NavButtonUI baseViewNavButtonUI;
+    [Tooltip("Moze byc puste.")]
+    [SerializeField] private NavButtonUI raidsNavButtonUI;
+    [Tooltip("Zakladka Raids otwiera sie dopiero po misji ze sklepem. Puste = zawsze.")]
+    [SerializeField] private MissionManager missionManager;
 
     [Header("Base view Cameras")]
     [SerializeField] private BaseViewUiCameraController baseViewUiCameraController;
@@ -32,7 +38,10 @@ public class MainOverviewUI : MonoBehaviour
     [Tooltip("Czy klawisz otwiera widok bazy z gory. Kod moze go nadal otworzyc przez ShowBaseView.")]
     [SerializeField] private bool baseViewEnabled = true;
 
+    private const float LockedTabAlpha = 0.45f;
+
     public bool IsGameplayUi { get; private set; }
+    public bool RaidsEnabled => raidsUI != null && (missionManager == null || missionManager.IsRaidsUnlocked);
     public bool CharacterMenuEnabled => characterMenuEnabled;
     public bool BaseViewEnabled => baseViewEnabled;
     public bool IsBaseViewOpen => baseViewUI.IsActive;
@@ -97,6 +106,11 @@ public class MainOverviewUI : MonoBehaviour
         if (baseViewEnabled && !baseViewUI.IsActive) ShowBaseView();
     }
 
+    public void OpenRaidsTab()
+    {
+        if (RaidsEnabled && !raidsUI.IsActive) ShowRaids();
+    }
+
     /// <summary>Cofa o jeden poziom w widoku bazy (pokoj, budynek, mapa), a z mapy wychodzi do gry.</summary>
     public void BackFromBaseView()
     {
@@ -128,6 +142,19 @@ public class MainOverviewUI : MonoBehaviour
         resourcesUI.gameObject.SetActive(true);
 
         SelectNavigationButton(UiOverviewType.BaseView);
+    }
+
+    public void ShowRaids()
+    {
+        HideAllOverviewUi();
+        HideGameplayUi();
+
+        raidsUI.Show();
+        baseViewUiCameraController.ShowDefaultCamera();
+        navigation.gameObject.SetActive(characterMenuEnabled);
+        resourcesUI.gameObject.SetActive(true);
+
+        SelectNavigationButton(UiOverviewType.Raids);
     }
 
     public void ShowExpeditionMap()
@@ -164,6 +191,7 @@ public class MainOverviewUI : MonoBehaviour
 
         if (expeditionMapUI != null) expeditionMapUI.Hide();
         if (closeUpUI != null) closeUpUI.gameObject.SetActive(false);
+        if (raidsUI != null) raidsUI.Hide();
 
         baseViewUI.Hide();
         baseViewUiCameraController.DisableAllCameras();
@@ -211,6 +239,10 @@ public class MainOverviewUI : MonoBehaviour
             case UiOverviewType.BaseView:
                 baseViewNavButtonUI.Select();
                 break;
+
+            case UiOverviewType.Raids:
+                raidsNavButtonUI.Select();
+                break;
         }
     }
 
@@ -218,6 +250,11 @@ public class MainOverviewUI : MonoBehaviour
     {
         charactersNavButtonUI.Unselect();
         baseViewNavButtonUI.Unselect();
+        if (raidsNavButtonUI == null) return;
+
+        raidsNavButtonUI.Unselect();
+        raidsNavButtonUI.GetComponent<CanvasGroup>().alpha = RaidsEnabled ? 1f : LockedTabAlpha;
+        raidsNavButtonUI.GetComponent<UnityEngine.UI.Button>().interactable = RaidsEnabled;
     }
 }
 
@@ -225,4 +262,5 @@ public enum UiOverviewType
 {
     Characters,
     BaseView,
+    Raids,
 }

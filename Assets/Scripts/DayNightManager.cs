@@ -20,10 +20,6 @@ public class DayNightManager : MonoBehaviour
 
     [Header("Sun")]
     [SerializeField] private Light sunLight;
-    [Tooltip("Ile prawdziwych minut trwa dzien (6:00-18:00).")]
-    [SerializeField, Min(0.1f)] private float dayMinutes = 5f;
-    [Tooltip("Ile prawdziwych minut trwa noc (18:00-6:00).")]
-    [SerializeField, Min(0.1f)] private float nightMinutes = 5f;
     [SerializeField] private float sunYawY = 45f;
 
     [Tooltip("O ktorej godzinie zaczyna sie gra.")]
@@ -64,6 +60,9 @@ public class DayNightManager : MonoBehaviour
     public float Hour => HourOf(timeOfDay);
     /// <summary>0-1, liczone od wschodu slonca.</summary>
     public float TimeOfDay => timeOfDay;
+    /// <summary>Godziny gry od polnocy pierwszego dnia, bez zerowania.</summary>
+    public float TotalHours => TotalHoursOf(CurrentDay, timeOfDay);
+    public static float TotalHoursOf(int day, float dayTime) => (day - 1) * 24f + HourOf(dayTime);
     public bool IsNight => timeOfDay >= 0.5f;
 
     private void Awake()
@@ -98,7 +97,7 @@ public class DayNightManager : MonoBehaviour
         }
         else if (!freezeCycle)
         {
-            float halfMinutes = IsNight ? nightMinutes : dayMinutes;
+            float halfMinutes = IsNight ? DayNightSettingsSO.Instance.NightMinutes : DayNightSettingsSO.Instance.DayMinutes;
             AdvanceTime(0.5f * Time.deltaTime / (halfMinutes * 60f));
         }
 

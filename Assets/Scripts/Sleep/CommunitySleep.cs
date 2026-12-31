@@ -43,6 +43,8 @@ public class CommunitySleep : MonoBehaviour
         public float wake;
         public bool wasPlayer;
         public bool alarmed;
+        // od kiedy odsypia zmeczenie, takze w dzien; konczy, gdy jest wypoczety
+        public float napFrom = float.MaxValue;
         public Vector3 guardPoint;
         public float damageTaken;
     }
@@ -77,7 +79,9 @@ public class CommunitySleep : MonoBehaviour
             CharacterAi ai = person.GetCharacterAi();
             Plan plan = GetPlan(person, now);
 
+            CharacterFatigue fatigue = person.GetComponent<CharacterFatigue>();
             if (ai.IsAsleep) person.GetComponent<Health>().Heal(healthPerHour * hoursPassed);
+            fatigue.Resting = ai.IsAsleep ? CharacterFatigue.RestType.InBed : CharacterFatigue.RestType.None;
 
             if (ai.IsAiSuspended)
             {
@@ -91,9 +95,15 @@ public class CommunitySleep : MonoBehaviour
             }
             if (plan.alarmed) continue;
 
-            bool bedtime = now >= plan.bed && now < plan.wake - (ai.IsSleeping ? 0f : ShortestSleep);
+            UpdateNap(plan, fatigue, now);
+            bool bedtime = now >= plan.napFrom
+                || (now >= plan.bed && now < plan.wake - (ai.IsSleeping ? 0f : ShortestSleep));
             if (ai.IsSleeping && !bedtime) ai.CommandWakeUp();
-            else if (!ai.IsSleeping && bedtime && ai.CanGoToBed) TrySendToBed(person, ai);
+            else if (!ai.IsSleeping && bedtime && ai.CanGoToBed && !TrySendToBed(person, ai) && ai.IsIdle)
+            {
+                // nie ma wolnego lozka: odpoczywa, ale wolniej
+                fatigue.Resting = CharacterFatigue.RestType.WithoutBed;
+            }
         }
     }
 
@@ -117,7 +127,7 @@ public class CommunitySleep : MonoBehaviour
 
     /// <summary>
     /// Godzina pojscia spac, po polnocy liczona dalej (25 = 1:00).
-    /// Tu jest miejsce na mechaniki, ktore beda na to wplywac, np. zmeczenie albo rany.
+    /// Zmeczony moze polozyc sie wczesniej, patrz UpdateNap. Tu jest miejsce na mechaniki, ktore beda na to wplywac, np. rany.
     /// </summary>
     private float PickBedHour(PlayableCharacter person) => Random.Range(bedFrom, bedTo + 24f);
 
@@ -129,10 +139,26 @@ public class CommunitySleep : MonoBehaviour
         plan.wake = Now + hours;
     }
 
-    private void StayAwake(Plan plan, float now) =>
+    private void StayAwake(Plan plan, float now)
+    {
         plan.bed = Mathf.Max(plan.bed, now + Random.Range(stayAwakeHours.x, stayAwakeHours.y));
+        plan.napFrom = float.MaxValue;
+    }
 
-    private void TrySendToBed(PlayableCharacter person, CharacterAi ai)
+    /// <summary>Zmeczony idzie spac o dowolnej porze, im bardziej zmeczony, tym szybciej, i wstaje dopiero wypoczety.</summary>
+    private static void UpdateNap(Plan plan, CharacterFatigue fatigue, float now)
+    {
+        if (plan.napFrom == float.MaxValue)
+        {
+            if (fatigue.Level == FatigueLevel.Rested) return;
+
+            Vector2 delay = fatigue.Stage.goesToBedAfter;
+            plan.napFrom = now + Random.Range(delay.x, delay.y);
+        }
+        else if (fatigue.HoursAwake <= 0f) plan.napFrom = float.MaxValue;
+    }
+
+    private bool TrySendToBed(PlayableCharacter person, CharacterAi ai)
     {
         SleepSpot best = null;
         float bestCost = float.MaxValue;
@@ -151,6 +177,7 @@ public class CommunitySleep : MonoBehaviour
         }
 
         if (best != null) ai.CommandSleep(best);
+        return best != null;
     }
 
     // ===== Alarm =====

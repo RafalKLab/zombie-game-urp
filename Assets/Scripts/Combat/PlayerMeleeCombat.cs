@@ -7,7 +7,7 @@ using UnityEngine;
 /// </summary>
 public class PlayerMeleeCombat
 {
-    private enum Request { None, Light, Heavy }
+    protected enum Request { None, Light, Heavy, Kick }
 
     private const float BlendIn = 0.1f;
     private const float BlendOut = 0.25f;
@@ -22,17 +22,17 @@ public class PlayerMeleeCombat
 
     private static readonly Collider[] nearby = new Collider[128];
 
-    private readonly CharacterCore core;
-    private readonly CharacterAnimatorFacade animatorFacade;
+    protected readonly CharacterCore core;
+    protected readonly CharacterAnimatorFacade animatorFacade;
     private readonly CharacterStamina stamina;
 
-    private MeleeAttack attack;
-    private int comboStep = -1;
+    protected MeleeAttack attack;
+    protected int comboStep = -1;
     // tempo i sila tego ciosu: bez kondycji obie sa mniejsze
-    private float speed;
+    protected float speed;
     private float strength;
-    private float clock;
-    private float freeze;
+    protected float clock;
+    protected float freeze;
     private float lastEnd;
     private bool hitDone;
 
@@ -41,8 +41,8 @@ public class PlayerMeleeCombat
     private Request request;
     private float requestedAt;
 
-    private Transform target;
-    private Vector3 direction;
+    protected Transform target;
+    protected Vector3 direction;
 
     /// <summary>Trafienie: jaki cios i ilu wrogow.</summary>
     public event Action<MeleeAttack, int> OnHit;
@@ -55,13 +55,21 @@ public class PlayerMeleeCombat
     }
 
     public bool IsAttacking => attack != null;
+    /// <summary>Cios juz trafil, nastepny moze sie zaczac.</summary>
+    public bool CanChain => attack != null && clock >= attack.chainTime;
+    /// <summary>Klikniecie czeka na swoja kolej.</summary>
+    public bool HasRequest => request != Request.None;
     public Quaternion Facing => Quaternion.LookRotation(direction);
 
     /// <summary>Czy bron w rece ma nowe ciosy.</summary>
-    public bool CanUse => core.IsMeleeInHand && !core.IsMeleeChanging && core.MeleeType != null && core.MeleeType.HasCombo;
+    public virtual bool CanUse => core.IsMeleeInHand && !core.IsMeleeChanging && core.MeleeType != null && core.MeleeType.HasCombo;
+    protected virtual float HeavyHoldTime => core.MeleeType.heavyHoldTime;
+    protected virtual LayerMask TargetMask => core.MeleeType.targetableMask;
+    protected virtual float SkillSpeed => 1f;
+    protected virtual float AnimationStart => attack.startTime;
 
     /// <summary>Krok w strone wroga, tylko w czasie zamachu.</summary>
-    public Vector3 LungeVelocity
+    public virtual Vector3 LungeVelocity
     {
         get
         {
@@ -87,7 +95,15 @@ public class PlayerMeleeCombat
         if (request != Request.None && ready) Begin(wantedDirection);
     }
 
-    public void Cancel()
+    /// <summary>Zapamietuje klikniecia, gdy cialo jest zajete czym innym (kopniak z bronia w rece).</summary>
+    public void Listen(bool pressed, bool held)
+    {
+        ReadInput(pressed, held);
+        // czeka tyle, ile trzeba, a nie tylko chwile
+        requestedAt = Time.time;
+    }
+
+    public virtual void Cancel()
     {
         charging = false;
         request = Request.None;
@@ -104,12 +120,12 @@ public class PlayerMeleeCombat
         }
 
         if (charging && !held) Ask(Request.Light);
-        else if (charging && Time.time - pressedAt >= core.MeleeType.heavyHoldTime) Ask(Request.Heavy);
+        else if (charging && Time.time - pressedAt >= HeavyHoldTime) Ask(Request.Heavy);
 
         if (request != Request.None && Time.time - requestedAt > RequestMemory) request = Request.None;
     }
 
-    private void Ask(Request wanted)
+    protected void Ask(Request wanted)
     {
         charging = false;
         request = wanted;
@@ -118,31 +134,45 @@ public class PlayerMeleeCombat
 
     private void Begin(Vector3 wantedDirection)
     {
-        MeleeWeaponTypeSO type = core.MeleeType;
-        if (request == Request.Heavy)
-        {
-            attack = type.heavyAttack;
-            comboStep = -1;
-        }
-        else
-        {
-            if (attack == null && Time.time - lastEnd > ComboMemory) comboStep = -1;
-            comboStep = (comboStep + 1) % type.combo.Length;
-            attack = type.combo[comboStep];
-        }
-
+        attack = Pick(request, comboStep >= 0 && (attack != null || Time.time - lastEnd <= ComboMemory));
         request = Request.None;
+        if (attack == null) return;
+
+        Aim(wantedDirection);
+        attack = Adjust(attack);
         clock = attack.startTime;
         freeze = 0f;
         hitDone = false;
         bool tired = stamina != null && !stamina.Spend(attack.staminaCost);
-        speed = attack.speed * (tired ? stamina.TiredSpeed : 1f);
+        speed = attack.speed * SkillSpeed * (tired ? stamina.TiredSpeed : 1f);
         strength = tired ? stamina.TiredStrength : 1f;
-        Aim(wantedDirection);
 
-        animatorFacade.PlayMeleeState(attack.animatorState, attack.startTime, speed, BlendIn);
-        core.HeldMeleeWeapon.PlaySwing(attack.heavy);
+        animatorFacade.PlayMeleeState(attack.animatorState, AnimationStart, speed, BlendIn);
+        OnBegin();
     }
+
+    /// <summary>Wybiera cios. Continues = to dalszy ciag serii.</summary>
+    protected virtual MeleeAttack Pick(Request wanted, bool continues)
+    {
+        MeleeWeaponTypeSO type = core.MeleeType;
+        if (wanted == Request.Heavy)
+        {
+            comboStep = -1;
+            return type.heavyAttack;
+        }
+
+        comboStep = continues ? (comboStep + 1) % type.combo.Length : 0;
+        return type.combo[comboStep];
+    }
+
+    /// <summary>Ostatnia zmiana ciosu, gdy cel jest juz znany.</summary>
+    protected virtual MeleeAttack Adjust(MeleeAttack picked) => picked;
+
+    protected virtual void OnBegin() => core.HeldMeleeWeapon.PlaySwing(attack.heavy);
+
+    protected virtual int Hit(float hitStrength) => core.DirectMeleeHit(attack, hitStrength);
+
+    protected virtual void PlayEnd(bool moving) => animatorFacade.EndMeleeState(moving, BlendOut);
 
     private void Advance(bool held, bool wantsToMove)
     {
@@ -157,7 +187,7 @@ public class PlayerMeleeCombat
         if (!hitDone && clock >= attack.hitTime)
         {
             hitDone = true;
-            int count = core.DirectMeleeHit(attack, strength);
+            int count = Hit(strength);
             if (count > 0)
             {
                 freeze = attack.hitStop;
@@ -183,7 +213,7 @@ public class PlayerMeleeCombat
         attack = null;
         target = null;
         lastEnd = Time.time;
-        animatorFacade.EndMeleeState(moving, BlendOut);
+        PlayEnd(moving);
     }
 
     /// <summary>Lekkie dociaganie: cios idzie w najblizszego wroga w strone, w ktora gracz bije.</summary>
@@ -195,7 +225,7 @@ public class PlayerMeleeCombat
         float best = float.MaxValue;
         float radius = attack.reach + attack.lunge + AssistExtraReach;
         int count = Physics.OverlapSphereNonAlloc(
-            core.transform.position + Vector3.up, radius, nearby, core.MeleeType.targetableMask, QueryTriggerInteraction.Ignore);
+            core.transform.position + Vector3.up, radius, nearby, TargetMask, QueryTriggerInteraction.Ignore);
 
         for (int i = 0; i < count; i++)
         {
@@ -214,7 +244,7 @@ public class PlayerMeleeCombat
         }
     }
 
-    private Vector3 FlatTo(Transform other)
+    protected Vector3 FlatTo(Transform other)
     {
         Vector3 to = other.position - core.transform.position;
         to.y = 0f;

@@ -281,7 +281,9 @@ public partial class CharacterCore : MonoBehaviour, IMoveModeProvider
         characterAnimatorFacade.DisableAim();
         characterAnimatorFacade.DisableRifleIdle();
 
-        if (shotInHead)
+        if (lyingPose != 0)
+            characterAnimatorFacade.LieDown(lyingPose);
+        else if (shotInHead)
             characterAnimatorFacade.PlayMeleeState(HeadshotState, fallStart, HeadshotSpeed, 0.08f);
         else if (fallForward)
             characterAnimatorFacade.PlayDeathForward(fallStart);
@@ -464,7 +466,7 @@ public partial class CharacterCore : MonoBehaviour, IMoveModeProvider
             if (!aimingTimerStarted)
             {
                 aimingTimerStarted = true;
-                aimingReadyTime = Time.time + characterSO.aimingTime;
+                aimingReadyTime = Time.time + characterSO.aimingTime * SkillEffects.Aiming(this);
                 return; // ta klatka tylko "odpala" timer
             }
 
@@ -509,13 +511,12 @@ public partial class CharacterCore : MonoBehaviour, IMoveModeProvider
             ? weaponTypeSO.accuracy
             : weaponTypeSO.accuracyOutEffectiveRange;
 
-        // pozniej: finalAccuracy *= shooterSkill;
-
-        float spread = Mathf.Lerp(weaponTypeSO.maxSpreadAngle, 0f, finalAccuracy);
+        float spread = Mathf.Lerp(weaponTypeSO.maxSpreadAngle, 0f, finalAccuracy) * SkillEffects.Aiming(this);
 
         Vector3 direction = AimSpreadService.ApplyConeSpread(baseDirection, spread);
 
         ShotResult shot = hitscanShooterService.Shoot(origin, direction, weaponTypeSO, transform.root, aiTarget);
+        CharacterExperience.CreditKills(this, shot.Kills, SkillType.Shooting);
         weapon.PlayShot(shot);
         weapon.PlayCooldown();
 

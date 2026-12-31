@@ -29,6 +29,13 @@ public class ZombieAnimatorFacade : MonoBehaviour
     private const float HitClipStart = 0.27f;
     private const float HitClipPart = 0.9f;
     private const float DeathBackStart = 1.3f;
+    // glowa odskakuje do tylu, reszta klipu to powrot
+    private const string HitFaceState = "Hit Face";
+    private const float FaceClipPart = 0.75f;
+    private const string KnockdownState = "Knock Down";
+    private const float KnockdownStart = 0.2f;
+    private const string KnockedOutState = "Knocked Out";
+    private const float KnockedOutStart = 1.1f;
     private const string DeathFrontState = "Death Front";
     private static readonly int hitSpeedHash = Animator.StringToHash("HitSpeed");
     private static readonly int attackSpeedHash = Animator.StringToHash("AttackSpeed");
@@ -82,9 +89,17 @@ public class ZombieAnimatorFacade : MonoBehaviour
         AttackEnd?.Invoke();
     }
     /// <summary>Zatoczenie po ciosie, od momentu, w ktorym cialo juz sie odchyla.</summary>
-    public void PlayHit(float seconds)
+    public void PlayHit(float seconds, bool inFace = false)
     {
         if (!animator) return;
+
+        if (inFace)
+        {
+            animator.ResetTrigger(attackHash);
+            animator.SetFloat(hitSpeedHash, FaceClipPart / Mathf.Max(0.1f, seconds));
+            animator.CrossFadeInFixedTime(HitFaceState, 0.04f, 0, 0f);
+            return;
+        }
 
         animator.ResetTrigger(attackHash);
         animator.SetFloat(hitSpeedHash, HitClipPart / Mathf.Max(0.1f, seconds));
@@ -114,6 +129,18 @@ public class ZombieAnimatorFacade : MonoBehaviour
     public void PlayDeathForward(float startTime)
     {
         if (animator) animator.CrossFadeInFixedTime(DeathFrontState, 0.12f, 0, startTime);
+    }
+
+    /// <summary>Przewrocenie na plecy, z ktorego potem wstanie.</summary>
+    public void PlayKnockdown()
+    {
+        if (animator) animator.CrossFadeInFixedTime(KnockdownState, 0.1f, 0, KnockdownStart);
+    }
+
+    /// <summary>Znokautowany: zatacza sie i pada na twarz.</summary>
+    public void PlayDeathKnockedOut()
+    {
+        if (animator) animator.CrossFadeInFixedTime(KnockedOutState, 0.12f, 0, KnockedOutStart);
     }
 
     /// <summary>Krotkie zatrzymanie animacji przy trafieniu.</summary>

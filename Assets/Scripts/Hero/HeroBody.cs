@@ -39,7 +39,14 @@ public class HeroBody : MonoBehaviour
         SkinnedMeshRenderer[] beard = parts.beards[look.beard].meshPerFace;
         if (look.face < beard.Length) Wear(beard[look.face]);
 
-        Wear(parts.tops[look.top].mesh);
+        HeroPartsSO.TopPart top = parts.tops[look.top];
+        Wear(look.wound < top.meshPerWound.Length ? top.meshPerWound[look.wound] : top.mesh);
+
+        if (parts.isZombie)
+        {
+            Wear(parts.wounds[look.wound].mesh);
+            Wear(parts.arms[look.arms].mesh);
+        }
 
         HeroPartsSO.PantsPart pants = parts.pants[look.pants];
         HeroPartsSO.BootsPart boots = parts.boots[look.boots];

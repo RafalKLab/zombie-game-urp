@@ -88,7 +88,7 @@ public class CharacterMeleeCombatHandler
         var weaponType = characterMeleeWeaponHandler.MeleeWeaponItemSO?.meleeWeaponTypeSO;
         if (weaponType == null) return;
 
-        float damage = weaponType.damage;
+        float damage = weaponType.damage * SkillEffects.MeleeDamage(characterCore);
 
         MeleeWeapon weapon = characterMeleeWeaponHandler.MeleeWeapon;
         if (weapon == null) return;
@@ -101,9 +101,10 @@ public class CharacterMeleeCombatHandler
         for (int i = 0; i < targets.Count; i++)
         {
             Health health = targets[i];
-            if (health == null) continue;
+            if (health == null || health.IsDead) continue;
 
             health.TakeDamage(damage);
+            CharacterExperience.CreditHit(characterCore, health, SkillType.Fighting);
         }
     }
 

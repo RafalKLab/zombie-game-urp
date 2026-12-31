@@ -96,12 +96,17 @@ public class NightWatch : MonoBehaviour
         return CommunityManager.Instance.GetSpawnedPlayableCharacterDictionary().Values
             .Where(person => person != null && person != guard && person.GetCharacterAi().CanGoOnWatch && CanReachTower(person))
             .OrderByDescending(IsOnTower)
+            // padniety idzie na warte dopiero, gdy nie ma nikogo innego
+            .ThenBy(IsWornOut)
             .ThenByDescending(HasGun)
             .ThenBy(person => person.GetCharacterAi().IsSleeping)
             .ThenBy(person => lastWatch.TryGetValue(person, out float when) ? when : float.MinValue)
             .ThenBy(_ => Random.value)
             .FirstOrDefault();
     }
+
+    private static bool IsWornOut(PlayableCharacter person) =>
+        person.TryGetComponent(out CharacterFatigue fatigue) && fatigue.Level >= FatigueLevel.VeryTired;
 
     // bez broni tylko patrzy, wiec idzie, gdy nikt inny nie moze
     private static bool HasGun(PlayableCharacter person)

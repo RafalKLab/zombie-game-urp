@@ -6,6 +6,10 @@ using UnityEngine;
 public enum SkillType
 {
     Building,
+    Exploration,
+    Fighting,
+    Shooting,
+    Agility,
 }
 
 /// <summary>Poziomy umiejetnosci jednej postaci. Tak samo dla gracza i dla ludzi w bazie.</summary>
@@ -40,6 +44,13 @@ public class CharacterSkills : MonoBehaviour
             skill.level++;
             OnLevelUp?.Invoke(type, skill.level);
         }
+    }
+
+    /// <summary>Podnosi poziom na start, np. ktos budowal domy. Nigdy nie obniza.</summary>
+    public void RaiseTo(SkillType type, int level)
+    {
+        Skill skill = Get(type);
+        skill.level = Mathf.Clamp(level, skill.level, maxLevel);
     }
 
     public List<SkillData> Capture() =>
