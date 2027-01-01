@@ -632,3 +632,13 @@ Broń palna to luksus, AK47 i snajperka to rarytas. Na co dzień siekiera, nóż
 - Pistolet (2026-12-30): schowany siedzi za paskiem na plecach (`PistolSocketBack` pod biodrami w prefabie postaci, głębokość osobna dla typów ciała). Stare miejsce na udzie `PistolSocketIdle` zostało w prefabach, ale nic go nie używa. Wyciąganie i chowanie to jeden klip `Drawing Gun`, chowanie leci od tyłu (stan `Pistol Draw`, warstwa `MeleeTopBody`). Tempo i moment chwytu: `CharacterAnimatorFacade`, sekcja Pistol Draw. Ludzie AI też tak wyciągają i chowają (`CharacterCorePistol`): broń od razu liczy się jako wyjęta, model przechodzi do dłoni w chwili chwytu, a strzelają dopiero po wyciągnięciu. Karabin dalej zza ramienia.
 - Etap 2: karabin (chod i bieg we wszystkie strony, `Pro Rifle Pack`).
 - Etap 3: siekiera. Ciosy zrobione (`Mixamo/Axe`), postawa i bieg z siekierą jeszcze nie.
+
+## Ludzie walczą sami (zasady Rafała, 2026-12-31, zbudowane)
+
+- Zasady: jeden zombie = topór albo nóż, bez strzelania. Grupa = strzelają. Gołe ręce tylko, gdy nie ma ani naładowanej broni, ani siekiery, ani noża. Wartownik na wieży tylko strzela.
+- Najpierw liczą siły: ile zombie jest w pobliżu, a ilu ludzi obok. Bez szans uciekają do domu. Ranny (poniżej 35%) też, chyba że ktoś obok ma zombie przy sobie.
+- Biją tymi samymi ciosami i blokiem co gracz. Poziom Fighting decyduje o bloku, seriach i o tym, z iloma się zmierzą.
+- Kod: `Scripts/Fight/CharacterFighter*` (decyzje, bron, ruch), stan `Fight` w `CharacterAi`, `CharacterCoreFight`, `ZombieAiThreat`. Wszystkie liczby są na górze tych plików.
+- `TestingFights`: L = ilu ludzi walczy samych, J = ich sprzęt, K = zombie ignorują gracza.
+- Niezależny agent: zachowanie 5/10, wygląd 7/10 (przed poprawkami). Poprawione: blok po przejęciu walczącego, obrona w drodze na wieżę, strzelanie do grup w bazie, ranny pomaga koledze.
+- Zostało: zmiana karabinu na topór trwa około sekundy, stopy trochę się ślizgają przy cofaniu w bloku i ucieczce, w długiej walce odchodzą dalej od swojego miejsca, a grupa 4 zombie za wieżą raz nie została ostrzelana (przyczyna nieznana).

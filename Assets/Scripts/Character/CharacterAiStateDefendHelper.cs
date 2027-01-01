@@ -23,6 +23,9 @@ public class CharacterAiStateDefendHelper
 
     private float detectTimer;
 
+    /// <summary>Zombie jest za malo, zeby marnowac na nie naboje.</summary>
+    public Func<bool> HoldsFire { get; set; }
+
     private BaseManager baseManager;
     private BaseRadar cachedBaseRadar;
 
@@ -136,7 +139,8 @@ public class CharacterAiStateDefendHelper
         if (detectTimer > 0f) return;
         detectTimer = defendDetectionCooldown;
 
-        TryAcquireHostileTarget(characterCore, entityAiTarget, ownerTransform, ref hostileAiTarget, ref hostileTargetHealth);
+        if (HoldsFire != null && HoldsFire()) ClearCurrentTarget(ref hostileAiTarget, ref hostileTargetHealth);
+        else TryAcquireHostileTarget(characterCore, entityAiTarget, ownerTransform, ref hostileAiTarget, ref hostileTargetHealth);
 
         // --- 1) Validate current hostile target ---
         bool hasValidHostileTarget =

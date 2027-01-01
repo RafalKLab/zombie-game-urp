@@ -20,6 +20,9 @@ public class FightTestArena : MonoBehaviour
     private const Key PreviousPerson = Key.Z;
     private const Key NextPerson = Key.X;
     private const Key NewPeople = Key.F5;
+    private const Key Helpers = Key.L;
+    private const Key HelperGear = Key.J;
+    private const Key Watch = Key.K;
 
     private const int ManyCount = 5;
     private const int MaxZombies = 30;
@@ -27,6 +30,14 @@ public class FightTestArena : MonoBehaviour
     private const float CallRadius = 60f;
     private const float DeathPause = 2f;
     private const float LabelHeight = 2.15f;
+    private const float PanelWidth = 400f;
+    private const float PanelMargin = 32f;
+    // ilu ludzi walczy samych po kolejnych nacisnieciach
+    private static readonly int[] HelperCounts = { 0, 1, 3, 9 };
+    private const float HelperSpacing = 2f;
+    private const float HelperLine = 3f;
+
+    private enum Gear { Everything, MeleeOnly, Unarmed }
 
     [Header("People")]
     [Tooltip("Postac, z ktorej kopiowane sa liczby i prefab. Wyglad i imie sa losowe.")]
@@ -65,6 +76,9 @@ public class FightTestArena : MonoBehaviour
     private readonly System.Random random = new();
     private int current;
     private PlayableCharacter lastSpawned;
+    private int helperStep;
+    private Gear gear;
+    private bool watching;
 
     private void Start()
     {
@@ -118,6 +132,22 @@ public class FightTestArena : MonoBehaviour
         if (keyboard[HealPlayer].wasPressedThisFrame) Heal(fighters[current]);
         if (keyboard[PreviousPerson].wasPressedThisFrame) SwitchBy(-1);
         if (keyboard[NextPerson].wasPressedThisFrame) SwitchBy(1);
+        if (keyboard[Helpers].wasPressedThisFrame)
+        {
+            helperStep = (helperStep + 1) % HelperCounts.Length;
+            UpdateHelpers();
+        }
+        if (keyboard[HelperGear].wasPressedThisFrame)
+        {
+            gear = (Gear)(((int)gear + 1) % 3);
+            for (int i = 0; i < fighters.Length; i++)
+                if (i != current && !fighters[i].health.IsDead) Rearm(fighters[i].person.GetCharacterCore());
+        }
+        if (keyboard[Watch].wasPressedThisFrame)
+        {
+            watching = !watching;
+            UpdateHelpers();
+        }
 #if UNITY_EDITOR
         // scena testowa nie jest na liscie scen gry, wiec wczytac ja od nowa umie tylko edytor
         if (keyboard[NewPeople].wasPressedThisFrame)
@@ -156,6 +186,55 @@ public class FightTestArena : MonoBehaviour
         foreach (FallenPerson body in FindObjectsByType<FallenPerson>(FindObjectsSortMode.None)) Destroy(body.gameObject);
     }
 
+    // ===== Ludzie, ktorzy walcza sami =====
+
+    /// <summary>Kolejni po granej osobie dostaja rozkaz obrony srodka placu, reszta czeka w rzedzie.</summary>
+    private void UpdateHelpers()
+    {
+        int count = Mathf.Min(HelperCounts[helperStep], fighters.Length - 1);
+        for (int step = 1; step < fighters.Length; step++)
+        {
+            int index = (current + step) % fighters.Length;
+            Fighter fighter = fighters[index];
+            if (fighter.health.IsDead) continue;
+
+            bool helps = step <= count;
+            bool helped = IsHelping(fighter.person);
+            if (helps == helped) continue;
+
+            SetWaiting(fighter.person, !helps);
+            if (helps) StartCoroutine(SendToFight(fighter.person, step - 1, count));
+            else StartCoroutine(SendToPlace(index));
+        }
+        fighters[current].person.GetComponent<AiTarget>().IsHidden = watching;
+    }
+
+    private static bool IsHelping(PlayableCharacter person) => person.GetCharacterAi().enabled;
+
+    private IEnumerator SendToFight(PlayableCharacter person, int order, int count)
+    {
+        // wlaczone pierwszy raz AI zaczyna od odpoczynku, dopiero potem przyjmuje rozkazy
+        yield return null;
+        yield return null;
+        if (person == null || !IsHelping(person)) yield break;
+
+        Vector3 middle = places[places.Length / 2].position + places[0].forward * HelperLine;
+        middle.x = (places[0].position.x + places[^1].position.x) * 0.5f;
+        person.GetCharacterAi().CommandDefendPoint(middle + places[0].right * ((order - (count - 1) * 0.5f) * HelperSpacing));
+    }
+
+    private void Rearm(CharacterCore core)
+    {
+        if (core.GetAmmoInfo().TotalAmmo > 0) core.inventory.TryConsumeUpToAndGetRemaining(ammo, int.MaxValue, out _, out _);
+        core.RemoveEquipped(true);
+        core.RemoveEquipped(false);
+        if (gear != Gear.Unarmed) core.TrySetWeapon(melee);
+        if (gear != Gear.Everything) return;
+
+        core.TrySetWeapon(rifle);
+        core.inventory.InsertStack(new ItemStack(ammo, ammoAmount));
+    }
+
     // ===== Ludzie =====
 
     private void CreateFighter(int index)
@@ -190,7 +269,8 @@ public class FightTestArena : MonoBehaviour
 
         // dokladnie ten poziom, takze gdy historia postaci dala jej wyzszy
         fighter.skills.Restore(new List<SkillData> { new() { type = SkillType.Fighting.ToString(), level = index + 1 } });
-        Arm(person.GetCharacterCore());
+        if (index == current) Arm(person.GetCharacterCore());
+        else Rearm(person.GetCharacterCore());
         StartCoroutine(SendToPlace(index));
     }
 
@@ -255,8 +335,9 @@ public class FightTestArena : MonoBehaviour
         int previous = current;
         current = next;
         for (int i = 0; i < fighters.Length; i++)
-            if (!fighters[i].health.IsDead) SetWaiting(fighters[i].person, i != current);
+            if (!fighters[i].health.IsDead) SetWaiting(fighters[i].person, i != current && (i == previous || !IsHelping(fighters[i].person)));
         if (previous != current && !fighters[previous].health.IsDead) StartCoroutine(SendToPlace(previous));
+        UpdateHelpers();
         StartCoroutine(CallZombies());
     }
 
@@ -283,18 +364,30 @@ public class FightTestArena : MonoBehaviour
         yield return null;
         yield return null;
         if (wasPlayer) Play(index);
+        else UpdateHelpers();
     }
 
     // ===== Napisy =====
 
+    private string GearName => gear switch
+    {
+        Gear.Everything => "axe and AK",
+        Gear.MeleeOnly => "axe",
+        _ => "bare hands",
+    };
+
     private void ShowPanel()
     {
+        var area = (RectTransform)panel.transform;
+        area.sizeDelta = new Vector2(PanelWidth, panelText.preferredHeight + PanelMargin);
         panel.SetActive(UiEventsManager.Instance.IsGameplayUi());
         Fighter fighter = fighters[current];
         int alive = spawned.Count(zombie => !zombie.GetComponent<Health>().IsDead);
         panelText.text = $"<b>{fighter.name}</b>   Fighting {fighter.skills.GetLevel(SkillType.Fighting)}   Zombies {alive}\n" +
                      $"<b>{OneZombie}</b> one zombie   <b>{ManyZombies}</b> {ManyCount} zombies   <b>{RemoveZombies}</b> remove all\n" +
                      $"<b>{PreviousPerson}</b> / <b>{NextPerson}</b> previous / next person\n" +
-                     $"<b>{HealPlayer}</b> heal   <b>{NewPeople}</b> new people";
+                     $"<b>{HealPlayer}</b> heal   <b>{NewPeople}</b> new people\n" +
+                     $"<b>{Helpers}</b> people fight on their own: {HelperCounts[helperStep]}   <b>{HelperGear}</b> their gear: {GearName}\n" +
+                     $"<b>{Watch}</b> zombies {(watching ? "ignore you (just watch)" : "attack you too")}";
     }
 }

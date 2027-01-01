@@ -86,6 +86,8 @@ public class CharacterGuard : MonoBehaviour
 
     public bool IsBusy => phase != Phase.None;
     public bool IsOnTower => phase is Phase.Standing or Phase.SittingDown or Phase.Sitting or Phase.StandingUp;
+    /// <summary>Dopiero idzie do drabiny, wiec moze sie jeszcze bronic jak kazdy inny.</summary>
+    public bool IsOnGround => phase == Phase.GoingUp && !core.IsClimbing && post != null && !post.Ladder.IsAbove(core);
     public bool IsSitting => phase == Phase.Sitting;
 
     private void Awake()

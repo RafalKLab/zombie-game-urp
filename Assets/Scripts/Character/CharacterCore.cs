@@ -185,7 +185,7 @@ public partial class CharacterCore : MonoBehaviour, IMoveModeProvider
         characterWeaponHandler.TickWeaponCooldown(Time.deltaTime);
 
         // gracz steruje sam (WASD) -> automatyczna walka nizej jest tylko dla AI
-        if (IsDirectControl) return;
+        if (IsDirectControl || IsFighting) return;
 
         characterMeleeWeaponHandler.Tick();
 

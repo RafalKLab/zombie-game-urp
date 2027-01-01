@@ -20,7 +20,7 @@ public class CharacterAi : MonoBehaviour, ICharacterController
     private bool IsRelaxing => mainState == MainState.Idle && characterAiStateIdleHelper != null && characterAiStateIdleHelper.IsDown;
 
     /// <summary>Idzie na wieze, wartuje albo z niej schodzi.</summary>
-    public bool IsOnWatch => mainState == MainState.Guard;
+    public bool IsOnWatch => mainState == MainState.Guard || (IsFighting && stateAfterFight == MainState.Guard);
     /// <summary>Na warte mozna tez kogos obudzic.</summary>
     public bool CanGoOnWatch => CanGoToBed || (!isDead && !isAiSuspended && IsSleeping);
 
@@ -33,6 +33,9 @@ public class CharacterAi : MonoBehaviour, ICharacterController
     public bool CanWait => !isDead && !isAiSuspended && (!characterCore.IsOccupied || IsRelaxing)
         && (mainState is MainState.Idle or MainState.Build || (mainState == MainState.Defend && hostileAiTarget == null))
         && !waitHelper.IsThreatened();
+
+    /// <summary>Walczy, ucieka albo pilnuje zombie w poblizu.</summary>
+    public bool IsFighting => mainState == MainState.Fight;
 
     [Header("States")]
     [SerializeField] private MainState mainState;
@@ -75,6 +78,8 @@ public class CharacterAi : MonoBehaviour, ICharacterController
     private Vector3 walkPoint;
     private float walkUntil;
     private Action walkFinished;
+    private CharacterFighter fighter;
+    private MainState stateAfterFight;
 
     private enum MainState
     {
@@ -86,6 +91,7 @@ public class CharacterAi : MonoBehaviour, ICharacterController
         Guard,
         Wait,
         Walk,
+        Fight,
     }
 
     private const float WalkArriveDistance = 1.5f;
@@ -125,6 +131,9 @@ public class CharacterAi : MonoBehaviour, ICharacterController
                 characterAiStateDefendHelper.SetBaseManager(baseManager);
         }
 
+        if (!TryGetComponent(out fighter)) fighter = gameObject.AddComponent<CharacterFighter>();
+        if (characterAiStateDefendHelper != null) characterAiStateDefendHelper.HoldsFire = fighter.SavesAmmo;
+
         SetMainState(MainState.Idle);
 
         // gracz mogl przejac te postac, zanim AI zaczelo sluchac zmian (tak jest na starcie sceny)
@@ -139,7 +148,7 @@ public class CharacterAi : MonoBehaviour, ICharacterController
         if (characterCore.IsInBed && mainState != MainState.Sleep) return;
         if (characterCore.IsClimbing) return;
         // siedzial, gdy dostal rozkaz: najpierw wstaje, a potem zaczyna od poczatku
-        if (characterCore.IsSeated && (mainState is MainState.Defend or MainState.Build or MainState.Walk))
+        if (characterCore.IsSeated && (mainState is MainState.Defend or MainState.Build or MainState.Walk or MainState.Fight))
         {
             startsAfterStandingUp = true;
             return;
@@ -148,6 +157,21 @@ public class CharacterAi : MonoBehaviour, ICharacterController
         {
             startsAfterStandingUp = false;
             ForceReenterMainState();
+        }
+
+        if (mainState == MainState.Fight)
+        {
+            if (!fighter.Tick()) SetMainState(stateAfterFight);
+            return;
+        }
+        bool canFight = mainState is MainState.Idle or MainState.Build or MainState.Defend or MainState.Wait
+            || (mainState == MainState.Guard && guard.IsOnGround);
+        if (canFight && fighter.ShouldFight(mainState == MainState.Defend))
+        {
+            MainState before = mainState == MainState.Wait ? stateAfterWait : mainState;
+            stateAfterFight = before is MainState.Defend or MainState.Guard ? before : MainState.Idle;
+            SetMainState(MainState.Fight);
+            return;
         }
 
         UpdateCombatTargetAndShooting();
@@ -203,7 +227,13 @@ public class CharacterAi : MonoBehaviour, ICharacterController
 
     public void CommandIdle()
     {
-        
+        // walki nie da sie przerwac, wroci do tego po niej
+        if (IsFighting)
+        {
+            stateAfterFight = MainState.Idle;
+            fighter.MoveAnchor(false, default);
+            return;
+        }
 
         SetMainState(MainState.Idle);
     }
@@ -221,6 +251,12 @@ public class CharacterAi : MonoBehaviour, ICharacterController
         if (isDead) return;
 
         defendPointPosition = point;
+        if (IsFighting)
+        {
+            stateAfterFight = MainState.Defend;
+            fighter.MoveAnchor(true, point);
+            return;
+        }
         SetMainState(MainState.Defend);
     }
 
@@ -259,7 +295,11 @@ public class CharacterAi : MonoBehaviour, ICharacterController
     /// <summary>Schodzi z wiezy, a potem sam wraca do odpoczynku.</summary>
     public void CommandEndWatch()
     {
-        if (IsOnWatch) guard.End();
+        if (IsFighting)
+        {
+            if (stateAfterFight == MainState.Guard) stateAfterFight = MainState.Idle;
+        }
+        else if (IsOnWatch) guard.End();
     }
 
     /// <summary>Staje i czeka przy tej osobie, dopoki nie dostanie CommandEndWait albo innego rozkazu.</summary>
@@ -346,6 +386,13 @@ public class CharacterAi : MonoBehaviour, ICharacterController
         // przejety budowniczy zwalnia miejsce, a po oddaniu sterowania sam znajdzie sobie prace
         // a spiacy sie budzi. Wartownika zastapi ktos inny
         if (mainState is MainState.Build or MainState.Sleep or MainState.Guard or MainState.Wait or MainState.Walk) SetMainState(MainState.Idle);
+
+        // zadnego nowego stanu tu nie zaczyna, cialo juz nalezy do gracza
+        if (mainState == MainState.Fight)
+        {
+            fighter.End();
+            mainState = stateAfterFight == MainState.Defend ? MainState.Defend : MainState.Idle;
+        }
 
         if (mainState == MainState.Idle && characterAiStateIdleHelper != null) characterAiStateIdleHelper.Exit();
 
@@ -529,6 +576,11 @@ public class CharacterAi : MonoBehaviour, ICharacterController
                 characterCore.MoveTo(walkPoint);
                 break;
 
+            case MainState.Fight:
+                ClearAttackTarget();
+                fighter.Begin(stateAfterFight == MainState.Defend, defendPointPosition);
+                break;
+
             case MainState.Dead:
                 break;
         }
@@ -541,11 +593,21 @@ public class CharacterAi : MonoBehaviour, ICharacterController
         if (exitedMainState == MainState.Sleep) sleeper.GetUp(quick: true);
         if (exitedMainState == MainState.Guard) guard.Stop();
         if (exitedMainState == MainState.Wait) waitHelper.Exit();
+        if (exitedMainState == MainState.Fight) fighter.End();
         if (exitedMainState == MainState.Walk)
         {
             entityAiTarget.IsHidden = false;
             characterCore.ResetPath();
         }
+    }
+
+    // np. napad albo scena testowa zabiera cialo w srodku walki
+    private void OnDisable()
+    {
+        if (mainState != MainState.Fight) return;
+
+        mainState = stateAfterFight;
+        fighter.End();
     }
 
     // osoba, ktora wyszla z bazy, znika ze sceny zywa
@@ -570,6 +632,7 @@ public class CharacterAi : MonoBehaviour, ICharacterController
             characterAiStateDefendHelper.ClearOrder();
 
         characterAiStateBuildHelper.Exit();
+        if (fighter != null) fighter.End();
 
         mainState = MainState.Dead;
         enabled = false;
